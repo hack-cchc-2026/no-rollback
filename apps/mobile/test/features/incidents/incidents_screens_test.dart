@@ -83,7 +83,7 @@ void main() {
   });
 
   testWidgets('offline failure offers retry and recovers', (tester) async {
-    final app = await TestApp.pump(tester);
+    final app = await TestApp.pump(tester, initialLocation: AppRoutes.settings);
     app.simulation.failure = MockFailure.offline;
     app.router.go(AppRoutes.incidents);
     await tester.pumpAndSettle();
