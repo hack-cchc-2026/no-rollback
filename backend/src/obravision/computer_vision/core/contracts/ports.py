@@ -5,7 +5,7 @@ from typing import Protocol
 
 import numpy as np
 
-from obravision.computer_vision.core.contracts.types import Frame, FrameDetections, FrameResult
+from obravision.computer_vision.core.contracts.types import Frame, FrameDetections, FrameResult, Pose
 
 
 class FrameSource(Protocol):
@@ -22,6 +22,12 @@ class Detector(Protocol):
     names: dict[int, str]
 
     def detect(self, frame: Frame) -> FrameDetections: ...
+
+
+class PoseEstimator(Protocol):
+    def estimate(self, frame: Frame) -> tuple[Pose, ...]: ...
+
+    def reset(self) -> None: ...
 
 
 class Tracker(Protocol):
@@ -43,7 +49,7 @@ class FrameRenderer(Protocol):
 
 
 class StreamingProvider(Protocol):
-    def publish(self, image: np.ndarray, frame_id: int) -> None: ...
+    def publish(self, image: np.ndarray, frame: Frame) -> None: ...
 
 
 class VideoRecorder(Protocol):
