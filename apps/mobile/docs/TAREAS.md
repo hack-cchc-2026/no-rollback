@@ -1,0 +1,262 @@
+# Tareas de la app móvil
+
+Última actualización: 2026-12-19 · Rama: `feature/mobile-app`
+
+**Estados:** `PENDING`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
+**Prioridad:** P0 (flujo principal), P1 (necesario para la demo), P2 (si alcanza el tiempo).
+**Tipo de implementación** (se actualiza al terminar cada tarea): `REAL` (funciona con hardware o datos reales),
+`SIMULADO` (funciona con datos mock), `UI` (solo interfaz, no cuenta como terminada), `PENDIENTE` (espera al backend).
+
+Una tarea con interfaz pero sin su lógica **no** pasa a `DONE`.
+
+## 1. Maqueta analizada
+
+Fuente: `/home/naikodev/Desktop/Maqueta app no rollback/stitch_ui_design_system_library/` (solo lectura).
+
+### Inventario de pantallas (9 HTML)
+
+| # | Pantalla | Carpeta Stitch | Funciones representadas | Ruta propuesta |
+|---|---|---|---|---|
+| 1 | Inicio | `inicio_panel_principal` | Saludo, proyecto y sector, estado del casco, botón "Iniciar inspección", resumen del día (inspecciones, detectadas, resueltas), incidencias recientes, actividad reciente | `/` |
+| 2 | Inspección en vivo | `inspecci_n_en_vivo` | Video a pantalla completa, cajas de detección, selector casco/celular, cronómetro, latencia, batería, panel de detecciones, voz, evidencia, pausar, finalizar, volver | `/inspection/live` |
+| 3 | Agente inteligente | `agente_inteligente` | Onda de audio, observación por voz, texto escrito, evidencia adjunta, respuesta de IA, acciones sugeridas con "Confirmar", consultas recientes, adjuntar foto | `/inspection/assistant` |
+| 4 | Incidencias | `centro_de_incidencias` | Contadores, filtros (todas, críticas, advertencias, resueltas), tarjetas con foto, severidad, hora, confianza, estado, hoja "Detalle" con "Marcar resuelta" | `/incidents` |
+| 5 | Historial | `historial_de_inspecciones` | Lista por día, filtros (todas, con hallazgos, sin riesgos), estado, duración, "Ver informe" | `/history` |
+| 6 | Informe | `informe_de_inspecci_n` | Resumen ejecutivo, métricas, riesgos con foto, observaciones del supervisor, acciones correctivas, compartir, exportar PDF | `/reports/:id` |
+| 7 | Dispositivos | `dispositivos` | Fuente de video (casco/celular), tarjeta del casco (IP, batería, Wi-Fi, latencia, sensores), "Probar conexión", "Desvincular", "Vincular QR", cámara del celular | `/devices` |
+| 8 | Configuración | `configuraci_n` | Proyecto activo, sincronización sin conexión, tema, cámara y asistente, alertas, gestionar dispositivos, versión | `/settings` |
+| 9 | Perfil | `perfil_del_supervisor` | Datos, estadísticas del mes, correo, credencial, idioma, respaldo, cerrar sesión | `/settings/profile` |
+
+Además hay 6 capturas PNG (2 son idénticas) que son conversaciones de ChatGPT con la paleta y el plan de
+pantallas; sirven de contexto, no de diseño. También hay dos `.md` de sistema de diseño (`design_7173b4.md` es una
+versión resumida de `obravision_design_system.md`; se usa la completa).
+
+### Sistema de diseño extraído
+
+- **Color:** amarillo `#EABF45` (acción, navegación activa), grafito `#14181C` (fondo), pizarra `#232A31`
+  (superficie), `#2D353D` (elevada), blanco mineral `#F4F5F7`, gris acero `#94A3B8`, borde `#374151`. Semánticos:
+  seguro `#22C55E`, advertencia `#F59E0B`, crítico `#EF4444`, información `#60A5FA`. Paleta clara definida.
+- **Tipografía:** Manrope (interfaz) e IBM Plex Mono (cronómetro y métricas, con cifras tabulares). Escala de 12 a 30 px.
+- **Medidas:** base de 4 px, margen de página 20, padding de tarjeta 16, radio tarjeta 16, botón 12, objetivo táctil 48.
+- **Iconos:** Lucide.
+- **Glassmorphism** solo en controles de cámara, barra inferior, selector de fuente, estado de la inspección,
+  superposición de voz y hojas inferiores; nunca en informes, formularios ni alertas críticas.
+- **Movimiento:** 120 ms cambio de estado, 240 ms entrada, 160 ms salida, 200 ms fundido.
+- **Navegación:** barra inferior de 5 elementos: Inicio, Historial, **Inspección** (botón central amarillo),
+  Alertas, Ajustes. La inspección en vivo es inmersiva y no muestra la barra.
+
+### Componentes compartidos
+
+Botón primario, secundario e icono; chip de estado (severidad, estado, fuente); tarjeta de incidencia; tarjeta de
+sesión de historial; tarjeta de dispositivo; tarjeta de métrica; encabezado con marca y avatar; barra inferior
+con acción central; panel de vidrio; control flotante de cámara; panel de detecciones expandible; onda de audio;
+hoja inferior; diálogo de confirmación; estado vacío, de carga (esqueleto), de error y de desconexión; indicador
+sin conexión; indicador "Datos simulados"; campo de texto y selector segmentado (tema, fuente).
+
+### Inconsistencias y vacíos detectados en la maqueta
+
+| Id | Hallazgo | Tratamiento |
+|---|---|---|
+| M-01 | Incidencias: el chip "Todas (3)" y los contadores 2 / 4 / 11 no coinciden con las 3 tarjetas. Inicio dice "Detectadas 7, Resueltas 5". Perfil: 48 inspecciones y 124 hallazgos al mes; Inicio: 4 inspecciones hoy; Historial: 12 sesiones y 2 hoy. | Una semilla única; las cifras se calculan (D-011). |
+| M-02 | Informe "#042" con "3 hallazgos" (1 crítico, 2 advertencias) pero muestra 2 fotos; la incidencia resuelta del tablero es de otro día. Historial lo llama "#42". | Semilla coherente con 3 hallazgos y evidencia para cada uno. Formato `INS-0042`. |
+| M-03 | Pantalla en vivo muestra "Cámara del casco / celular" pero no hay contrato de cómo entrega video el celular. | D-020 (aceptada). |
+| M-04 | "Andamio sin baranda · IA 96%" y "Tablero eléctrico": el backend solo detecta casco y chaleco. | D-018 (aceptada). |
+| M-05 | "Cumpl. EPP 92%" y "Cumplimiento 94%" contradecían la regla de no certificar cumplimiento. | D-017 (aceptada). |
+| M-06 | Dispositivos muestra solo el casco (ESP32-CAM). El kit pedido incluye ESP32-S3, que según `contracts/telemetry-event.schema.json` entrega `distanceMm`; la maqueta dice "Óptico · Mic · IMU". | El kit tendrá dos dispositivos; los sensores salen del contrato de telemetría (T-F2-03). |
+| M-07 | Agente: "Casco XR-04 · Audio activo" (audio desde el casco) frente a la petición de grabar con el micrófono del teléfono. | Se usa el micrófono del teléfono (D-021). |
+| M-08 | Faltan pantallas del flujo: crear inspección, escáner QR, detalle de incidencia, observaciones y fotos, procesamiento del informe, edición del borrador, aprobación, URL de stream. Hay un solo tema visible. | D-019 (aceptada). |
+| M-09 | Informe sin estados (procesando, borrador, aprobado). Solo tiene "Compartir" y "Exportar PDF". | Se diseñan los estados (F7); exportar es D-022 (aceptada: se ocultan). |
+| M-10 | "Cerrar sesión" sin autenticación en el alcance. | D-016. |
+| M-11 | Los enlaces de navegación de los HTML apuntan a rutas que no existen en el export (`../home/HomePanel.html`). | Irrelevante; sirven como mapa de navegación. |
+| M-12 | Indicador "5G" en Inicio y toggles de "Alertas críticas inmediatas" y "Sincronización sin conexión" sin definición de comportamiento. | Estado de red real con `connectivity_plus`; los toggles guardan preferencia local. Notificaciones push fuera de alcance (ver F8). |
+| M-13 | Las 5 imágenes únicas de la maqueta pueden mostrar personas. `CLAUDE.md` prohíbe versionar fotos de personas. | Revisar antes de copiarlas; si hay personas identificables, no se versionan (R-03). |
+
+## 2. Estructura propuesta de `apps/mobile`
+
+```
+apps/mobile/
+  pubspec.yaml
+  analysis_options.yaml
+  assets/{fonts,mock}/
+  docs/{TAREAS.md,DECISIONES.md}
+  lib/
+    main.dart
+    app/                    app.dart, router.dart, shell (barra inferior), providers de arranque
+    core/
+      config/               app_config.dart (origen de datos, URLs)
+      theme/                colores, tipografía, ThemeData, ThemeExtension, estilo de vidrio
+      widgets/              componentes compartidos (sección 1)
+      services/             permissions, camera, qr_scanner, audio_recorder, audio_player,
+                            file_storage, connectivity, app_lifecycle
+      streaming/            live_video_source.dart, mjpeg_video_source.dart,
+                            simulated_video_source.dart, live_video_view.dart
+      persistence/          local_store.dart, preferences
+      network/              (vacío hasta que exista el backend)
+      utils/                formateo de fecha y duración
+    features/
+      home/            presentation/ data/ models/
+      inspection/      presentation/ (crear, en vivo, resumen) data/ models/
+      assistant/       presentation/ data/ models/
+      incidents/       ...
+      devices/         (vinculación, QR, estado de conexión)
+      history/         ...
+      reports/         (procesamiento, borrador, edición, aprobación)
+      settings/        (ajustes, perfil)
+    data_mock/         mock_seed.dart, repositorios Mock
+  test/                espejo de lib/ (viewmodels, repositorios, widgets, navegación)
+```
+
+**Paquetes previstos** (se confirma la versión con `flutter pub add` en F0): `flutter_riverpod`, `go_router`,
+`lucide_icons_flutter`, `camera`, `mobile_scanner`, `record`, `just_audio`, `permission_handler`, `path_provider`,
+`shared_preferences`, `connectivity_plus`, `http`, `intl`. Solo para pruebas: `mocktail`. Opcional (D-022):
+`pdf`, `share_plus`. Sin `freezed` ni `build_runner` (D-008).
+
+Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola pantalla la ocupa y la libera en
+`dispose` y al pasar a segundo plano (T-F6-04).
+
+## 3. Fases, tareas y criterios de aceptación
+
+### F0 — Fundamentos
+
+| Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
+|---|---|---|---|---|---|
+| T-F0-01 | Crear proyecto Flutter en `apps/mobile` (`--project-name obravision_mobile --platforms android`) y `.gitignore` propio | P0 | – | PENDING | `flutter analyze` sin avisos; `flutter run` abre la app base |
+| T-F0-02 | `analysis_options.yaml` con `flutter_lints` y reglas del repo; `dart format` | P0 | T-F0-01 | PENDING | Sin avisos de formato ni lint |
+| T-F0-03 | Dependencias de la sección 2 y `pubspec.lock` versionado | P0 | T-F0-01 | PENDING | `flutter pub get` limpio; ninguna dependencia sin uso |
+| T-F0-04 | Fuentes Manrope e IBM Plex Mono en `assets/fonts` | P0 | T-F0-03 | BLOCKED (requiere permiso de descarga, D-006) | Se ven en el tema; licencia OFL anotada |
+| T-F0-05 | Imágenes simuladas: revisar, convertir y copiar a `assets/mock` | P1 | T-F0-01 | PENDING | Menos de 250 KB cada una; sin personas identificables (R-03) |
+| T-F0-06 | `AppConfig` y providers raíz (origen de datos, URLs) | P0 | T-F0-03 | PENDING | Cambiar `dataSource` cambia la implementación sin tocar pantallas |
+| T-F0-07 | Tema Material 3 con paleta, tipografía, radios y `ThemeExtension` | P0 | T-F0-04 | PENDING | Prueba de widget compara colores con el sistema de diseño |
+| T-F0-08 | GoRouter con las 5 pestañas (`StatefulShellRoute`) y rutas completas vacías | P0 | T-F0-03 | PENDING | Prueba de navegación entre las 5 pestañas y a las rutas de fuera de la barra |
+
+### F1 — Kit de componentes
+
+| Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
+|---|---|---|---|---|---|
+| T-F1-01 | Botones (primario, secundario, icono), chips de estado, tarjetas base | P0 | F0 | PENDING | Objetivo táctil de 48 px; estados deshabilitado y foco |
+| T-F1-02 | Barra inferior con acción central y `GlassPanel` (`BackdropFilter`) | P0 | F0 | PENDING | Coincide con la maqueta en 360 y 412 px de ancho |
+| T-F1-03 | Estados vacío, carga (esqueleto), error, sin conexión | P0 | F0 | PENDING | Un widget `AsyncValueView` los resuelve para cualquier `AsyncValue` |
+| T-F1-04 | Hoja inferior y diálogo de confirmación | P1 | F0 | PENDING | Cierre con gesto y botón atrás |
+| T-F1-05 | `AudioWaveform` (`CustomPainter`), insignias "Simulado" | P1 | F0 | PENDING | Anima solo mientras graba; se libera al salir |
+| T-F1-06 | Galería interna de componentes (solo debug) | P2 | T-F1-01..05 | PENDING | Permite revisar todos los estados sin navegar |
+
+### F2 — Modelos, repositorios y datos simulados
+
+| Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
+|---|---|---|---|---|---|
+| T-F2-01 | Modelos inmutables: `Project`, `Inspection`, `Incident`, `Evidence`, `Observation`, `Report`, `Finding`, `KitDevice`, `Supervisor` | P0 | F0 | PENDING | Ida y vuelta JSON probada; campos compatibles con `contracts/detection-event` (`INCIDENT_DETECTED`, `confidence`, `requiresHumanReview`) |
+| T-F2-02 | Interfaces de repositorio (inspecciones, incidencias, informes, dispositivos, perfil, ajustes) | P0 | T-F2-01 | PENDING | Las pantallas solo importan interfaces |
+| T-F2-03 | `mock_seed.dart` coherente (resuelve M-01, M-02, M-06) | P0 | T-F2-01 | PENDING | Las cifras de Inicio, Incidencias, Historial, Informe y Perfil se calculan y coinciden |
+| T-F2-04 | `LocalStore` JSON + repositorios Mock con crear, modificar y consultar | P0 | T-F2-02 | PENDING | Un cambio sobrevive al reinicio; pruebas unitarias de cada repositorio |
+| T-F2-05 | Simulación de latencia, error y desconexión inyectable | P1 | T-F2-04 | PENDING | Las pruebas pueden forzar `loading`, `error`, `empty` y `offline` |
+| T-F2-06 | Restablecer datos simulados | P1 | T-F2-04 | PENDING | Vuelve a la semilla con confirmación |
+
+### F3 — Pantallas de lectura
+
+| Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
+|---|---|---|---|---|---|
+| T-F3-01 | Inicio con datos del repositorio y accesos reales | P0 | F1, F2 | PENDING | Todos los botones navegan o ejecutan; estados vacío, carga y error |
+| T-F3-02 | Incidencias: lista, filtros, detalle, "Marcar resuelta" persistente | P0 | F1, F2, D-018 | PENDING | Al resolver, Inicio e Informe se actualizan |
+| T-F3-03 | Historial: lista agrupada por día, filtros, detalle de sesión | P0 | F1, F2 | PENDING | "Ver informe" abre el informe de esa sesión |
+| T-F3-04 | Ajustes y Perfil (preferencias persistentes) | P1 | F1, F2 | PENDING | Tema, fuente por defecto, transcripción y alertas se guardan; "Restablecer datos" funciona |
+
+### F4 — Dispositivos y vinculación
+
+| Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
+|---|---|---|---|---|---|
+| T-F4-01 | Formato del QR del kit y validación (esquema, versión, ids del kit) | P0 | F2 | BLOCKED (definir el contenido del QR con quien lleva firmware) | Un QR inválido muestra un error claro y no vincula |
+| T-F4-02 | `QrScannerService` con `mobile_scanner` y pantalla de escaneo | P0 | T-F4-01, T-F6-01 | PENDING | Lee un QR real en un teléfono físico; libera la cámara al salir |
+| T-F4-03 | Estado de conexión por dispositivo: conectando, conectado, desconectado, reconectar, desvincular | P0 | F2 | PENDING | Pruebas del ViewModel con todas las transiciones |
+| T-F4-04 | Verificación de estado del kit (simulada, tras interfaz `HardwareStatusSource`) | P1 | T-F4-03 | PENDING | "Probar conexión" cambia el estado; marcado `SIMULADO` |
+| T-F4-05 | Pantalla de Dispositivos completa | P0 | T-F4-02..04 | PENDING | Casco, ESP32-S3 y cámara del celular visibles |
+
+### F5 — Inspección y monitoreo
+
+| Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
+|---|---|---|---|---|---|
+| T-F5-01 | Crear inspección (proyecto, sector, fuente, nombre) | P0 | F2, D-019 | PENDING | Crea `INS-xxxx` activa y navega a la vista en vivo |
+| T-F5-02 | `LiveVideoSource` + `MjpegVideoSource` (`http`, marcadores JPEG) | P0 | F0 | PENDING | Prueba unitaria con un flujo multipart sintético; `stalled` si no llegan fotogramas |
+| T-F5-03 | `LiveVideoView` sin reconstruir la pantalla por fotograma | P0 | T-F5-02 | PENDING | Prueba de widget cuenta las reconstrucciones del padre (0 por fotograma) |
+| T-F5-04 | `SimulatedVideoSource` con insignia "SIMULADO" y cajas con `CustomPainter` | P0 | T-F5-02 | PENDING | Visible solo cuando no hay URL |
+| T-F5-05 | URL de stream configurable y reconexión con espera creciente | P0 | T-F5-02 | PENDING | Probado contra `http://<ip>:8001/streams/<id>/processed` con el worker real |
+| T-F5-06 | Pantalla en vivo (cronómetro, estado, panel de detecciones, pausar, finalizar) | P0 | T-F5-03, F2 | PENDING | Pausar detiene el cronómetro; finalizar pide confirmación y crea el informe |
+| T-F5-07 | Métricas y detecciones en un provider separado del video | P0 | T-F5-06 | PENDING | Cambiar métricas no repinta el video; fuente simulada hasta tener canal de eventos |
+| T-F5-08 | Liberar recursos al salir o pasar a segundo plano | P0 | T-F5-02 | PENDING | Prueba: tras `dispose` el cliente HTTP queda cerrado |
+
+### F6 — Funciones nativas
+
+| Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
+|---|---|---|---|---|---|
+| T-F6-01 | `PermissionService`: cámara y micrófono con estados concedido, denegado, denegado permanente | P0 | F0 | PENDING | Un diálogo explica y lleva a Ajustes cuando es permanente |
+| T-F6-02 | Captura de foto con `camera`, guardada en `inspections/<id>/media/` | P0 | T-F6-01, F2 | PENDING | La foto aparece en la sesión y el informe; sin cámara muestra error claro |
+| T-F6-03 | Grabación de audio explícita (iniciar y detener, indicador visible, sin grabación ambiental) | P0 | T-F6-01 | PENDING | El indicador está activo solo mientras graba; el archivo existe y dura lo esperado |
+| T-F6-04 | Ciclo de vida: liberar cámara y audio al pausar la app | P0 | T-F6-02, T-F6-03 | PENDING | Prueba con `WidgetsBindingObserver`; verificado en dispositivo |
+| T-F6-05 | Reproducción de grabaciones locales | P1 | T-F6-03 | PENDING | Reproduce, pausa y libera el reproductor |
+| T-F6-07 | Video de evidencia con `camera`: aviso de consentimiento, indicador de grabación, inicio y fin, etiqueta "Sin protección de rostros", archivo solo local (D-020) | P1 | T-F6-02 | PENDING | El video se graba y reproduce; no entra a git ni a informes; la cámara se libera al salir |
+| T-F6-06 | Pantalla del asistente: observación por voz, texto, foto adjunta, respuesta y acciones simuladas con confirmación | P0 | T-F6-02, T-F6-03, D-021 | PENDING | Confirmar crea la acción correctiva en el informe; etiqueta "Simulado" visible |
+
+### F7 — Informe
+
+| Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
+|---|---|---|---|---|---|
+| T-F7-01 | Máquina de estado `ReportGeneration` y procesamiento simulado | P0 | F2 | PENDING | Procesando, borrador y error alcanzables; independiente de la inspección |
+| T-F7-02 | Borrador generado a partir de incidencias, observaciones y fotos | P0 | T-F7-01 | PENDING | Marcado "Borrador generado por IA (simulado)"; "Requiere revisión humana" |
+| T-F7-03 | Edición del resumen y observaciones; confirmar o descartar hallazgos | P0 | T-F7-02 | PENDING | Los hallazgos descartados no cuentan en las cifras |
+| T-F7-04 | Aprobar el informe (con confirmación) y bloquear edición | P0 | T-F7-03 | PENDING | Aparece en el Historial como aprobado |
+| T-F7-05 | Pantalla de informe con la maqueta (tarjetas, evidencia, acciones) | P0 | T-F7-02 | PENDING | Coincide con la maqueta a 360 px |
+| T-F7-06 | Exportar PDF y compartir (los botones se ocultan hasta entonces, D-022) | P2 | T-F7-04 | PENDING | PDF local abre y se comparte |
+
+### F8 — Calidad y cierre
+
+| Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
+|---|---|---|---|---|---|
+| T-F8-01 | Prueba de flujo completo (los 13 pasos) con widgets | P0 | F3..F7 | PENDING | Pasa en `flutter test` |
+| T-F8-02 | Tema claro y selector funcional | P1 | F1 | PENDING | Ninguna pantalla con contraste insuficiente |
+| T-F8-03 | Adaptación a 320, 360, 412 px y a fuente grande; sin desbordes | P0 | F3..F7 | PENDING | Revisión visual y pruebas de golden/`tester.takeException` |
+| T-F8-04 | Auditoría de botones sin acción y de recursos activos | P0 | F3..F7 | PENDING | Lista vacía de botones decorativos |
+| T-F8-05 | Validación en dispositivo físico: cámara, micrófono, QR, stream real | P0 | F4..F6 | PENDING | Resultados anotados en la sección 5 |
+| T-F8-06 | Permisos y metadatos de iOS | P2 | D-004 | PENDING | `Info.plist` con descripciones en español |
+| T-F8-07 | Actualizar `apps/mobile/README.md` (PR aparte si toca compartidos) | P1 | F7 | PENDING | Instrucciones de ejecución y de cambio de origen de datos |
+
+## 4. Matriz real, simulado y pendiente
+
+| Funcionalidad | Estado previsto al final del MVP |
+|---|---|
+| Lector QR | REAL |
+| Cámara, fotos y video de evidencia (solo local) | REAL |
+| Grabación y reproducción de audio | REAL |
+| Permisos y ciclo de vida | REAL |
+| Almacenamiento local de archivos | REAL |
+| Video MJPEG del Vision Worker | REAL si hay worker; si no, SIMULADO |
+| Estado y salud del kit (batería, señal, latencia) | SIMULADO (sin canal definido) |
+| Incidencias y métricas en vivo | SIMULADO (el backend no define aún el canal hacia la app) |
+| Transcripción, respuestas del asistente y borrador del informe | SIMULADO |
+| Historial, informes, perfil y ajustes | SIMULADO con persistencia local |
+| Cliente HTTP al backend | PENDIENTE |
+| WebRTC | PENDIENTE |
+| Notificaciones push | FUERA DE ALCANCE |
+
+## 5. Dependencias externas y riesgos
+
+| Id | Descripción | Responsable | Estado |
+|---|---|---|---|
+| R-01 | Contenido del código QR del kit (ids, versión, URL) | Firmware y API | Sin definir; bloquea T-F4-01 |
+| R-02 | Canal de eventos de incidencias hacia la app (WebSocket o REST) y su contrato en `contracts/` | API y Visión | Sin definir; se simula |
+| R-03 | Las imágenes de la maqueta podrían mostrar personas | Luis | Revisar en T-F0-05 |
+| R-04 | Descarga de fuentes y herramienta de conversión de imágenes requieren permiso | Luis | Pendiente |
+| R-05 | Una rama larga contradice la guía de `CLAUDE.md` (horas) | Leandro | Avisar |
+| R-06 | Teléfono físico Android para validar cámara, micrófono y QR | Luis | No confirmado |
+
+## 6. Funcionalidades pendientes
+
+Todo lo anterior. No hay nada implementado todavía.
+
+## 7. Errores detectados
+
+Ninguno en la app (aún no existe). Los problemas de la maqueta están en la sección 1 (M-01 a M-13).
+
+## 8. Resultados de validación
+
+| Fecha | Qué se probó | Resultado |
+|---|---|---|
+| 2026-12-19 | `flutter doctor`: Flutter 3.50.3, Android SDK 36, Linux y Chrome | Sin problemas; hay dos binarios de `adb` (advertencia). No hay teléfono ni emulador conectado. |

@@ -1,0 +1,225 @@
+# Decisiones de la app móvil
+
+Registro de decisiones técnicas y de producto de `apps/mobile`.
+
+**Reglas del registro**
+
+- Una decisión aceptada no se edita. Si cambia, se agrega una decisión nueva que indica a cuál reemplaza, y la
+  anterior pasa a `REEMPLAZADA POR D-xxx` (es el único cambio permitido sobre ella).
+- Estados: `ACEPTADA`, `PROPUESTA` (espera aprobación de Luis), `REEMPLAZADA`.
+- Las decisiones menores y reversibles las toma el agente y las deja registradas. Las que cambian la maqueta o el
+  alcance quedan `PROPUESTA` hasta que se aprueben.
+
+---
+
+## D-001 — Arquitectura Feature-First con MVVM simplificada
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (indicada por Luis)
+- **Contexto:** MVP de hackathon con tres personas en el repo; debe ser modular pero simple.
+- **Decisión:** carpetas por funcionalidad (`features/<nombre>`) con `presentation`, `data` y `models`, más
+  `core` para lo compartido. Riverpod para estado e inyección, GoRouter para navegación. El ViewModel es un
+  `Notifier`/`AsyncNotifier` de Riverpod; los widgets solo leen estado y llaman métodos.
+- **Motivo:** separa interfaz, estado y acceso a datos sin el costo de Clean Architecture estricta.
+- **Alternativas:** Clean Architecture completa, BLoC, Provider. Descartadas por exceso de ceremonia o por no
+  haber sido elegidas.
+- **Consecuencias:** sin capa de casos de uso. La lógica de negocio vive en ViewModels y repositorios, nunca en
+  widgets.
+
+## D-002 — Los documentos viven en `apps/mobile/docs/`
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Contexto:** se pidió `docs/TAREAS.md` y `docs/DECISIONES.md`. `CLAUDE.md` del repo limita cada área a sus
+  carpetas y trata la raíz como compartida.
+- **Decisión:** ubicarlos en `apps/mobile/docs/`.
+- **Motivo:** no tocar la raíz compartida y mantenerlos en el scope `mobile`.
+- **Alternativas:** `docs/` en la raíz (exige PR aparte y aviso al equipo).
+- **Consecuencias:** si el equipo prefiere una raíz común, basta moverlos.
+
+## D-003 — Una sola rama larga para la app móvil
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (indicada por Luis)
+- **Contexto:** `CLAUDE.md` pide ramas de horas, no días. Son tres personas con un área cada una.
+- **Decisión:** trabajar en `feature/mobile-app`, un commit por funcionalidad, con PR hacia `develop` por entregas.
+- **Motivo:** evitar decenas de ramas con una sola persona por área.
+- **Consecuencias:** hay que hacer `git merge origin/develop` al menos una vez al día y mantener los PR cerca de
+  300 líneas. Conviene avisar a Leandro, que es quien aprueba.
+
+## D-004 — Android primero, sin carpeta iOS por ahora
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Contexto:** el sistema de diseño habla de Android e iOS; el `README` de `apps/mobile` dice "Android primero"
+  y el equipo desarrolla en Linux (no se puede compilar iOS).
+- **Decisión:** `flutter create --platforms android`. Se evita código específico de plataforma para que iOS se
+  pueda agregar después.
+- **Consecuencias:** los permisos iOS (`Info.plist`) quedan pendientes (T-F8-06).
+
+## D-005 — Tema oscuro primero; tema claro en la fase final
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Contexto:** la maqueta está en oscuro; el sistema de diseño define también una paleta clara y `Configuración`
+  tiene un selector Oscuro/Claro.
+- **Decisión:** todos los colores salen de un `ThemeExtension` con ambas paletas desde el inicio, pero solo se
+  valida visualmente el oscuro hasta la fase 8. El selector de tema funciona de punta a punta cuando llegue el claro.
+- **Consecuencias:** el selector aparece desde la fase 3 y se marca como pendiente mientras no exista el claro.
+
+## D-006 — Tipografías empaquetadas como assets
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA, con un paso que requiere permiso
+- **Contexto:** Manrope e IBM Plex Mono. La app se usa en obra, a veces sin internet.
+- **Decisión:** empaquetar los archivos de fuente en `assets/fonts/` y no usar `google_fonts` en tiempo de
+  ejecución.
+- **Consecuencias:** hay que descargar los `.ttf` (licencia OFL). Se pedirá permiso explícito antes de descargarlos
+  (T-F0-04).
+
+## D-007 — Iconos Lucide
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Contexto:** el diseño exige iconos estilo Lucide y los HTML usan `data-lucide` (`hard-hat`, `shield-alert`,
+  `scan-face`, etc.).
+- **Decisión:** usar el paquete `lucide_icons_flutter` con los mismos nombres de la maqueta.
+- **Consecuencias:** si un icono no existe en el paquete, se registra y se elige el más cercano.
+
+## D-008 — Modelos inmutables escritos a mano, sin generación de código
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Decisión:** clases `final` con `copyWith`, `fromJson` y `toJson` manuales. Sin `freezed`, `json_serializable`
+  ni `build_runner`.
+- **Motivo:** menos dependencias y sin paso de generación para tres personas en un hackathon.
+- **Consecuencias:** más texto repetitivo en los modelos; se compensa con pruebas de ida y vuelta JSON.
+
+## D-009 — Persistencia local
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Decisión:** entidades (inspecciones, incidencias, informes, dispositivos) como JSON en el directorio de
+  documentos de la app, detrás de un `LocalStore`; preferencias en `shared_preferences`; fotos y audios como
+  archivos en `inspections/<id>/media/`, referenciados por ruta relativa.
+- **Alternativas:** SQLite/Drift, Hive, Isar. Descartadas: exceden la necesidad actual.
+- **Consecuencias:** los repositorios Mock cargan una semilla la primera vez y luego leen el estado guardado.
+  Hay un "restablecer datos simulados".
+
+## D-010 — Origen de datos centralizado en `AppConfig`
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Decisión:** `AppConfig.dataSource` (`mock` | `remote`), `apiBaseUrl` y `streamBaseUrl`. Un solo archivo de
+  providers elige la implementación de cada repositorio. Las pantallas dependen solo de interfaces.
+- **Consecuencias:** al llegar el backend se agregan clases `Http…Repository` y se cambia un valor. No se definen
+  endpoints nuevos: solo existen hoy `GET /health` (API, puerto 8000) y el MJPEG del Vision Worker
+  `http://<ip>:8001/streams/<sessionId>/processed` (puerto 8001).
+
+## D-011 — Datos simulados identificados y coherentes
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Decisión:** una única semilla (`mock_seed.dart`) con identificadores estables (`INS-0042`, `INC-0101`,
+  `DEV-XR04`), fuera de los widgets. Un indicador "Datos simulados" visible en Ajustes y en la cabecera de Inicio
+  mientras `dataSource == mock`. Los números de los resúmenes se **calculan** desde las entidades, no se escriben
+  a mano.
+- **Motivo:** la maqueta tiene cifras que no cuadran entre pantallas (ver inconsistencias en `TAREAS.md`).
+
+## D-012 — Contrato de video independiente del reproductor
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Decisión:** `LiveVideoSource` (interfaz) con estados `connecting`, `live`, `stalled`, `disconnected`, `error`
+  y un `ValueListenable` de fotograma. `MjpegVideoSource` propia con `http` y análisis de marcadores JPEG
+  (sin paquetes MJPEG de terceros). Una `SimulatedVideoSource` para pruebas. Un futuro `WebRtcVideoSource`
+  implementa la misma interfaz.
+- **Reglas:** el fotograma se repinta con `ValueListenableBuilder` + `RepaintBoundary` (no reconstruye la
+  pantalla); si pasan N segundos sin fotograma el estado pasa a `stalled` y se muestra "Sin señal", nunca el
+  último cuadro como si fuera video; `dispose` cierra el cliente HTTP. Las métricas llegan por otro provider.
+- **Consecuencias:** el backend ya dibuja las cajas de detección dentro del video (`frame_renderer.py`), así que
+  la app no las pinta en el stream real.
+
+## D-013 — Fuente de video simulada claramente marcada
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Decisión:** cuando no hay URL de stream, la `SimulatedVideoSource` rota fotogramas de las imágenes de la
+  maqueta con la insignia fija "SIMULADO" y cajas de detección dibujadas con `CustomPainter` solo en este modo.
+- **Alternativas:** `video_player` con un clip local (no hay clip disponible).
+
+## D-014 — Imágenes de Stitch como evidencia simulada
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Contexto:** la maqueta trae 14 PNG (25 MB) que son 5 imágenes únicas repetidas.
+- **Decisión:** copiar las 5 únicas, convertidas a JPEG/WebP de menos de 250 KB, a `assets/mock/`. Los originales de
+  `/home/naikodev/Desktop/Maqueta app no rollback/` no se modifican y no se versionan completos.
+- **Consecuencias:** requiere una herramienta de conversión local (`cwebp` o ImageMagick); se verifica en T-F0-05.
+  `CLAUDE.md` prohíbe versionar fotos de personas: antes de copiarlas se revisa si muestran personas
+  identificables (R-03); de ser así se reemplazan por ilustraciones o se tapan los rostros.
+
+## D-015 — Estados independientes
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (requisito de Luis)
+- **Decisión:** tres máquinas de estado separadas y sin dependencias entre sí: `InspectionSession`
+  (borrador, activa, pausada, finalizada), `HardwareConnection` (desvinculado, conectando, conectado,
+  desconectado, error) y `ReportGeneration` (sin informe, procesando, borrador, aprobado, error). Una
+  inspección puede seguir activa si el hardware se desconecta.
+
+## D-016 — "Cerrar sesión" se reemplaza por "Restablecer datos simulados"
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Contexto:** `Perfil` muestra "Cerrar sesión", pero no hay autenticación en el alcance ni pantalla de acceso.
+- **Decisión:** el botón pasa a "Restablecer datos simulados" (con confirmación). Es un cambio de texto menor.
+- **Motivo:** evitar un botón decorativo.
+
+## D-017 — El resumen "Cumpl. EPP 92%" cambia de texto
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (aprobada por Luis, 2026-12-19)
+- **Contexto:** `CLAUDE.md` dice que la app no certifica cumplimiento y que `UNKNOWN` nunca cuenta como
+  cumplimiento. La maqueta muestra "Cumpl. EPP 92%" en el informe y "Cumplimiento 94%" en el perfil.
+- **Propuesta:** renombrar a "Detecciones sin hallazgo" (porcentaje de detecciones EPP sin incidencia revisada) y
+  mostrar siempre "Requiere revisión humana" en incidencias y borradores.
+- **Alternativa:** dejar el texto de la maqueta (contradice la regla del repo).
+
+## D-018 — Categorías de incidencia fuera del contrato de visión
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (aprobada por Luis, 2026-12-19)
+- **Contexto:** `contracts/detection-event.schema.json` solo define `POSSIBLE_MISSING_HELMET` y
+  `POSSIBLE_MISSING_VEST`. La maqueta además muestra "Andamio sin baranda" (crítico, "IA · 96%") y "Tablero
+  eléctrico abierto".
+- **Propuesta:** el modelo tiene `IncidentSource` (`vision` o `manual`) y `IncidentType` abierto. Casco y
+  chaleco vienen de visión; baranda, tablero y similares se muestran como hallazgos **manuales** (registrados por
+  voz o texto del supervisor) y la etiqueta "IA · 96%" solo aparece en los de visión. Se marcan como simulados.
+- **Alternativa:** mantener "IA" en todos (presenta como detectado algo que el backend no detecta hoy).
+
+## D-019 — Pantallas que no existen en la maqueta
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (aprobada por Luis, 2026-12-19)
+- **Contexto:** el flujo pedido necesita pantallas que Stitch no generó: crear inspección, escáner QR, detalle de
+  incidencia, observaciones y fotos de la sesión, procesamiento del informe, edición del borrador (resumen,
+  hallazgos confirmar/descartar), aprobación, configuración de URL de stream y detalle de sesión del historial.
+- **Propuesta:** componerlas con los mismos componentes, colores y patrones de Stitch (hojas inferiores,
+  tarjetas, chips), sin introducir elementos visuales nuevos. Se muestran a Luis como capturas antes de pulirlas.
+- **Alternativa:** pedir las pantallas faltantes a Stitch primero.
+
+## D-020 — Video en vivo del backend; cámara del teléfono para fotos, QR y video de evidencia
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (aprobada por Luis, con ampliación: video de evidencia)
+- **Contexto:** la pantalla en vivo permite elegir "Cámara del casco" o "Cámara del celular", y la app no procesa ni
+  retransmite video (`CLAUDE.md`). `FRAME_SOURCE` del worker admite `esp32` y `phone`, pero no hay contrato de cómo
+  el teléfono entrega su video. Luis pidió además poder grabar video de evidencia, fotos y leer QR con el teléfono.
+- **Decisión:** el video mostrado en la inspección es siempre el MJPEG procesado del Vision Worker; el selector
+  solo informa la fuente configurada y la app no envía video. La cámara del teléfono (`camera`) se usa para fotos,
+  video de evidencia y QR. En modo simulado, la "cámara del celular" muestra la vista previa real sin detecciones.
+- **Video de evidencia y privacidad:** `CLAUDE.md` exige que todo video guardado lleve los rostros tapados y la
+  app no puede tapar rostros. Por eso el video de evidencia: pide aviso de consentimiento antes de grabar, queda
+  marcado "Sin protección de rostros", se guarda solo en el teléfono (fuera de git), no se sube y no se usa en
+  informes hasta que el backend lo procese. Tiene indicador visible mientras graba, y inicio y fin explícitos.
+- **Pendiente con quien lleva visión:** cómo se cambia la fuente del worker y cómo se procesaría el video subido.
+
+## D-021 — Voz: grabación real, transcripción simulada
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (aprobada por Luis, 2026-12-19)
+- **Contexto:** la maqueta muestra transcripción en vivo y respuestas de IA. El teléfono no ejecuta IA y no hay
+  endpoint de transcripción. Se pidió grabación y reproducción reales.
+- **Propuesta:** grabar audio real (m4a) a archivo local, con indicador visible y botón de inicio y fin.
+  El texto de la observación es editable; la "transcripción" y las respuestas de la IA son simuladas y llevan la
+  etiqueta "Simulado" hasta que exista el backend. No hay grabación continua.
+- **Alternativa:** transcripción en el dispositivo con `speech_to_text` (usa el motor de Google, funciona mal
+  sin conexión y no coincide con el flujo de backend).
+
+## D-022 — Exportar y compartir el informe
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (aprobada por Luis, 2026-12-19)
+- **Contexto:** la maqueta muestra "Compartir" y "Exportar PDF". El flujo de Luis termina en aprobar y consultar
+  el historial.
+- **Propuesta:** prioridad baja (P2). Si se aprueba, generar un PDF local con `pdf` y compartirlo con
+  `share_plus`. Hasta entonces los botones permanecen ocultos en el informe, no como botones sin acción.
