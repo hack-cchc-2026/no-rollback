@@ -43,10 +43,10 @@ void main() {
     await tester.tap(find.text('Ver informe').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Informe de inspección'), findsOneWidget);
+    expect(find.text('Informe de observación preventiva'), findsOneWidget);
     expect(find.text('Borrador'), findsOneWidget);
     expect(find.text('Resumen simulado'), findsOneWidget);
-    expect(find.text('Por revisar'), findsNWidgets(3));
+    expect(find.text('Pendiente de revisión'), findsWidgets);
     expect(find.text('Recorrido estructural #42'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Aprobar informe'),

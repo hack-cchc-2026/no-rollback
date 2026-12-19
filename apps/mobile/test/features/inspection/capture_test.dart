@@ -179,7 +179,7 @@ void main() {
     await tester.tap(find.text('Listo'));
     await tester.pumpAndSettle();
     await finishAndOpenReport(tester);
-    expect(find.text('Informe de inspección'), findsOneWidget);
+    expect(find.text('Informe de observación preventiva'), findsOneWidget);
     expect(find.text('Fotos de la sesión'), findsNothing);
   });
 

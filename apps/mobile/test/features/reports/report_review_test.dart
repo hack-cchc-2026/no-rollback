@@ -1,8 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/widgets/metric_card.dart';
 import 'package:obravision_mobile/data_mock/mock_simulation.dart';
+import 'package:obravision_mobile/features/inspection/models/observation.dart';
+import 'package:obravision_mobile/features/inspection/providers/assistant_providers.dart';
 import 'package:obravision_mobile/features/reports/models/report.dart';
 
 // ignore: always_use_package_imports
@@ -77,6 +80,48 @@ void main() {
     expect(find.text('Detalle de incidencia'), findsOneWidget);
     expect(find.text('Confirmar incidencia'), findsNothing);
     expect(find.text('Descartar'), findsNothing);
+  });
+
+  testWidgets('the report shows the transcriptions of the walk-through', (
+    tester,
+  ) async {
+    final app = await _open(tester, 'INS-0042');
+    await app.db.mutate((data) {
+      data.observations
+        ..removeWhere((o) => o.inspectionId == 'INS-0042')
+        ..addAll([
+          Observation(
+            id: 'OBS-9001',
+            inspectionId: 'INS-0042',
+            text: 'Falta señalética en la escalera norte',
+            createdAt: DateTime(2026, 12, 19, 10, 5),
+            audioPath: 'audio.m4a',
+          ),
+          Observation(
+            id: 'OBS-9002',
+            inspectionId: 'INS-0042',
+            text: '',
+            createdAt: DateTime(2026, 12, 19, 10, 9),
+            audioPath: 'audio2.m4a',
+            transcription: TranscriptionStatus.running,
+          ),
+        ]);
+    });
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .invalidate(observationsProvider('INS-0042'));
+    await tester.pumpAndSettle();
+
+    Future<void> seen(String text) async {
+      for (var i = 0; i < 30 && find.text(text).evaluate().isEmpty; i++) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+        await tester.pump();
+      }
+      expect(find.text(text), findsOneWidget);
+    }
+
+    await seen('Observaciones del recorrido');
+    await seen('Falta señalética en la escalera norte');
+    await seen('Transcribiendo en el servidor…');
   });
 
   testWidgets('discarded findings stop counting in the figures', (
