@@ -79,7 +79,7 @@ class ReportScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Informe de inspección')),
-      body: body(),
+      body: SafeArea(top: false, child: body()),
     );
   }
 }

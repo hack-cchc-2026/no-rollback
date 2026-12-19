@@ -27,20 +27,23 @@ class IncidentDetailScreen extends ConsumerWidget {
     final value = ref.watch(incidentProvider(incidentId));
     return Scaffold(
       appBar: AppBar(title: const Text('Detalle de incidencia')),
-      body: AsyncValueView<Incident?>(
-        value: value,
-        loading: const Padding(
-          padding: EdgeInsets.all(AppSpacing.pageMargin),
-          child: SkeletonCard(),
+      body: SafeArea(
+        top: false,
+        child: AsyncValueView<Incident?>(
+          value: value,
+          loading: const Padding(
+            padding: EdgeInsets.all(AppSpacing.pageMargin),
+            child: SkeletonCard(),
+          ),
+          onRetry: () => ref.invalidate(incidentProvider(incidentId)),
+          data: (incident) => incident == null
+              ? const EmptyState(
+                  title: 'Incidencia no encontrada',
+                  message:
+                      'Puede que haya sido eliminada al restablecer los datos.',
+                )
+              : _Body(incident: incident),
         ),
-        onRetry: () => ref.invalidate(incidentProvider(incidentId)),
-        data: (incident) => incident == null
-            ? const EmptyState(
-                title: 'Incidencia no encontrada',
-                message:
-                    'Puede que haya sido eliminada al restablecer los datos.',
-              )
-            : _Body(incident: incident),
       ),
     );
   }

@@ -40,21 +40,25 @@ class LiveInspectionScreen extends ConsumerWidget {
     final active = ref.watch(activeInspectionProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Inspección en vivo')),
-      body: AsyncValueView<Inspection?>(
-        value: active,
-        loading: const Padding(
-          padding: EdgeInsets.all(AppSpacing.pageMargin),
-          child: SkeletonCard(),
+      body: SafeArea(
+        top: false,
+        child: AsyncValueView<Inspection?>(
+          value: active,
+          loading: const Padding(
+            padding: EdgeInsets.all(AppSpacing.pageMargin),
+            child: SkeletonCard(),
+          ),
+          onRetry: () => ref.invalidate(activeInspectionProvider),
+          data: (inspection) => inspection == null
+              ? EmptyState(
+                  title: 'No hay una inspección en curso',
+                  message:
+                      'Inicia una para ver el video y registrar hallazgos.',
+                  actionLabel: 'Nueva inspección',
+                  onAction: () => context.go(AppRoutes.inspection),
+                )
+              : _LiveBody(inspection: inspection),
         ),
-        onRetry: () => ref.invalidate(activeInspectionProvider),
-        data: (inspection) => inspection == null
-            ? EmptyState(
-                title: 'No hay una inspección en curso',
-                message: 'Inicia una para ver el video y registrar hallazgos.',
-                actionLabel: 'Nueva inspección',
-                onAction: () => context.go(AppRoutes.inspection),
-              )
-            : _LiveBody(inspection: inspection),
       ),
     );
   }
