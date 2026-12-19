@@ -112,7 +112,7 @@ void main() {
   });
 
   testWidgets('shows the offline state with retry', (tester) async {
-    final app = await TestApp.pump(tester, initialLocation: AppRoutes.history);
+    final app = await TestApp.pump(tester, initialLocation: AppRoutes.settings);
     app.simulation.failure = MockFailure.offline;
     app.router.go(AppRoutes.home);
     await tester.pumpAndSettle();
