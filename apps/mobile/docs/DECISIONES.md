@@ -474,3 +474,18 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   no se subió `seedVersion`, los teléfonos con datos guardados no la ven hasta borrar los datos de la app. La app no
   llama a ningún proveedor de IA ni guarda claves. La grabación nueva sigue haciéndose en el agente inteligente.
 
+## D-042 — Observaciones y fotos por la API en modo remoto
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** con `DATA_SOURCE=remote`, las observaciones de una inspección del servidor se crean con
+  `POST /observations` (multipart), se listan con `GET`, se corrigen con `PATCH` y se reintenta la transcripción con
+  `POST /transcription`. Si la observación trae audio, se sube solo el audio: el texto de relleno del teléfono nunca se
+  envía como si lo hubiera escrito el supervisor. Mientras el servidor transcribe, `text` queda vacío y la pantalla
+  muestra "Transcribiendo". Las fotos del teléfono suben con `POST /photos` (el servidor tapa los rostros); si falla,
+  la foto queda en el teléfono y se reintenta en la siguiente lectura (`Evidence.uploaded`). El video del teléfono no
+  se sube. Sin conexión, la lista muestra lo que ya hay guardado. Las inspecciones locales (`INS-`) no usan la red.
+- **Consecuencias:** `Observation` suma `transcription` y `transcriptionError`; el informe ignora observaciones sin
+  texto. Falta corregir y aprobar el informe (`PUT` y `approve`): el informe local no guarda gravedad por hallazgo ni
+  la versión del servidor, y eso se resuelve en T-F9-07b. No se probó contra el servidor real porque escribir en él
+  necesita tu visto bueno.
+
