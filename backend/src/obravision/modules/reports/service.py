@@ -19,12 +19,16 @@ from obravision.modules.inspections import service as inspections
 from obravision.modules.jobs.models import Job, JobStatus, JobType
 from obravision.modules.observations.models import Observation, ObservationMedia
 from obravision.modules.reports.models import ItemSource, Report, ReportItem, ReportStatus
-from obravision.modules.reports.schemas import ReportItemOut, ReportOut, ReportState
+from obravision.modules.reports.schemas import ReportEdit, ReportItemOut, ReportOut, ReportState
 
 log = logging.getLogger(__name__)
 
 # Longer than two full attempts with SDK retries: the API process died while generating.
 STUCK_AFTER = timedelta(minutes=15)
+
+
+class InvalidEdit(ValueError):
+    pass
 
 
 class ReportWriter(Protocol):
@@ -47,8 +51,7 @@ def request(session: Session, inspection_id: uuid.UUID) -> uuid.UUID | None:
     created = session.scalar(new.on_conflict_do_nothing().returning(Job.id))
     if created is None:
         job = session.scalars(_job(inspection_id).with_for_update()).one()
-        in_progress = job.status in (JobStatus.PENDING, JobStatus.RUNNING)
-        if in_progress and _now() - job.updated_at < STUCK_AFTER:
+        if _in_progress(job):
             return None
         job.status = JobStatus.PENDING
         job.error = None
@@ -64,6 +67,67 @@ def state(session: Session, inspection_id: uuid.UUID) -> ReportState:
         raise inspections.NotFound("Report not found")
     report = _report(session, inspection_id)
     return ReportState(generation=job.status, error=job.error, report=report and _output(session, report))
+
+
+def edit(session: Session, inspection_id: uuid.UUID, changes: ReportEdit) -> None:
+    report = _editable(session, inspection_id, changes.version)
+    current = {item.id: item for item in session.scalars(_items(report.id))}
+    sent = [item.id for item in changes.items if item.id is not None]
+    if len(set(sent)) != len(sent) or not current.keys() >= set(sent):
+        raise InvalidEdit("The items do not belong to this report")
+    for item_id in current.keys() - set(sent):
+        session.delete(current[item_id])
+    for position, data in enumerate(changes.items, 1):
+        item = current.get(data.id) or ReportItem(report_id=report.id, source=ItemSource.HUMAN)
+        item.position = position
+        item.description = data.description
+        item.recommendation = data.recommendation or None
+        item.severity = data.severity
+        session.add(item)
+    report.title = changes.title
+    report.summary = changes.summary
+    report.supervisor_notes = changes.supervisor_notes or None
+    # Also raises the version when only the items changed.
+    report.updated_at = _now()
+    session.commit()
+
+
+def approve(session: Session, inspection_id: uuid.UUID, version: int) -> None:
+    """The supervisor must have reviewed every incident and rated every finding."""
+    report = _editable(session, inspection_id, version)
+    rows = session.execute(
+        select(ReportItem, Incident.review_status)
+        .outerjoin(Incident, ReportItem.incident_id == Incident.id)
+        .where(ReportItem.report_id == report.id)
+        .order_by(ReportItem.position)
+    ).all()
+    kept = [(item, review) for item, review in rows if review != ReviewStatus.DISMISSED]
+    if any(review == ReviewStatus.PENDING for _, review in kept):
+        raise inspections.Conflict("Some incidents are still pending review")
+    if any(item.severity is None for item, _ in kept):
+        raise inspections.Conflict("Some findings have no severity")
+    for item, review in rows:
+        if review == ReviewStatus.DISMISSED:
+            session.delete(item)
+    for position, (item, _) in enumerate(kept, 1):
+        item.position = position
+    report.status = ReportStatus.APPROVED
+    report.approved_at = _now()
+    session.commit()
+
+
+def _editable(session: Session, inspection_id: uuid.UUID, version: int) -> Report:
+    report = _report(session, inspection_id, lock=True)
+    if report is None:
+        raise inspections.NotFound("Report not found")
+    if report.status == ReportStatus.APPROVED:
+        raise inspections.Conflict("The report is already approved")
+    job = session.scalars(_job(inspection_id)).one_or_none()
+    if job is not None and _in_progress(job):
+        raise inspections.Conflict("The report is being generated")
+    if report.version != version:
+        raise inspections.Conflict("The report changed; read it again")
+    return report
 
 
 def generate(
@@ -214,13 +278,12 @@ def _finish(session: Session, job_id: uuid.UUID, status: JobStatus, error: str |
 
 
 def _output(session: Session, report: Report) -> ReportOut:
-    items = session.scalars(
-        select(ReportItem).where(ReportItem.report_id == report.id).order_by(ReportItem.position)
-    )
+    items = session.scalars(_items(report.id))
     return ReportOut(
         id=report.id,
         title=report.title,
         summary=report.summary,
+        supervisor_notes=report.supervisor_notes,
         status=report.status,
         version=report.version,
         approved_at=report.approved_at,
@@ -235,6 +298,14 @@ def _report(session: Session, inspection_id: uuid.UUID, lock: bool = False) -> R
 
 def _job(inspection_id: uuid.UUID):
     return select(Job).where(Job.idempotency_key == _job_key(inspection_id))
+
+
+def _in_progress(job: Job) -> bool:
+    return job.status in (JobStatus.PENDING, JobStatus.RUNNING) and _now() - job.updated_at < STUCK_AFTER
+
+
+def _items(report_id: uuid.UUID):
+    return select(ReportItem).where(ReportItem.report_id == report_id).order_by(ReportItem.position)
 
 
 def _job_key(inspection_id: uuid.UUID) -> str:
