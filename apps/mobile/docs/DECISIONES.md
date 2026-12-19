@@ -340,7 +340,7 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
 
 ## D-032 — Contraste de la paleta y tema claro
 
-- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA · **Modifica D-007 en el tema claro y en dos colores del oscuro**
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA · **Completa D-005: tema claro y en dos colores del oscuro**
 - **Problema:** una prueba de contraste de la paleta (mínimo 4,5:1) falló: el amarillo de marca sobre superficies claras daba
   1,6:1 y los colores semánticos como texto daban entre 2,0 y 3,3:1.
 - **Tema claro:** el color primario pasa a un dorado oscuro `#7A5900` con contenido blanco; seguro, advertencia, peligro,
