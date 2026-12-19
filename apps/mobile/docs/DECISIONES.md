@@ -292,3 +292,18 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
 - **Cifras del día y del mes:** se calculan desde inspecciones e incidencias (D-011). "Cumplimiento" del Perfil se
   reemplaza por "Resueltos" (D-017). No se muestra la versión de la app: aún no hay una fuente única para el número.
 
+## D-029 — Vista en vivo: hallazgos manuales, tráfico HTTP y recursos
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA · **Aplica D-012, D-013 y D-020**
+- **Fuente de video:** la URL de Ajustes manda sobre `STREAM_URL`; sin ninguna, se usa la fuente simulada con la insignia
+  "SIMULADO". Con URL, la app no dibuja cajas (el worker ya las pone en el video) y el panel de detección avisa que el
+  worker aún no entrega contadores. Elegir "Cámara del celular" solo cambia la fuente informada, no el video mostrado.
+- **Detecciones simuladas:** no crean incidencias. Solo se dibujan y cuentan en pantalla, marcadas como simuladas, para
+  no meter datos falsos en el historial ni en los informes.
+- **Hallazgos manuales:** botón "Registrar" en la vista en vivo. Solo ofrece tipos manuales (baranda, tablero, otro);
+  casco y chaleco siguen siendo exclusivos de visión (D-018). Así una sesión nueva puede tener hallazgos y informe.
+- **Recursos:** el video se detiene al pausar la inspección o al pasar la app a segundo plano, y se cierra al salir de
+  la pantalla. Mientras otra pantalla se apila encima (por ejemplo un detalle de incidencia) el video sigue activo.
+- **Android:** se declara `INTERNET` y `usesCleartextTraffic`, porque el worker y las placas se sirven por `http://` en la
+  red local y Android 9+ lo bloquea por defecto. Es un riesgo aceptado para el MVP: no usar redes no confiables.
+
