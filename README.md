@@ -67,6 +67,15 @@ curl -X POST localhost:8001/internal/processing/stop -H 'Content-Type: applicati
 ```
 
 La app consume `http://<ip>:8001/streams/<sessionId>/processed` (MJPEG). Si se pierde la cámara, el video muestra
-"SIN SENAL". `status` entrega FPS, latencia y frames descartados.
+"SIN SENAL". `status` entrega FPS, latencia, frames descartados e incidencias.
+
+Si a una persona le falta casco o chaleco por 3 segundos se crea una posible incidencia. Los tiempos se ajustan en la
+sección `incidents` de `configs/vision/*.yaml`. Cada sesión queda en `storage/<sessionId>/`:
+
+| Archivo | Contenido |
+|---|---|
+| `events.jsonl` | Inicio y término de cada incidencia (`contracts/detection-event.schema.json`) |
+| `evidence/*.jpg` | Fotos con el rostro tapado |
+| `summary.json` | Métricas al cerrar y tiempo con EPP, sin EPP y sin evidencia |
 
 Para que el teléfono llegue al notebook, agregar `--host 0.0.0.0` solo en una red privada.
