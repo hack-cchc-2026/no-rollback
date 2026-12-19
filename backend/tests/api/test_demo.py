@@ -96,6 +96,22 @@ def test_real_inspections_are_never_touched(session, data):
     assert session.scalars(select(Sector.id)).all() == [sector]
 
 
+def test_keeps_what_the_app_recorded_with_the_simulated_kit(session, data):
+    load(session, data, SUNDAY)
+    kit_id = session.scalar(select(HardwareKit.id).where(HardwareKit.code == data.kit))
+    sector = ensure_sector(session, ensure_project(session, data.project), data.inspections[0].sector)
+    real = Inspection(kit_id=kit_id, sector_id=sector, supervisor_id=ensure_supervisor(session, "Real"))
+    session.add(real)
+    session.flush()
+    real_id, simulated = real.id, session.scalar(select(func.count()).select_from(Inspection)) - 1
+    load(session, data, SUNDAY)
+    assert session.get(Inspection, real_id) is not None
+    assert session.scalar(select(func.count()).select_from(Inspection)) == simulated + 1
+    clear(session, data.kit)
+    assert session.scalars(select(Inspection.id)).all() == [real_id]
+    assert session.scalars(select(HardwareKit.code)).all() == [data.kit]
+
+
 def test_rejects_unsafe_or_impossible_files(data):
     values = data.model_dump()
     with pytest.raises(ValidationError, match="kit"):
