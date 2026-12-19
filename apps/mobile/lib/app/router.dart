@@ -10,19 +10,13 @@ import 'package:obravision_mobile/features/history/screens/history_screen.dart';
 import 'package:obravision_mobile/features/home/screens/home_screen.dart';
 import 'package:obravision_mobile/features/incidents/screens/incident_detail_screen.dart';
 import 'package:obravision_mobile/features/incidents/screens/incidents_screen.dart';
+import 'package:obravision_mobile/features/inspection/screens/live_inspection_screen.dart';
+import 'package:obravision_mobile/features/inspection/screens/new_inspection_screen.dart';
 import 'package:obravision_mobile/features/reports/screens/report_screen.dart';
 import 'package:obravision_mobile/features/settings/screens/profile_screen.dart';
 import 'package:obravision_mobile/features/settings/screens/settings_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
-
-GoRoute _screen(String path, String title, {List<RouteBase>? routes}) {
-  return GoRoute(
-    path: path,
-    builder: (context, state) => PlaceholderScreen(title: title),
-    routes: routes ?? const [],
-  );
-}
 
 GoRoute _fullScreen(String path, String title) {
   return GoRoute(
@@ -57,7 +51,12 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
             ],
           ),
           StatefulShellBranch(
-            routes: [_screen(AppRoutes.inspection, 'Nueva inspección')],
+            routes: [
+              GoRoute(
+                path: AppRoutes.inspection,
+                builder: (context, state) => const NewInspectionScreen(),
+              ),
+            ],
           ),
           StatefulShellBranch(
             routes: [
@@ -77,7 +76,11 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
           ),
         ],
       ),
-      _fullScreen(AppRoutes.liveInspection, 'Inspección en vivo'),
+      GoRoute(
+        path: AppRoutes.liveInspection,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const LiveInspectionScreen(),
+      ),
       _fullScreen(AppRoutes.assistant, 'Agente inteligente'),
       GoRoute(
         path: AppRoutes.incidentDetail,
