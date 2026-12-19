@@ -218,6 +218,20 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 | T-F8-06 | Permisos y metadatos de iOS | P2 | D-004 | PENDING | `Info.plist` con descripciones en español |
 | T-F8-07 | Actualizar `apps/mobile/README.md` (PR aparte si toca compartidos) | P1 | F7 | DONE | Instrucciones de ejecución y de cambio de origen de datos (README de `apps/mobile` con ejecución, STREAM_URL, verificación y cambio de origen de datos.) |
 
+### F9 — Reportes del Historial (diario, semanal, patrones, recomendaciones, grabaciones)
+
+Maquetas nuevas de Stitch. Decisiones: D-036 a D-038. Contratos pendientes con backend: `propuesta-endpoints-backend.md`.
+
+| Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
+|---|---|---|---|---|---|
+| T-F9-01 | Modelos de resumen y patrones con la forma de `GET /api/summaries` y `/api/patterns`, calculador con las reglas del servidor y datos de ejemplo coherentes | P0 | D-036, D-038 | DONE | Leen respuestas reales del servidor y el calculador reproduce las cifras de la maqueta (24 pruebas nuevas) |
+| T-F9-02 | Repositorio de análisis: simulado y remoto, y providers | P0 | T-F9-01 | DONE | Remoto pide proyecto, período, fecha y filtros como la guía; proyecto desconocido da "no encontrado" |
+| T-F9-03 | Pestañas Inspecciones, Día y Semana en Historial; reporte diario y semanal con gráficos | P0 | T-F9-02 | PENDING | Coincide con la maqueta a 320, 360 y 412 px; casco azul y chaleco amarillo |
+| T-F9-04 | Patrones de seguridad: filtros por fecha, sector y EPP, y mapa de calor interactivo | P0 | T-F9-02 | PENDING | Tocar una celda muestra el detalle; sin ranking personal |
+| T-F9-05 | Recomendaciones con IA: contrato, detalle, editar, validar y descartar, y navegación a fuentes | P0 | D-037 | PENDING | Simuladas y marcadas; cada fuente abre su inspección, incidencia o foto |
+| T-F9-06 | Grabaciones y transcripciones: reproducción con velocidad y extracción de observaciones simulada | P1 | D-037 | PENDING | Audio real; observaciones extraídas nunca se presentan como YOLO |
+| T-F9-07 | Observaciones, fotos y aprobación del informe por la API | P1 | `develop` | PENDING | Prueba en teléfono contra el servidor |
+
 ## 4. Matriz real, simulado y pendiente
 
 | Funcionalidad | Estado previsto al final del MVP |
@@ -261,6 +275,7 @@ Ninguno abierto. Resuelto en F1: el desborde de 8 px de la barra inferior (y otr
 | Fecha | Qué se probó | Resultado |
 |---|---|---|
 | 2026-12-19 | `dart format`, `flutter analyze` (sin avisos), `flutter test` (7 pruebas: tema, config, navegación a las 5 pestañas y a 7 rutas fuera de la barra) y `flutter build apk --debug` | OK. No se ejecutó en un teléfono ni emulador. |
+| 2026-12-19 | F9, fase 1 (T-F9-01 y T-F9-02): modelos, calculador, datos de ejemplo y repositorios de resúmenes y patrones. 323 pruebas en verde y `flutter analyze` sin avisos. Se leyeron en solo lectura `/api/summaries` y `/api/patterns` del servidor del compañero (`10.59.186.44`, proyecto de demostración) para validar los modelos | OK. Sin pantallas todavía; el repositorio remoto se probó con respuestas guardadas, no en el teléfono |
 | 2026-12-19 | Integrado `origin/develop` (PR #14 a #22): observaciones, audio, fotos, edición y aprobación del informe, `GET /api/summaries`, `GET /api/patterns` y datos de demostración. Se validó `backend/API.md` contra el código y se redujo `docs/propuesta-endpoints-backend.md` a lo que falta. El servidor del compañero (`10.42.0.243`) no respondió | Solo documentación; la app no cambió
 | 2026-12-19 | Recorrido en el teléfono (Motorola Edge 70) con `DATA_SOURCE=remote` contra un **servidor falso propio** por `adb reverse`: crear e iniciar, ver incidencias (casco crítica, chaleco advertencia), marcar en curso (`PATCH`), finalizar y recibir el borrador del informe tras el sondeo. Se corrigió que Alertas no recargaba al crear la inspección | No es el servidor real. Pendientes: fila "Inspección" del detalle muestra el UUID; video en vivo sigue simulado (sin `streamUrl`); la prueba contra el servidor real escribe datos en esa base y requiere confirmación. |
 | 2026-12-19 | Integración con la API (`DATA_SOURCE=remote`): cliente HTTP, inspecciones, incidencias de visión y borrador del informe, con base local separada para lo que no tiene endpoint (D-035). 296 pruebas pasan | Probado con un servidor falso. **No** probado contra el servidor real (no alcanzable) ni en el teléfono. Faltan: fotos de incidencias, video grabado, `streamUrl`, endpoint de aprobar/editar informe. |
