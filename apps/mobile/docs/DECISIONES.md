@@ -502,3 +502,12 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   que escribe el supervisor se envía como `supervisorNotes`. Pendiente: elegir la gravedad por hallazgo en la pantalla
   y probar todo contra el servidor real, que necesita tu visto bueno porque escribe datos.
 
+## D-044 — HTTP en claro solo en compilaciones debug
+
+- **Fecha:** 2026-12-19 · **Estado:** PROPUESTA (necesita acuerdo con el equipo)
+- **Contexto:** el servidor y el kit responden por HTTP en la red local y Android lo bloquea desde la versión 9; en el
+  teléfono la app decía "Sin conexión" aunque el servidor respondía.
+- **Decisión tomada ahora:** `usesCleartextTraffic` solo en el manifiesto de debug. Una compilación de release seguirá
+  bloqueando HTTP hasta que se decida: permitirlo solo para direcciones privadas con una configuración de red
+  (`network_security_config`) o poner HTTPS en el servidor.
+
