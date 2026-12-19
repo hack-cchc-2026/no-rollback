@@ -187,7 +187,6 @@ def _collect(
         "endedAt": inspection.ended_at and inspection.ended_at.astimezone().isoformat(timespec="minutes"),
         "complete": inspection.status == inspections.InspectionStatus.FINISHED,
         "ppeTime": _ppe_time(storage, inspection_id),
-        "dismissedIncidents": len(rows) - len(kept),
         "incidents": [
             {
                 "ref": f"I{number}",
@@ -196,7 +195,6 @@ def _collect(
                 "startedMs": incident.started_ms,
                 "endedMs": incident.ended_ms,
                 "confidence": round(incident.confidence, 2),
-                "review": incident.review_status.value,
             }
             for number, (incident, name) in enumerate(kept, 1)
         ],

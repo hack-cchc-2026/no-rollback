@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import logging
-import uuid
 from collections.abc import Sequence
 from typing import Any
 
@@ -17,6 +16,7 @@ from obravision.computer_vision.core.analysis.incidents import (
 )
 from obravision.computer_vision.core.contracts.ports import EventPublisher
 from obravision.computer_vision.core.contracts.types import Frame, FrameResult
+from obravision.computer_vision.processors.evidence import Evidence, EvidencePicker
 from obravision.computer_vision.workers.event_worker import EventWorker
 from obravision.integrations.storage.local import LocalStorage, evidence_key, summary_key
 
@@ -43,16 +43,22 @@ class IncidentProcessor:
         self._counter = counter
         self._storage = storage
         self._publishers = publishers
+        self._evidence = EvidencePicker()
         self._worker = EventWorker()
         self._worker.start()
         self._last_frame_id = 0
         self._detected = 0
 
-    def observe(self, frame: Frame, result: FrameResult, image: np.ndarray) -> None:
+    def observe(self, frame: Frame, result: FrameResult, image: np.ndarray, clean: np.ndarray) -> None:
         self._last_frame_id = frame.frame_id
         self._counter.update(result.stable or (), frame.t_monotonic)
+        self._evidence.update(result, clean, frame.t_monotonic)
         for event in self._monitor.update(result, frame.t_monotonic):
-            self._submit(event, image)
+            evidence = None
+            if event.type is IncidentEventType.DETECTED:
+                self._detected += 1
+                evidence = self._evidence.pick(event, result, clean)
+            self._submit(event, evidence)
 
     def status(self) -> dict[str, Any]:
         return {
@@ -69,28 +75,27 @@ class IncidentProcessor:
         self._worker.submit(lambda: self._storage.save(summary_key(self._session_id), data))
         self._worker.close()
 
-    def _submit(self, event: IncidentEvent, image: np.ndarray | None) -> None:
-        photo = None
-        if event.type is IncidentEventType.DETECTED:
-            self._detected += 1
-            photo = image
+    def _submit(self, event: IncidentEvent, evidence: Evidence | None) -> None:
         payload = self._payload(event)
-        self._worker.submit(lambda: self._store(payload, photo))
+        self._worker.submit(lambda: self._store(payload, evidence))
 
-    def _store(self, payload: dict[str, Any], photo: np.ndarray | None) -> None:
-        if photo is not None:
+    def _store(self, payload: dict[str, Any], evidence: Evidence | None) -> None:
+        if evidence is not None:
             try:
-                payload["evidenceIds"] = [self._save_photo(photo)]
+                payload["evidenceIds"] = [
+                    # The API shows them in the order of their names.
+                    self._save_photo(f"{payload['eventId']}-{number}", photo)
+                    for number, photo in enumerate(evidence.photos(), 1)
+                ]
             except Exception:
                 log.exception("Evidence photo failed; publishing the incident without it")
         for publisher in self._publishers:
             publisher.publish(payload)
 
-    def _save_photo(self, image: np.ndarray) -> str:
+    def _save_photo(self, evidence_id: str, image: np.ndarray) -> str:
         ok, data = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 90])
         if not ok:
             raise RuntimeError("JPEG encoding failed")
-        evidence_id = uuid.uuid4().hex
         self._storage.save(evidence_key(self._session_id, evidence_id), data.tobytes())
         return evidence_id
 

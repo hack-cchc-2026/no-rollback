@@ -25,7 +25,8 @@ def test_video_matches_the_session_clock(tmp_path, monkeypatch):
     path = tmp_path / "S1" / "recording.mp4"
     started_at = time.monotonic() - 1
     recorder = FfmpegRecorder(path, started_at)
-    recorder.observe(None, None, np.full((121, 161, 3), 255, np.uint8))
+    image = np.full((121, 161, 3), 255, np.uint8)
+    recorder.observe(None, None, image, image)
     time.sleep(1)
     recorder.close({})
     elapsed = time.monotonic() - started_at
@@ -47,7 +48,8 @@ def test_failures_do_not_reach_the_session(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ffmpeg, "_command", lambda *_: ["missing-ffmpeg"])
     recorder = FfmpegRecorder(tmp_path / "b.mp4", time.monotonic())
-    recorder.observe(None, None, np.zeros((48, 64, 3), np.uint8))
+    image = np.zeros((48, 64, 3), np.uint8)
+    recorder.observe(None, None, image, image)
     recorder.close({})
     assert recorder.status()["recording"] == "FAILED"
 

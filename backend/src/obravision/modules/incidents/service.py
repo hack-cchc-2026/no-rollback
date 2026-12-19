@@ -121,7 +121,7 @@ def photo_ids(session: Session, incident_ids: Sequence[uuid.UUID]) -> dict[uuid.
         select(IncidentMedia.incident_id, Media.id)
         .join(Media, IncidentMedia.media_id == Media.id)
         .where(IncidentMedia.incident_id.in_(incident_ids), *READY_PHOTO)
-        .order_by(Media.captured_ms, Media.id)
+        .order_by(Media.source != MediaSource.VISION, Media.captured_ms, Media.storage_key)
     )
     photos: dict[uuid.UUID, list[uuid.UUID]] = {}
     for incident_id, media_id in session.execute(query):

@@ -58,11 +58,12 @@ class InferenceWorker(threading.Thread):
             try:
                 result = self._pipeline.process(frame)
                 inferred = time.monotonic()
-                image = self._renderer.render(self._privacy.protect(frame, result), result)
+                clean = self._privacy.protect(frame, result)
+                image = self._renderer.render(clean.copy(), result)
                 self._streaming.publish(image, frame)
                 done = time.monotonic()
                 for observer in self._observers:
-                    observer.observe(frame, result, image)
+                    observer.observe(frame, result, image, clean)
             except Exception:
                 self.errors += 1
                 log.exception("Frame %s failed", frame.frame_id)

@@ -69,8 +69,10 @@ def test_interrupted_absence_restarts_the_count(monitor):
     assert run(monitor, (0, ABSENT, 0), (2, ABSENT, 0), (4, UNKNOWN, 4), (6, ABSENT, 6), (8, ABSENT, 6)) == []
 
 
-def test_incident_ends_when_ppe_is_worn(monitor):
-    events = run(monitor, (0, ABSENT), (3, ABSENT), (5, ABSENT), (5.5, PRESENT, 5.5))
+def test_incident_ends_when_ppe_stays_on(monitor):
+    events = run(monitor, (0, ABSENT), (3, ABSENT), (5, ABSENT), (5.5, PRESENT, 5.5), (10, PRESENT, 5.5))
+    assert [e.type for e in events] == [DETECTED]
+    events += run(monitor, (10.1, PRESENT, 5.5))
     assert [(e.type, e.at) for e in events] == [(DETECTED, 3), (ENDED, 5)]
     assert events[0].incident_id == events[1].incident_id
 
@@ -80,6 +82,13 @@ def test_incident_survives_short_gap_and_ends_after_losing_person(monitor):
     assert run(monitor, (4,), (7, ABSENT, 6.5), (12,)) == []
     events = run(monitor, (12.1,))
     assert [(e.type, e.at) for e in events] == [(ENDED, 7)]
+
+
+def test_absence_that_comes_back_soon_is_the_same_incident(monitor):
+    events = run(monitor, (3, ABSENT), (4, PRESENT, 4), (7, ABSENT, 7), (11, ABSENT, 7), (12, PRESENT, 12))
+    assert [e.type for e in events] == [DETECTED]
+    events = run(monitor, (16.1, PRESENT, 12), (20, ABSENT, 20), (23, ABSENT, 20))
+    assert [(e.type, e.started) for e in events] == [(ENDED, 0), (DETECTED, 20)]
 
 
 def test_people_have_separate_incidents(monitor):
@@ -104,7 +113,7 @@ def test_processor_stores_valid_events_and_photo(tmp_path, monitor):
     processor = IncidentProcessor("S1", "CAM", 100.0, monitor, PpeTimeCounter(["helmet"]), storage, [publisher])
     image = np.full((40, 60, 3), 127, np.uint8)
     for t in (101.0, 104.0, 104.5):
-        processor.observe(Frame(image, int(t), NOW, t, "test"), result(t, ABSENT, since=101.0), image)
+        processor.observe(Frame(image, int(t), NOW, t, "test"), result(t, ABSENT, since=101.0), image, image)
     assert processor.status() == {"detectedIncidents": 1, "openIncidents": 1, "failedEvents": 0}
     processor.close({"sessionId": "S1", "openIncidents": 1})
 
@@ -114,8 +123,10 @@ def test_processor_stores_valid_events_and_photo(tmp_path, monitor):
     assert (detected["elapsedMs"], detected["incident"]["durationMs"]) == (4000, 3000)
     assert (ended["eventType"], ended["elapsedMs"], ended["incident"]["durationMs"]) == (ENDED, 4500, 3500)
     assert detected["eventId"] == ended["eventId"]
-    photo = tmp_path / f"S1/evidence/{detected['evidenceIds'][0]}.jpg"
-    assert cv2.imread(str(photo)).shape == image.shape
+    assert detected["evidenceIds"] == [f"{detected['eventId']}-1", f"{detected['eventId']}-2"]
+    crop, scene = (cv2.imread(str(tmp_path / f"S1/evidence/{i}.jpg")) for i in detected["evidenceIds"])
+    assert crop.shape == (148, 52, 3) and scene.shape == (160, 240, 3)
+    assert crop.std() < 2 < scene.std()
     assert json.loads((tmp_path / "S1/summary.json").read_text())["openIncidents"] == 0
 
 

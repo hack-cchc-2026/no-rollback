@@ -36,7 +36,7 @@ class _Absence:
 
 
 class IncidentMonitor:
-    """Turns sustained PPE absence into one incident per person and PPE item."""
+    """Turns sustained PPE absence into one incident per person and PPE item, across short interruptions."""
 
     def __init__(self, config: IncidentConfig, ppe_types: Sequence[str]) -> None:
         self._config = config
@@ -57,7 +57,9 @@ class IncidentMonitor:
                     continue
                 key = (person.track_id, ppe_type)
                 if state.status is PPEStatus.PRESENT:
-                    events += self._end(key)
+                    # An open incident waits: the absence may come back, often because of a wrong detection.
+                    if key in self._absences and self._absences[key].incident_id is None:
+                        del self._absences[key]
                 elif state.status is PPEStatus.ABSENT and not state.stale:
                     absence = self._absences.setdefault(key, _Absence(state.since, t))
                     absence.last_seen = t
