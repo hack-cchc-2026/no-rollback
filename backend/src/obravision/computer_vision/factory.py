@@ -7,6 +7,7 @@ import numpy as np
 from obravision.computer_vision.adapters.detectors.yolo import YoloDetector, YoloPoseEstimator
 from obravision.computer_vision.adapters.events.http import HttpEventPublisher
 from obravision.computer_vision.adapters.events.jsonl import JsonlEventPublisher
+from obravision.computer_vision.adapters.recording.ffmpeg import FfmpegRecorder
 from obravision.computer_vision.adapters.sources.opencv_source import (
     SourceError,
     UsbCameraSource,
@@ -17,14 +18,14 @@ from obravision.computer_vision.core.analysis.association import PPEAssociator, 
 from obravision.computer_vision.core.analysis.incidents import IncidentMonitor, PpeTimeCounter
 from obravision.computer_vision.core.analysis.temporal import PPEStabilizer
 from obravision.computer_vision.core.config import VisionConfig
-from obravision.computer_vision.core.contracts.ports import FrameSource
+from obravision.computer_vision.core.contracts.ports import FrameObserver, FrameSource
 from obravision.computer_vision.core.contracts.types import Frame
 from obravision.computer_vision.core.pipeline import Pipeline
 from obravision.computer_vision.engine import VisionEngine
 from obravision.computer_vision.processors.frame_renderer import PpeRenderer
 from obravision.computer_vision.processors.incident_processor import IncidentProcessor
-from obravision.config.settings import BACKEND_ROOT, FrameSourceKind, Settings
-from obravision.integrations.storage.local import LocalStorage
+from obravision.config.settings import BACKEND_ROOT, FrameSourceKind, RecordingMode, Settings
+from obravision.integrations.storage.local import LocalStorage, recording_key
 
 
 def build_source(settings: Settings) -> FrameSource:
@@ -39,6 +40,8 @@ def build_source(settings: Settings) -> FrameSource:
 
 
 def build_engine(settings: Settings) -> VisionEngine:
+    if settings.recording_mode is RecordingMode.RAW:
+        raise ValueError("RECORDING_MODE=raw is not implemented; use protected or off")
     config = VisionConfig.from_yaml(BACKEND_ROOT / settings.vision_config)
     detector = YoloDetector(config.detector, BACKEND_ROOT)
     pose = YoloPoseEstimator(config.pose, config.detector.device, BACKEND_ROOT)
@@ -57,8 +60,8 @@ def build_engine(settings: Settings) -> VisionEngine:
     api = HttpEventPublisher(f"http://127.0.0.1:{settings.api_port}")
     required = config.association.required_ppe or config.association.display_ppe
 
-    def build_observer(session_id: str, started_at: float) -> IncidentProcessor:
-        return IncidentProcessor(
+    def build_observers(session_id: str, started_at: float) -> list[FrameObserver]:
+        incidents = IncidentProcessor(
             session_id,
             settings.camera_device_id,
             started_at,
@@ -68,7 +71,11 @@ def build_engine(settings: Settings) -> VisionEngine:
             # The local log goes first so an API failure never loses an event.
             [JsonlEventPublisher(storage, f"{session_id}/events.jsonl"), api],
         )
+        if settings.recording_mode is RecordingMode.OFF:
+            return [incidents]
+        # The recorder closes first so summary.json includes its final status.
+        return [FfmpegRecorder(storage.path(recording_key(session_id)), started_at), incidents]
 
     return VisionEngine(
-        pipeline, renderer, lambda: build_source(settings), build_observer, settings.stream_max_fps
+        pipeline, renderer, lambda: build_source(settings), build_observers, settings.stream_max_fps
     )

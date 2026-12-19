@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any, Protocol
 
 import numpy as np
@@ -64,11 +63,3 @@ class FrameObserver(Protocol):
     def status(self) -> dict[str, Any]: ...
 
     def close(self, metrics: dict[str, Any]) -> None: ...
-
-
-class VideoRecorder(Protocol):
-    def start(self, path: Path) -> None: ...
-
-    def write(self, image: np.ndarray, t: float) -> None: ...
-
-    def finalize(self) -> Path: ...
