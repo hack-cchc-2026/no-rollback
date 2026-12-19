@@ -27,7 +27,7 @@ from obravision.computer_vision.processors.frame_renderer import PpeRenderer
 from obravision.computer_vision.processors.incident_processor import IncidentProcessor
 from obravision.computer_vision.processors.photo_protector import PhotoProtector
 from obravision.config.settings import BACKEND_ROOT, FrameSourceKind, RecordingMode, Settings
-from obravision.integrations.storage.local import LocalStorage, recording_key
+from obravision.integrations.storage.local import LocalStorage, events_key, recording_key
 
 # Photos favor finding every face over speed.
 PHOTO_IMGSZ = 1280
@@ -77,7 +77,7 @@ def build_engine(settings: Settings) -> VisionEngine:
             PpeTimeCounter(required),
             storage,
             # The local log goes first so an API failure never loses an event.
-            [JsonlEventPublisher(storage, f"{session_id}/events.jsonl"), api],
+            [JsonlEventPublisher(storage, events_key(session_id)), api],
         )
         if settings.recording_mode is RecordingMode.OFF:
             return [incidents]

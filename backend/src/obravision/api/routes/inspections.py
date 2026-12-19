@@ -14,6 +14,7 @@ from obravision.config.settings import get_settings
 from obravision.database.session import get_session
 from obravision.integrations.storage.local import LocalStorage, get_storage
 from obravision.integrations.vision_client.client import VisionClient, VisionError, get_vision_client
+from obravision.modules.incidents import sync
 from obravision.modules.inspections import service
 from obravision.modules.inspections.schemas import InspectionCreate, InspectionOut
 from obravision.modules.media.service import recording_path
@@ -66,6 +67,7 @@ def stop(
     request: Request,
 ) -> InspectionOut:
     output = _change(lambda: service.stop(db, vision, storage, inspection_id), inspection_id, db, request)
+    sync.recover_quietly(db, storage, inspection_id)
     transcribe(db)
     return output
 

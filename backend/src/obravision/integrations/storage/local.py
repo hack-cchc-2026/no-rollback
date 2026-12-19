@@ -17,6 +17,10 @@ def audio_key(inspection_id: str, media_id: str) -> str:
     return f"{inspection_id}/audio/{media_id}.m4a"
 
 
+def events_key(session_id: str) -> str:
+    return f"{session_id}/events.jsonl"
+
+
 def recording_key(session_id: str) -> str:
     return f"{session_id}/recording.mp4"
 
