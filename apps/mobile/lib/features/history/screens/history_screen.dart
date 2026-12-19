@@ -200,6 +200,15 @@ class _HistoryCard extends StatelessWidget {
             '${formatDuration(inspection.elapsed(now))}',
             style: theme.textTheme.bodySmall?.copyWith(color: muted),
           ),
+          if (entry.report != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              entry.report!.isApproved
+                  ? 'Informe aprobado'
+                  : 'Informe en borrador',
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           ObraButton.secondary(
             label: entry.report == null ? 'Generar informe' : 'Ver informe',

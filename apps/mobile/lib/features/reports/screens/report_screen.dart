@@ -9,6 +9,7 @@ import 'package:obravision_mobile/core/widgets/async_value_view.dart';
 import 'package:obravision_mobile/core/widgets/metric_card.dart';
 import 'package:obravision_mobile/core/widgets/obra_button.dart';
 import 'package:obravision_mobile/core/widgets/obra_card.dart';
+import 'package:obravision_mobile/core/widgets/obra_dialogs.dart';
 import 'package:obravision_mobile/core/widgets/simulated_badge.dart';
 import 'package:obravision_mobile/core/widgets/skeleton.dart';
 import 'package:obravision_mobile/core/widgets/state_views.dart';
@@ -22,9 +23,10 @@ import 'package:obravision_mobile/features/inspection/providers/inspection_provi
 import 'package:obravision_mobile/features/inspection/widgets/evidence_strip.dart';
 import 'package:obravision_mobile/features/reports/models/report.dart';
 import 'package:obravision_mobile/features/reports/providers/report_providers.dart';
+import 'package:obravision_mobile/features/reports/widgets/report_text_sheet.dart';
 
-/// Read-only view of the report of one inspection. Editing and approval
-/// arrive with the report flow.
+/// Report of one inspection: a draft a person edits, reviews finding by
+/// finding and approves; once approved it is read-only.
 class ReportScreen extends ConsumerWidget {
   const ReportScreen({required this.inspectionId, super.key});
 
@@ -162,7 +164,7 @@ class _NoReportState extends ConsumerState<_NoReport> {
   }
 }
 
-class _ReportBody extends ConsumerWidget {
+class _ReportBody extends ConsumerStatefulWidget {
   const _ReportBody({
     required this.report,
     required this.inspection,
@@ -174,7 +176,87 @@ class _ReportBody extends ConsumerWidget {
   final List<Incident> incidents;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ReportBody> createState() => _ReportBodyState();
+}
+
+class _ReportBodyState extends ConsumerState<_ReportBody> {
+  bool _busy = false;
+  String? _error;
+
+  Report get report => widget.report;
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await action();
+    } on AppFailure catch (failure) {
+      if (mounted) setState(() => _error = failure.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _edit() async {
+    final texts = await showReportTextSheet(
+      context,
+      summary: report.summary,
+      notes: report.supervisorNotes,
+    );
+    if (texts == null) return;
+    final summaryChanged = texts.summary != report.summary;
+    await _run(
+      () => ref
+          .read(reportActionsProvider)
+          .save(
+            report.copyWith(
+              summary: texts.summary,
+              supervisorNotes: texts.notes,
+              // A person rewrote it: it is no longer the simulated text.
+              simulated: summaryChanged ? false : null,
+            ),
+          ),
+    );
+  }
+
+  Future<void> _decide(Finding finding, FindingDecision decision) => _run(
+    () => ref
+        .read(reportActionsProvider)
+        .save(
+          report.copyWith(
+            findings: [
+              for (final f in report.findings)
+                f.incidentId == finding.incidentId
+                    ? f.withDecision(decision)
+                    : f,
+            ],
+          ),
+        ),
+  );
+
+  Future<void> _approve() async {
+    final confirmed = await showObraConfirmDialog(
+      context,
+      title: 'Aprobar informe',
+      message:
+          'Después de aprobarlo no podrás editarlo. Confirma que revisaste '
+          'los hallazgos y el resumen.',
+      confirmLabel: 'Aprobar',
+    );
+    if (!confirmed) return;
+    await _run(() => ref.read(reportActionsProvider).approve(report));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inspection = widget.inspection;
+    final incidents = widget.incidents;
+    final editable = !report.isApproved;
+    final pending = report.findings
+        .where((f) => f.decision == FindingDecision.pending)
+        .length;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final now = ref.watch(clockProvider)();
@@ -208,6 +290,11 @@ class _ReportBody extends ConsumerWidget {
             ),
             if (report.simulated)
               const SimulatedBadge(label: 'Resumen simulado'),
+            if (editable)
+              const StatusChip(
+                label: 'Requiere revisión humana',
+                tone: StatusTone.info,
+              ),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -218,7 +305,22 @@ class _ReportBody extends ConsumerWidget {
           style: theme.textTheme.bodyMedium?.copyWith(color: muted),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text('Resumen ejecutivo', style: theme.textTheme.titleMedium),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Resumen ejecutivo',
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            if (editable)
+              TextButton.icon(
+                onPressed: _busy ? null : _edit,
+                icon: const Icon(LucideIcons.pencil, size: 16),
+                label: const Text('Editar'),
+              ),
+          ],
+        ),
         const SizedBox(height: AppSpacing.xs),
         Text(report.summary, style: theme.textTheme.bodyMedium),
         const SizedBox(height: AppSpacing.md),
@@ -256,7 +358,12 @@ class _ReportBody extends ConsumerWidget {
           )
         else
           for (final finding in report.findings) ...[
-            _FindingTile(finding: finding, incident: byId[finding.incidentId]),
+            _FindingTile(
+              finding: finding,
+              incident: byId[finding.incidentId],
+              editable: editable && !_busy,
+              onDecide: (decision) => _decide(finding, decision),
+            ),
             const SizedBox(height: AppSpacing.sm),
           ],
         if (photos.isNotEmpty) ...[
@@ -323,63 +430,137 @@ class _ReportBody extends ConsumerWidget {
             ),
         ],
         const SizedBox(height: AppSpacing.md),
-        Text(
-          report.isApproved
-              ? 'Aprobado el ${formatMoment(report.approvedAt!, now)}.'
-              : 'Borrador pendiente de revisión humana.',
-          style: theme.textTheme.bodySmall?.copyWith(color: muted),
-        ),
+        if (_error != null) ...[
+          Text(
+            _error!,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        if (editable) ...[
+          if (pending > 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Text(
+                pending == 1
+                    ? 'Falta revisar 1 hallazgo para poder aprobar.'
+                    : 'Faltan revisar $pending hallazgos para poder aprobar.',
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ),
+          ObraButton.primary(
+            label: 'Aprobar informe',
+            icon: LucideIcons.badgeCheck,
+            loading: _busy,
+            onPressed: _busy || pending > 0 ? null : _approve,
+          ),
+        ] else
+          Text(
+            'Aprobado el ${formatMoment(report.approvedAt!, now)}. '
+            'Ya no se puede editar.',
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
       ],
     );
   }
 }
 
 class _FindingTile extends StatelessWidget {
-  const _FindingTile({required this.finding, required this.incident});
+  const _FindingTile({
+    required this.finding,
+    required this.incident,
+    required this.editable,
+    required this.onDecide,
+  });
 
   final Finding finding;
   final Incident? incident;
+  final bool editable;
+  final ValueChanged<FindingDecision> onDecide;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final found = incident;
+    final discarded = finding.decision == FindingDecision.discarded;
     final (String label, StatusTone tone) = switch (finding.decision) {
       FindingDecision.pending => ('Por revisar', StatusTone.neutral),
       FindingDecision.confirmed => ('Confirmado', StatusTone.info),
       FindingDecision.discarded => ('Descartado', StatusTone.neutral),
     };
+    final title = found?.title ?? finding.incidentId;
     return ObraCard(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (found != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                    child: StatusChip(
-                      label: severityLabel(found.severity),
-                      tone: severityTone(found),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (found != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                        child: StatusChip(
+                          label: severityLabel(found.severity),
+                          tone: severityTone(found),
+                        ),
+                      ),
+                    Text(
+                      title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        decoration: discarded
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
                     ),
-                  ),
-                Text(
-                  found?.title ?? finding.incidentId,
-                  style: theme.textTheme.titleSmall,
+                    if (found != null)
+                      Text(
+                        found.location,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
-                if (found != null)
-                  Text(
-                    found.location,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              StatusChip(label: label, tone: tone),
+            ],
+          ),
+          if (editable) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                if (finding.decision != FindingDecision.confirmed)
+                  Expanded(
+                    child: ObraButton.secondary(
+                      label: 'Confirmar',
+                      onPressed: () => onDecide(FindingDecision.confirmed),
                     ),
                   ),
+                if (finding.decision == FindingDecision.pending)
+                  const SizedBox(width: AppSpacing.sm),
+                if (finding.decision != FindingDecision.discarded)
+                  Expanded(
+                    child: ObraButton.secondary(
+                      label: 'Descartar',
+                      onPressed: () => onDecide(FindingDecision.discarded),
+                    ),
+                  ),
+                if (finding.decision != FindingDecision.pending) ...[
+                  const SizedBox(width: AppSpacing.sm),
+                  TextButton(
+                    onPressed: () => onDecide(FindingDecision.pending),
+                    child: const Text('Deshacer'),
+                  ),
+                ],
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          StatusChip(label: label, tone: tone),
+          ],
         ],
       ),
     );

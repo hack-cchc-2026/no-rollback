@@ -25,6 +25,26 @@ class ReportActions {
       ..invalidate(reportOfInspectionProvider(inspectionId));
     return report;
   }
+
+  Future<Report> save(Report report) async {
+    final saved = await _ref.read(reportRepositoryProvider).save(report);
+    _refresh(saved);
+    return saved;
+  }
+
+  Future<Report> approve(Report report) async {
+    final approved = await _ref
+        .read(reportRepositoryProvider)
+        .approve(report.id);
+    _refresh(approved);
+    return approved;
+  }
+
+  void _refresh(Report report) {
+    _ref
+      ..invalidate(reportsProvider)
+      ..invalidate(reportOfInspectionProvider(report.inspectionId));
+  }
 }
 
 final reportActionsProvider = Provider<ReportActions>(ReportActions.new);

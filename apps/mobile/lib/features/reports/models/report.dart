@@ -88,6 +88,7 @@ class Report {
     List<CorrectiveAction>? actions,
     ReportStatus? status,
     DateTime? approvedAt,
+    bool? simulated,
   }) {
     return Report(
       id: id,
@@ -99,7 +100,7 @@ class Report {
       actions: actions ?? this.actions,
       generatedAt: generatedAt,
       approvedAt: approvedAt ?? this.approvedAt,
-      simulated: simulated,
+      simulated: simulated ?? this.simulated,
     );
   }
 
