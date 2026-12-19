@@ -32,7 +32,22 @@ cp ../.env.example ../.env
 uv sync --extra vision
 uv run pytest
 uv run uvicorn obravision.api.main:app --port 8000
-uv run uvicorn obravision.computer_vision.main:app --port 8001
+uv run python -m obravision.computer_vision
 ```
+
+### Probar el video
+
+Descargar antes los pesos (`backend/models/README.md`). En `.env`, `FRAME_SOURCE` acepta por ahora `usb` (webcam)
+o `file` (con `VIDEO_FILE`). En macOS, la terminal necesita permiso de cámara.
+
+```bash
+curl -X POST localhost:8001/internal/processing/start -H 'Content-Type: application/json' -d '{"sessionId":"TEST-1"}'
+open http://localhost:8001/preview/TEST-1
+curl localhost:8001/internal/processing/status
+curl -X POST localhost:8001/internal/processing/stop -H 'Content-Type: application/json' -d '{"sessionId":"TEST-1"}'
+```
+
+La app consume `http://<ip>:8001/streams/<sessionId>/processed` (MJPEG). Si se pierde la cámara, el video muestra
+"SIN SENAL". `status` entrega FPS, latencia y frames descartados.
 
 Para que el teléfono llegue al notebook, agregar `--host 0.0.0.0` solo en una red privada.

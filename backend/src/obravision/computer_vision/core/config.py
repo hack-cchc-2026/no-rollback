@@ -73,11 +73,20 @@ class TemporalConfig:
     min_seen_frames: int = 10
 
 
+@dataclass
+class PoseConfig:
+    model_path: str = "models/yolo26n-pose.pt"
+    imgsz: int = 640
+    conf: float = 0.30
+    every_n: int = 3
+
+
 _SECTIONS = {
     "detector": DetectorConfig,
     "tracker": TrackerConfig,
     "association": AssociationConfig,
     "temporal": TemporalConfig,
+    "pose": PoseConfig,
 }
 
 
@@ -87,6 +96,7 @@ class VisionConfig:
     tracker: TrackerConfig = field(default_factory=TrackerConfig)
     association: AssociationConfig = field(default_factory=AssociationConfig)
     temporal: TemporalConfig = field(default_factory=TemporalConfig)
+    pose: PoseConfig = field(default_factory=PoseConfig)
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> VisionConfig:

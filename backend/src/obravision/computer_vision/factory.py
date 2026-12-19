@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+import numpy as np
+
+from obravision.computer_vision.adapters.detectors.yolo import YoloDetector, YoloPoseEstimator
+from obravision.computer_vision.adapters.sources.opencv_source import (
+    SourceError,
+    UsbCameraSource,
+    VideoFileSource,
+)
+from obravision.computer_vision.adapters.trackers.bytetrack import ByteTrackTracker
+from obravision.computer_vision.core.analysis.association import PPEAssociator, specs_for
+from obravision.computer_vision.core.analysis.temporal import PPEStabilizer
+from obravision.computer_vision.core.config import VisionConfig
+from obravision.computer_vision.core.contracts.ports import FrameSource
+from obravision.computer_vision.core.contracts.types import Frame
+from obravision.computer_vision.core.pipeline import Pipeline
+from obravision.computer_vision.engine import VisionEngine
+from obravision.computer_vision.processors.frame_renderer import PpeRenderer
+from obravision.config.settings import BACKEND_ROOT, FrameSourceKind, Settings
+
+
+def build_source(settings: Settings) -> FrameSource:
+    kind = settings.frame_source
+    if kind is FrameSourceKind.USB:
+        return UsbCameraSource(settings.usb_camera_index, settings.frame_max_side)
+    if kind is FrameSourceKind.FILE:
+        if settings.video_file is None:
+            raise SourceError("FRAME_SOURCE=file requires VIDEO_FILE")
+        return VideoFileSource(settings.video_file, settings.frame_max_side)
+    raise SourceError(f"FRAME_SOURCE={kind.value} is not implemented yet")
+
+
+def build_engine(settings: Settings) -> VisionEngine:
+    config = VisionConfig.from_yaml(BACKEND_ROOT / settings.vision_config)
+    detector = YoloDetector(config.detector, BACKEND_ROOT)
+    pose = YoloPoseEstimator(config.pose, config.detector.device, BACKEND_ROOT)
+    pipeline = Pipeline(
+        detector,
+        pose,
+        ByteTrackTracker(config.tracker),
+        PPEAssociator(config.association, specs_for(detector.names.values())),
+        PPEStabilizer(config.temporal),
+    )
+    # The first inference is slow; run it before any session starts.
+    blank = np.zeros((720, 1280, 3), np.uint8)
+    pipeline.process(Frame(blank, 0, datetime.now(timezone.utc), 0.0, "warmup"))
+    renderer = PpeRenderer(config.association.display_ppe, config.association.required_ppe)
+    return VisionEngine(pipeline, renderer, lambda: build_source(settings), settings.stream_max_fps)
