@@ -70,7 +70,11 @@ class AssistantScreen extends ConsumerWidget {
                 actionLabel: 'Nueva inspección',
                 onAction: () => context.go(AppRoutes.inspection),
               )
-            : _AssistantBody(inspection: inspection),
+            : _AssistantBody(
+                inspection: inspection,
+                // The live screen's voice button opens this screen recording.
+                autoRecord: GoRouterState.of(context).extra == true,
+              ),
       ),
     );
   }
@@ -87,9 +91,10 @@ class _Turn {
 }
 
 class _AssistantBody extends ConsumerStatefulWidget {
-  const _AssistantBody({required this.inspection});
+  const _AssistantBody({required this.inspection, this.autoRecord = false});
 
   final Inspection inspection;
+  final bool autoRecord;
 
   @override
   ConsumerState<_AssistantBody> createState() => _AssistantBodyState();
@@ -113,6 +118,11 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.autoRecord) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_startRecording());
+      });
+    }
   }
 
   @override

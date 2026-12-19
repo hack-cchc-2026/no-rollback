@@ -1,8 +1,9 @@
 enum EvidenceKind { photo, video, audio }
 
 /// `asset` evidence ships with the app (simulated data); `file` lives in the
-/// app's documents directory and is stored as a path relative to it.
-enum EvidenceStorage { asset, file }
+/// app's documents directory and is stored as a path relative to it;
+/// `network` is served by the backend and [Evidence.path] is its URL.
+enum EvidenceStorage { asset, file, network }
 
 class Evidence {
   const Evidence({

@@ -1,3 +1,5 @@
+import 'package:go_router/go_router.dart';
+import 'package:obravision_mobile/app/routes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -366,6 +368,37 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
+        if (inspection.videoUrl != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          Text('Video de la inspección', style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          ObraCard(
+            onTap: () => context.push(
+              AppRoutes.videoPlayer,
+              extra: Evidence(
+                id: 'VID-${inspection.id}',
+                inspectionId: inspection.id,
+                kind: EvidenceKind.video,
+                storage: EvidenceStorage.network,
+                path: inspection.videoUrl!,
+                capturedAt: inspection.startedAt,
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(LucideIcons.circlePlay),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'Ver el video grabado (rostros cubiertos)',
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                ),
+                Icon(LucideIcons.chevronRight, size: 18, color: muted),
+              ],
+            ),
+          ),
+        ],
         if (photos.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           Text('Fotos de la sesión', style: theme.textTheme.titleMedium),

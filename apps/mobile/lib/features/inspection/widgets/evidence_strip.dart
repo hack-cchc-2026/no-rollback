@@ -5,6 +5,7 @@ import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/theme/app_dimens.dart';
 import 'package:obravision_mobile/core/widgets/evidence_image.dart';
 import 'package:obravision_mobile/features/inspection/models/evidence.dart';
+import 'package:obravision_mobile/features/inspection/screens/photo_viewer_screen.dart';
 
 /// Horizontal list of the evidence of an inspection.
 class EvidenceStrip extends StatelessWidget {
@@ -22,16 +23,30 @@ class EvidenceStrip extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         itemCount: items.length,
         separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
-        itemBuilder: (context, index) => _Thumb(evidence: items[index]),
+        itemBuilder: (context, index) => _Thumb(
+          evidence: items[index],
+          onOpenPhoto: () => PhotoViewerScreen.open(
+            context,
+            [
+              for (final e in items)
+                if (e.kind == EvidenceKind.photo) e,
+            ],
+            items
+                .where((e) => e.kind == EvidenceKind.photo)
+                .toList()
+                .indexOf(items[index]),
+          ),
+        ),
       ),
     );
   }
 }
 
 class _Thumb extends StatelessWidget {
-  const _Thumb({required this.evidence});
+  const _Thumb({required this.evidence, required this.onOpenPhoto});
 
   final Evidence evidence;
+  final VoidCallback onOpenPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -45,13 +60,18 @@ class _Thumb extends StatelessWidget {
               '${evidence.unprotectedFaces ? ', sin protección de rostros' : ''}',
         EvidenceKind.audio => 'Audio de evidencia',
       },
-      button: evidence.kind == EvidenceKind.video,
+      button: evidence.kind != EvidenceKind.audio,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.button),
         child: GestureDetector(
-          onTap: evidence.kind == EvidenceKind.video
-              ? () => context.push(AppRoutes.videoPlayer, extra: evidence)
-              : null,
+          onTap: switch (evidence.kind) {
+            EvidenceKind.video => () => context.push(
+              AppRoutes.videoPlayer,
+              extra: evidence,
+            ),
+            EvidenceKind.photo => onOpenPhoto,
+            EvidenceKind.audio => null,
+          },
           child: SizedBox(
             width: EvidenceStrip._size,
             height: EvidenceStrip._size,

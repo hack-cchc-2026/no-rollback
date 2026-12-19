@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide ConnectionState;
+import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
 import 'package:obravision_mobile/core/streaming/live_video_source.dart';
@@ -234,8 +235,16 @@ class _LiveBodyState extends ConsumerState<_LiveBody>
         const SizedBox(height: AppSpacing.lg),
         _EvidenceSection(inspectionId: inspection.id),
         const SizedBox(height: AppSpacing.lg),
+        ObraButton.primary(
+          label: 'Grabar nota de voz',
+          icon: LucideIcons.mic,
+          onPressed: () => context.push(AppRoutes.assistant, extra: true),
+        ),
+        const SizedBox(height: AppSpacing.sm),
         ObraButton.secondary(
-          label: 'Agente inteligente',
+          label: ref.watch(appConfigProvider).isMock
+              ? 'Agente inteligente'
+              : 'Observaciones y fotos',
           icon: LucideIcons.sparkles,
           onPressed: () => context.push(AppRoutes.assistant),
         ),

@@ -8,7 +8,8 @@ import 'package:obravision_mobile/core/widgets/state_views.dart';
 import 'package:obravision_mobile/features/inspection/models/evidence.dart';
 import 'package:video_player/video_player.dart';
 
-/// Plays a local video evidence. The video never leaves the phone.
+/// Plays a video evidence: a local one never leaves the phone, a server one
+/// already has the faces covered.
 class VideoPlayerScreen extends StatefulWidget {
   const VideoPlayerScreen({required this.evidence, super.key});
 
@@ -35,6 +36,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     _controller = switch (evidence.storage) {
       EvidenceStorage.asset => VideoPlayerController.asset(evidence.path),
       EvidenceStorage.file => VideoPlayerController.file(File(evidence.path)),
+      EvidenceStorage.network => VideoPlayerController.networkUrl(
+        Uri.parse(evidence.path),
+      ),
     };
     _initialization = _controller.initialize();
   }
@@ -68,7 +72,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             if (snapshot.hasError) {
               return ErrorState(
                 title: 'No se pudo reproducir',
-                message: 'El archivo no está disponible en este teléfono.',
+                message: widget.evidence.storage == EvidenceStorage.network
+                    ? 'No se pudo cargar el video desde el servidor.'
+                    : 'El archivo no está disponible en este teléfono.',
                 onRetry: _retry,
               );
             }
