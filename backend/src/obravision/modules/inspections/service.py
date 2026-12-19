@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from obravision.integrations.storage.local import LocalStorage
 from obravision.integrations.vision_client.client import VisionClient, VisionError, VisionOffline
 from obravision.modules.devices.models import HardwareKit
 from obravision.modules.inspections.models import (
@@ -20,6 +21,8 @@ from obravision.modules.inspections.models import (
     Supervisor,
 )
 from obravision.modules.inspections.schemas import InspectionCreate
+from obravision.modules.media.models import Media
+from obravision.modules.media.service import READY_RECORDING, register_recording
 
 log = logging.getLogger(__name__)
 
@@ -75,7 +78,7 @@ def start(session: Session, vision: VisionClient, inspection_id: uuid.UUID) -> N
     session.commit()
 
 
-def stop(session: Session, vision: VisionClient, inspection_id: uuid.UUID) -> None:
+def stop(session: Session, vision: VisionClient, storage: LocalStorage, inspection_id: uuid.UUID) -> None:
     inspection = _lock(session, inspection_id)
     if inspection.status in CLOSED:
         return
@@ -89,6 +92,7 @@ def stop(session: Session, vision: VisionClient, inspection_id: uuid.UUID) -> No
         log.warning("Inspection %s was not running in the Vision Worker", inspection_id)
     inspection.status = InspectionStatus.FINISHED if complete else InspectionStatus.PARTIAL
     inspection.ended_at = _now()
+    register_recording(session, storage, inspection_id)
     session.commit()
 
 
@@ -116,6 +120,10 @@ def _details() -> Select:
             Inspection.created_at,
             Inspection.started_at,
             Inspection.ended_at,
+            select(Media.id)
+            .where(Media.inspection_id == Inspection.id, *READY_RECORDING)
+            .exists()
+            .label("has_video"),
         )
         .join(HardwareKit, Inspection.kit_id == HardwareKit.id)
         .join(Sector, Inspection.sector_id == Sector.id)

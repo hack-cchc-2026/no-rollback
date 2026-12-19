@@ -3,10 +3,12 @@ import uuid
 import httpx2 as httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from obravision.api.main import app
-from obravision.database.models import HardwareKit
+from obravision.database.models import HardwareKit, Media
 from obravision.database.session import get_session
+from obravision.integrations.storage.local import LocalStorage, get_storage
 from obravision.integrations.vision_client.client import (
     VisionClient,
     VisionError,
@@ -41,10 +43,19 @@ def vision():
 
 
 @pytest.fixture
-def client(session, vision):
+def storage(tmp_path):
+    return LocalStorage(tmp_path)
+
+
+@pytest.fixture
+def client(session, vision, storage):
     session.add(HardwareKit(code=BODY["kitId"], name="Kit"))
     session.flush()
-    app.dependency_overrides = {get_session: lambda: session, get_vision_client: lambda: vision}
+    app.dependency_overrides = {
+        get_session: lambda: session,
+        get_vision_client: lambda: vision,
+        get_storage: lambda: storage,
+    }
     yield TestClient(app, base_url="http://192.168.1.10:8000")
     app.dependency_overrides = {}
 
@@ -154,3 +165,42 @@ def test_vision_client_maps_responses():
     with pytest.raises(VisionError) as error:
         vision_client(hang).stop("A")
     assert not isinstance(error.value, VisionOffline)
+
+
+def test_recording_is_available_after_stop(client, session, storage):
+    item = create(client)
+    act(client, item, "start")
+    assert client.get(f"/api/inspections/{item['id']}/video").status_code == 404
+    storage.save(f"{item['id']}/recording.mp4", b"0123456789")
+    storage.save(f"{item['id']}/summary.json", b'{"recordedMs": 4000}')
+
+    stopped = act(client, item, "stop")
+    assert stopped["videoUrl"] == f"http://192.168.1.10:8000/api/inspections/{item['id']}/video"
+    assert act(client, item, "stop") == stopped
+    media = session.scalars(select(Media)).one()
+    assert (media.type, media.storage_key) == ("VIDEO", f"{item['id']}/recording.mp4")
+    assert (media.size_bytes, media.duration_ms) == (10, 4000)
+
+    video = client.get(stopped["videoUrl"])
+    assert (video.content, video.headers["content-type"]) == (b"0123456789", "video/mp4")
+    part = client.get(stopped["videoUrl"], headers={"Range": "bytes=2-4"})
+    assert (part.status_code, part.content) == (206, b"234")
+
+
+def test_cut_recording_is_kept(client, session, vision, storage):
+    item = create(client)
+    act(client, item, "start")
+    storage.save(f"{item['id']}/recording.partial.mp4", b"partial")
+    vision.error = VisionOffline("offline")
+
+    stopped = act(client, item, "stop")
+    assert stopped["status"] == "PARTIAL"
+    assert client.get(stopped["videoUrl"]).content == b"partial"
+    assert session.scalars(select(Media.duration_ms)).one() is None
+
+
+def test_inspection_without_recording_has_no_video(client, session):
+    item = create(client)
+    act(client, item, "start")
+    assert act(client, item, "stop")["videoUrl"] is None
+    assert session.scalars(select(Media)).all() == []
