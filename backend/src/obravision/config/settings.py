@@ -1,0 +1,39 @@
+from enum import Enum
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = BACKEND_ROOT.parent
+
+
+class FrameSourceKind(str, Enum):
+    ESP32 = "esp32"
+    PHONE = "phone"
+    USB = "usb"
+    FILE = "file"
+    MOCK = "mock"
+
+
+class RecordingMode(str, Enum):
+    PROTECTED = "protected"
+    RAW = "raw"  # unprotected faces: testing only
+    OFF = "off"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=REPO_ROOT / ".env", extra="ignore")
+
+    api_port: int = 8000
+    vision_port: int = 8001
+    frame_source: FrameSourceKind = FrameSourceKind.USB
+    camera_url: str = ""
+    vision_config: Path = Path("configs/vision/buildvision.yaml")
+    recording_mode: RecordingMode = RecordingMode.PROTECTED
+    storage_root: Path = Path("./storage")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
