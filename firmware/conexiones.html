@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Casco — Conexiones: CAM (Wi-Fi) + buzzer</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#243247; --text:#e2e8f0;
+    --muted:#94a3b8; --cyan:#22d3ee; --green:#34d399; --yellow:#fbbf24;
+    --red:#f87171; --purple:#a78bfa; --pin:#0f766e; --pwr:#b45309;
+    --gnd:#475569; --rst:#7f1d1d; --res:#3f3f46; --flash:#4c1d95;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px;font-family:'Segoe UI',system-ui,Arial,sans-serif;
+       background:radial-gradient(circle at top,#1e293b 0%,#0f172a 60%);color:var(--text)}
+  h1{text-align:center;color:var(--cyan);margin:0 0 6px;font-size:1.55rem}
+  .sub{text-align:center;color:var(--muted);margin-bottom:22px;font-size:.95rem}
+  .wrap{max-width:1400px;margin:auto}
+  .card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:18px;
+        box-shadow:0 8px 24px rgba(0,0,0,.35);border:1px solid #334155}
+  .card h2{margin:0 0 12px;font-size:1.08rem;color:var(--yellow);display:flex;gap:8px;align-items:center}
+  .badge{font-size:.72rem;padding:3px 8px;border-radius:999px;background:#334155;color:var(--cyan)}
+  .board{display:flex;flex-wrap:wrap;gap:6px;background:linear-gradient(180deg,#064e3b,#052e26);
+         border:2px solid #10b981;border-radius:14px;padding:12px;box-shadow:inset 0 0 30px rgba(16,185,129,.15)}
+  .pin{min-width:48px;text-align:center;padding:8px 4px;border-radius:8px;background:var(--pin);color:#fff;
+       font-weight:700;font-size:.78rem;font-family:'Courier New',monospace;border:1px solid #14b8a6;position:relative;cursor:default}
+  .pin small{display:block;font-weight:400;font-size:.58rem;color:#ccfbf1;margin-top:2px}
+  .pin.gnd{background:var(--gnd);border-color:#64748b}
+  .pin.pwr{background:var(--pwr);border-color:#f59e0b}
+  .pin.rst{background:var(--rst);border-color:#ef4444}
+  .pin.used{outline:2px solid var(--cyan);outline-offset:2px}
+  .pin.reserved{background:var(--res);border-color:#52525b;color:#a1a1aa}
+  .pin.flash{background:var(--flash);border-color:#8b5cf6;color:#e9d5ff}
+  .pin.usb{background:#1e3a8a;border-color:#3b82f6;color:#dbeafe}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:.78rem}
+  .legend span{display:flex;align-items:center;gap:6px;color:var(--muted)}
+  .dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th{background:#0f3460;color:var(--cyan);padding:10px;text-align:left}
+  td{padding:9px 10px;border-bottom:1px solid #2a3a55}
+  tr:hover td{background:#233149}
+  .num{font-family:'Courier New',monospace;font-weight:700;color:var(--green)}
+  .dev{font-weight:600}
+  .dev.cam{color:var(--red)}
+  .dev.pwr{color:#f59e0b} .dev.gnd{color:var(--gnd)}
+  .flow{display:grid;grid-template-columns:1fr 120px 1fr;gap:10px;align-items:center}
+  .box{background:var(--card2);border-radius:12px;padding:12px;border:1px solid #3b4b66}
+  .box h3{margin:0 0 6px;font-size:.9rem;color:var(--cyan)}
+  .box p{margin:2px 0;font-size:.78rem;color:var(--muted);font-family:'Courier New',monospace}
+  .arrows{text-align:center;color:var(--cyan);font-size:.8rem;font-weight:700}
+  .alert{background:#7f1d1d;border-left:5px solid #ef4444;padding:12px 14px;border-radius:10px;margin-top:12px;font-size:.85rem}
+  .ok{background:#064e3b;border-left:5px solid #10b981;padding:12px 14px;border-radius:10px;margin-top:12px;font-size:.85rem}
+  code{background:#0b1220;padding:2px 6px;border-radius:5px;color:#7dd3fc}
+  @media(max-width:760px){.flow{grid-template-columns:1fr}.arrows{transform:rotate(90deg)}}
+  .diagram-wrap{overflow:auto;padding:6px 0;touch-action:none}
+  svg{display:block;min-width:1400px;width:100%;height:auto;font-family:'Segoe UI',Arial,sans-serif}
+  #diagram.panning{cursor:grabbing}
+  .zoombar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;font-size:.8rem;color:var(--muted)}
+  .zoombar button{background:#0b1220;color:var(--text);border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:.85rem}
+  .zoombar button:hover{border-color:#22d3ee;color:#22d3ee}
+  .zoombar .stat{margin-left:auto;color:var(--text)}
+  .pin-hit{cursor:pointer}
+  .pin-hit:hover rect{filter:brightness(1.4)}
+  .wire-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:.8rem;color:var(--muted)}
+  .wire-legend b{color:var(--text)}
+  .wire{width:22px;height:6px;border-radius:3px;display:inline-block;margin-right:4px;vertical-align:middle}
+
+  /* Component pins style */
+  .comp-pin{font-family:'Courier New',monospace;font-size:.7rem;font-weight:700;pointer-events:none}
+  .comp-pin.pwr{fill:#f59e0b}
+  .comp-pin.gnd{fill:#64748b}
+  .comp-pin.sig{fill:#38bdf8}
+  .comp-pin.i2c{fill:#34d399}
+  .comp-pin.xshut{fill:#a78bfa}
+
+  /* Draggable component */
+  .component{transition:transform .15s;cursor:grab}
+  .component.dragging{cursor:grabbing;filter:drop-shadow(0 8px 16px rgba(0,0,0,.5))}
+  .component.selected{stroke:#22d3ee;stroke-width:3}
+
+  /* Connection line with checkbox */
+  .conn-line{stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .conn-chk{font-size:14px;cursor:pointer;transition:transform .1s}
+  .conn-chk:hover{opacity:.7}
+  .conn-chk.checked{fill:#34d399}
+  .conn-label{font-size:10px;font-family:'Courier New',monospace;pointer-events:none}
+
+  /* Pin highlight on hover */
+  .pin:hover,.comp-pin:hover{filter:brightness(1.2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Casco — Esquema de Conexiones (fase 1: ESP32-CAM + buzzer)</h1>
+  <p class="sub"><b>Fase 1:</b> ESP32-CAM sola → stream MJPEG por Wi-Fi + buzzer activo en IO13 que suena con <code>/beep</code> · La <b>PC</b> (gateway) reparte el video y reenvía el pitido · <b>Fase 2 (pendiente):</b> ESP32-S3 con sensores</p>
+
+  <div class="card" style="border-color:#38bdf8">
+    <h2>Wi-Fi de la CAM</h2>
+    <table>
+      <tr><th>Prioridad</th><th>Red (2.4 GHz)</th><th>Cuándo</th></tr>
+      <tr><td class="num">1</td><td><b>logan-ssd</b></td><td>Hotspot PC (2.4 GHz)</td></tr>
+      <tr><td class="num">2</td><td><b>Awakened</b></td><td>Hotspot móvil (2.4 GHz) (la "J1404 5G" no sirve: es 5 GHz)</td></tr>
+      <tr><td class="num">3</td><td colspan="2">CAM: crea su propio AP <code>CAM-TEST</code> (192.168.4.1) y sigue reintentando</td></tr>
+    </table>
+    <div class="alert">La <b>PC</b> debe estar en la misma red que la CAM. Al cambiar de red cambia la IP: la CAM la imprime por Serial y en <code>/pins</code>.</div>
+  </div>
+
+  <div class="card" style="background:linear-gradient(135deg,#1e293b 0%,#0f3460 100%);border-color:#38bdf8">
+    <h2>Referencia Rápida — Conexiones Clave</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px">
+      <div class="box" style="border-color:#f87171;background:#7f1d1d">
+        <h3 style="color:#fecaca">ESP32-CAM</h3>
+        <p><b>Alimentación:</b> 5V y GND</p>
+        <p>Fuente 5V ≥ 2 A → pin <b>5V</b> (fila derecha, abajo)</p>
+        <p>Fuente GND → pin <b>GND</b></p>
+        <p>Condensador 470–1000 µF entre 5V y GND, pegado a la CAM</p>
+        <p style="color:#fbbf24">Sin cables de datos (U0T/U0R libres)</p>
+        <p style="font-size:.7rem;color:#94a3b8">No usar VCC · IO0 a GND solo al flashear · Tras flashear: quitar IO0 y pulsar RST</p>
+      </div>
+      <div class="box" style="border-color:#fbbf24;background:#3b2f0b">
+        <h3 style="color:#fde68a">Buzzer activo (CAM)</h3>
+        <p><b>IO13</b> → <b>+</b> del buzzer</p>
+        <p><b>−</b> del buzzer → GND de la CAM</p>
+        <p style="font-size:.7rem;color:#94a3b8">Directo si consume &lt; 10 mA. Si no: IO13 → 1 kΩ → base NPN (2N2222/BC547), emisor a GND, buzzer entre 5V y colector · Se activa con <code>GET /beep?ms=200&amp;n=2</code></p>
+      </div>
+    </div>
+    <div class="ok"><b>Alimentación:</b> fuente 5V ≥ 2 A con condensador de 470–1000 µF pegado a la CAM. El buzzer comparte el GND de la CAM.</div>
+  </div>
+
+  <!-- Tabla conexiones -->
+  <div class="card">
+    <h2>ESP32-CAM + buzzer</h2>
+    <table>
+      <tr><th>Origen</th><th>Pin</th><th>→</th><th>Pin CAM</th><th>Detalle</th></tr>
+      <tr><td class="dev pwr"><b>Fuente 5V ≥ 2 A</b><br>(powerbank / buck)</td><td class="dev pwr">+5V</td><td>→</td><td class="num">5V</td><td>Fila derecha, abajo. No usar VCC</td></tr>
+      <tr><td class="dev gnd">Fuente</td><td class="dev gnd">GND</td><td>→</td><td class="num">GND</td><td>Cualquier GND de la CAM</td></tr>
+      <tr><td>Condensador</td><td>470–1000 µF ≥ 10 V</td><td>→</td><td class="num">5V / GND</td><td>Pegado a la CAM; evita reinicios al arrancar Wi-Fi</td></tr>
+      <tr><td class="dev"><b>Buzzer activo</b></td><td>+</td><td>→</td><td class="num">IO13</td><td>Fila derecha. Directo (&lt; 10 mA) o vía 1 kΩ + NPN</td></tr>
+      <tr><td class="dev gnd">Buzzer</td><td class="dev gnd">−</td><td>→</td><td class="num">GND</td><td>Cualquier GND de la CAM</td></tr>
+    </table>
+    <div class="alert">IO13 es seguro al arrancar. Evitar IO12 e IO2 (arranque), IO4 (flash), IO0 (XCLK) e IO16 (PSRAM). Si el buzzer no suena, puede ser pasivo: solo suena con una señal PWM.</div>
+    <div class="ok">Datos: <b>solo Wi-Fi</b>. <code>http://&lt;IP&gt;/</code> panel · <code>http://&lt;IP&gt;:81/stream</code> MJPEG · <code>http://&lt;IP&gt;/jpg</code> foto suelta · <code>http://&lt;IP&gt;/beep?ms=200&amp;n=2&amp;gap=100</code> pitido. El puerto 81 admite <b>un solo cliente</b>: que lo abra solo la PC.</div>
+  </div>
+
+  <!-- Flujo -->
+  <div class="card">
+    <h2>Flujo de datos</h2>
+    <div class="flow">
+      <div class="box"><h3>ESP32-CAM</h3><p>5V + GND (fuente propia)</p><p>Buzzer en IO13</p><p style="font-size:.7rem;color:#94a3b8">Stream MJPEG continuo · /beep</p></div>
+      <div class="arrows">⇄ Wi-Fi ⇄<br><span style="font-size:.65rem">MJPEG :81/stream<br>GET :80/beep</span></div>
+      <div class="box"><h3>PC (gateway.py)</h3><p>Único lector del stream → último frame</p><p><b>:8080/streaming</b> · <b>:8080/beep</b></p><p style="font-size:.7rem;color:#94a3b8">Varios clientes; reenvía el pitido a la CAM</p></div>
+    </div>
+    <div class="ok"><b>Fase 2 (pendiente):</b> ESP32-S3 con MPU6050 + VL53L1X + pulsador (cambia de modo) para el mapeo 3D. Se vuelve a añadir al mapa cuando se conecte.</div>
+  </div>
+
+  <!-- MAPA VISUAL INTERACTIVO -->
+  <div class="card">
+    <h2>Mapa visual interactivo <span class="badge">arrastra componentes · click en ☐ para marcar</span></h2>
+    <div class="zoombar">
+      <button id="zOut" title="Alejar">−</button>
+      <button id="zIn" title="Acercar">+</button>
+      <button id="zReset" title="Vista completa">Ajustar</button>
+      <span id="zLevel">100%</span>
+      <span>· Ctrl + rueda = zoom · arrastra el fondo = mover · click en un pin = marcar ✔</span>
+      <button id="clearChecks">Limpiar checks</button>
+      <span class="stat" id="stat"></span>
+    </div>
+    <div class="diagram-wrap" id="diagramWrap">
+      <svg id="diagram" viewBox="0 0 1400 460" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow-i2c" viewBox="0 0 10 10" markerWidth="12" markerHeight="12" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#34d399"/>
+          </marker>
+          <marker id="arrow-pwr" viewBox="0 0 10 10" markerWidth="12" markerHeight="12" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#f59e0b"/>
+          </marker>
+          <marker id="arrow-gnd" viewBox="0 0 10 10" markerWidth="12" markerHeight="12" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#64748b"/>
+          </marker>
+          <marker id="arrow-xshut" viewBox="0 0 10 10" markerWidth="12" markerHeight="12" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#a78bfa"/>
+          </marker>
+          <marker id="arrow-3v3" viewBox="0 0 10 10" markerWidth="12" markerHeight="12" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#fbbf24"/>
+          </marker>
+          <marker id="arrow-fut" viewBox="0 0 10 10" markerWidth="12" markerHeight="12" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="#fb923c"/>
+          </marker>
+          <!-- Checkbox symbol -->
+          <symbol id="chk-off" viewBox="0 0 24 24">
+            <rect x="2" y="2" width="20" height="20" rx="3" fill="none" stroke="#94a3b8" stroke-width="2"/>
+          </symbol>
+          <symbol id="chk-on" viewBox="0 0 24 24">
+            <rect x="2" y="2" width="20" height="20" rx="3" fill="#34d399" stroke="#34d399" stroke-width="2"/>
+            <path d="M6 12 L10 16 L18 8" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </symbol>
+        </defs>
+
+        <!-- Fondo grid -->
+        <g id="grid" stroke="#1e293b" stroke-width="1">
+          <!-- grid lines generated by JS -->
+        </g>
+
+        <!-- ================= ESP32-CAM (derecha) ================= -->
+        <g id="esp32cam" class="component" data-name="ESP32-CAM" transform="translate(60,60)">
+          <rect x="0" y="0" width="340" height="300" rx="14" fill="#7f1d1d" stroke="#f87171" stroke-width="3"/>
+          <text x="170" y="26" text-anchor="middle" fill="#fecaca" font-size="14" font-weight="700">ESP32-CAM</text>
+          <text x="170" y="42" text-anchor="middle" fill="#fca5a5" font-size="9">▲ lado de la cámara (OV2640, foco fijo)</text>
+          <text x="170" y="291" text-anchor="middle" fill="#fca5a5" font-size="9">▼ lado micro-USB · vista desde arriba (serigrafía)</text>
+          <g id="camPins" font-family="Courier New" font-size="10" fill="#fff" text-anchor="start"></g>
+        </g>
+
+        <!-- ================= BUZZER (derecha-arriba) ================= -->
+        <g id="buzzer" class="component" data-name="Buzzer" transform="translate(620,60)">
+          <rect x="0" y="0" width="220" height="100" rx="12" fill="#3b2f0b" stroke="#fbbf24" stroke-width="3"/>
+          <text x="110" y="26" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">Buzzer activo</text>
+          <g id="buzPins" font-family="Courier New" font-size="10" fill="#fff"></g>
+        </g>
+
+        <!-- ================= FUENTE 5V PARA LA CAM ================= -->
+        <g id="psuA" class="component" data-name="Fuente 5V" transform="translate(620,240)">
+          <rect x="0" y="0" width="220" height="125" rx="12" fill="#3b2f0b" stroke="#f59e0b" stroke-width="3"/>
+          <text x="95" y="24" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">Fuente 5V ≥ 2 A</text>
+          <text x="95" y="40" text-anchor="middle" fill="#fde68a" font-size="9">powerbank / buck + cap 470–1000 µF</text>
+          <g id="psuPins" font-family="Courier New" font-size="10" fill="#fff"></g>
+        </g>
+
+        <text x="60" y="48" fill="#fca5a5" font-size="13" font-weight="700">FASE 1 · ESP32-CAM + buzzer · datos solo por Wi-Fi</text>
+
+        <!-- ================= CONNECTIONS (drawn by JS) ================= -->
+        <g id="connections"></g>
+
+      </svg>
+    </div>
+
+    <div class="wire-legend">
+      <span><i class="wire" style="background:#f59e0b"></i><b>5V</b></span>
+            <span><i class="wire" style="background:#64748b"></i><b>GND</b></span>
+      <span><i class="wire" style="background:#f59e0b"></i><b>Fuente → CAM (5V)</b></span>
+      <span><i class="wire" style="background:#fb923c"></i><b>Buzzer (IO13)</b></span>
+      <span style="margin-left:20px;color:#94a3b8;font-size:.75rem">☐ = click para marcar · ▸ = dirección señal</span>
+    </div>
+
+    <div class="ok">
+      Componentes arrastrables · Zoom y desplazamiento · Check en cada pin (punto) y en cada cable · Se guarda en localStorage
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============ COMPONENT PIN DEFINITIONS ============
+// Each pin: {id, label, x, y, type, side} side: 'left'|'right'|'top'|'bottom'
+const components = {
+  esp32cam: {
+    name: "ESP32-CAM",
+    pins: [
+      // Columna izquierda (arriba→abajo) y derecha según la serigrafía; cámara arriba, USB abajo
+      {id:"CAM-GND", label:"GND", x:20, y:56, type:"gnd", side:"left"},
+      {id:"CAM-TX", label:"U0T (libre)", x:20, y:84, type:"reserved", side:"left"},
+      {id:"CAM-RX", label:"U0R (libre)", x:20, y:112, type:"reserved", side:"left"},
+      {id:"CAM-VCC", label:"VCC (no usar)", x:20, y:140, type:"reserved", side:"left"},
+      {id:"CAM-GND2", label:"GND", x:20, y:168, type:"gnd", side:"left"},
+      {id:"CAM-IO0", label:"IO0 (flasheo)", x:20, y:196, type:"flash", side:"left"},
+      {id:"CAM-IO16", label:"IO16", x:20, y:224, type:"reserved", side:"left"},
+      {id:"CAM-3V3", label:"3V3", x:20, y:252, type:"pwr", side:"left"},
+      {id:"CAM-IO4", label:"IO4 (flash)", x:290, y:56, type:"reserved", side:"right"},
+      {id:"CAM-IO2", label:"IO2", x:290, y:84, type:"reserved", side:"right"},
+      {id:"CAM-IO14", label:"IO14", x:290, y:112, type:"reserved", side:"right"},
+      {id:"CAM-IO15", label:"IO15", x:290, y:140, type:"reserved", side:"right"},
+      {id:"CAM-IO13", label:"IO13 (buzzer)", x:290, y:168, type:"buz", side:"right"},
+      {id:"CAM-IO12", label:"IO12", x:290, y:196, type:"reserved", side:"right"},
+      {id:"CAM-GNDR", label:"GND", x:290, y:224, type:"gnd", side:"right"},
+      {id:"CAM-5V", label:"5V", x:290, y:252, type:"pwr", side:"right"},
+    ]
+  },
+  psuA: {
+    name: "Fuente 5V CAM",
+    pins: [
+      {id:"PSU-5V", label:"+5V", x:20, y:60, type:"pwr", side:"left"},
+      {id:"PSU-GND", label:"GND", x:20, y:90, type:"gnd", side:"left"},
+    ]
+  },
+  buzzer: {
+    name: "Buzzer",
+    pins: [
+      {id:"BUZ-PLUS", label:"+ (IO13)", x:20, y:40, type:"buz", side:"left"},
+      {id:"BUZ-MINUS", label:"− (GND)", x:20, y:68, type:"gnd", side:"left"},
+    ]
+  }
+};
+
+// ============ CONNECTION DEFINITIONS ============
+// from: {comp, pinId}, to: {comp, pinId}, type, label, color, marker
+const connections = [
+  // Buzzer en la CAM
+  {from:{comp:"esp32cam",pin:"CAM-IO13"}, to:{comp:"buzzer",pin:"BUZ-PLUS"}, type:"buz", label:"IO13", color:"#fb923c", marker:"arrow-fut"},
+  {from:{comp:"esp32cam",pin:"CAM-GNDR"}, to:{comp:"buzzer",pin:"BUZ-MINUS"}, type:"gnd", label:"GND", color:"#64748b", marker:"arrow-gnd", dash:"6 4"},
+
+  // Alimentación de la CAM
+  {from:{comp:"psuA",pin:"PSU-5V"}, to:{comp:"esp32cam",pin:"CAM-5V"}, type:"pwr", label:"5V", color:"#f59e0b", marker:"arrow-pwr"},
+  {from:{comp:"psuA",pin:"PSU-GND"}, to:{comp:"esp32cam",pin:"CAM-GNDR"}, type:"gnd", label:"GND", color:"#64748b", marker:"arrow-gnd", dash:"6 4"},
+];
+
+// ============ STATE ============
+let compPositions = {
+  esp32cam: {x:60, y:60},
+  psuA: {x:620, y:240},
+  buzzer: {x:620, y:60}
+};
+
+let connChecked = {};
+let pinChecked = {};
+const BASE = {w:1400, h:460};
+let vb = {x:0, y:0, w:BASE.w, h:BASE.h};
+let selectedComp = null;
+let dragData = null;
+
+// Load saved positions
+try {
+  const saved = localStorage.getItem('compPositions_v9');
+  if(saved) compPositions = {...compPositions, ...JSON.parse(saved)};
+  const savedChecks = localStorage.getItem('connChecked');
+  if(savedChecks) connChecked = JSON.parse(savedChecks);
+  const savedPins = localStorage.getItem('pinChecked');
+  if(savedPins) pinChecked = JSON.parse(savedPins);
+} catch(e) {}
+
+// ============ RENDER ============
+const svg = document.getElementById('diagram');
+const connLayer = document.getElementById('connections');
+const gridLayer = document.getElementById('grid');
+
+const usedPins = new Set();
+connections.forEach(c=>{ usedPins.add(c.from.comp+':'+c.from.pin); usedPins.add(c.to.comp+':'+c.to.pin); });
+
+function updateStat(){
+  const pk = [...usedPins];
+  const pd = pk.filter(k=>pinChecked[k]).length;
+  const cd = connections.filter(c=>connChecked[`${c.from.comp}-${c.from.pin}-${c.to.comp}-${c.to.pin}`]).length;
+  document.getElementById('stat').textContent = `Pines ${pd}/${pk.length} · Cables ${cd}/${connections.length}`;
+}
+
+function pinTypeClass(type){
+  const map = {pwr:"pwr", gnd:"gnd", rst:"rst", gpio:"", reserved:"reserved", flash:"flash", usb:"usb", sig:"sig", i2c:"i2c", xshut:"xshut", fut:"fut", buz:"fut"};
+  return map[type] || "";
+}
+
+function renderPins(compId, groupId, prefix){
+  const comp = components[compId];
+  const group = document.getElementById(groupId);
+  group.innerHTML = '';
+  comp.pins.filter(p=>!prefix||p.id.startsWith(prefix)).forEach(pin=>{
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('data-pin-id', pin.id);
+    g.setAttribute('data-comp', compId);
+    const pkey = compId + ':' + pin.id;
+    const usedPin = usedPins.has(pkey);
+    const done = !!pinChecked[pkey];
+    if(usedPin){ g.setAttribute('class','pin-hit'); g.setAttribute('data-pkey', pkey); }
+    const cls = pinTypeClass(pin.type);
+    const w = pin.wide ? 44 : 30;
+    const h = 24;
+    const anchor = pin.anchor === 'middle' ? 'middle' : (pin.side === 'left' ? 'start' : pin.side === 'right' ? 'end' : 'middle');
+    const tx = pin.side === 'left' ? pin.x + w + 8 : pin.side === 'right' ? pin.x - 8 : pin.x + w/2;
+    const ty = pin.y + h/2 + 3;
+    g.innerHTML = `
+      <rect x="${pin.x}" y="${pin.y}" width="${w}" height="${h}" rx="4" 
+            class="comp-pin ${cls}" 
+            fill="${pinFill(pin.type)}" 
+            stroke="${done ? '#34d399' : usedPin ? '#22d3ee' : pinStroke(pin.type)}" stroke-width="${usedPin ? 2.5 : 1}"
+            ${usedPin && !done ? 'stroke-dasharray="3 2"' : ''}/>
+      ${done ? `<rect x="${pin.x}" y="${pin.y}" width="${w}" height="${h}" rx="4" fill="#064e3b" fill-opacity=".85" stroke="#34d399" stroke-width="2.5"/>
+      <path d="M${pin.x+w/2-6} ${pin.y+h/2} l4 4 l8 -8" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+      <text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="11" fill="#fff" font-weight="700">${pin.label}</text>
+    `;
+    group.appendChild(g);
+  });
+}
+
+function pinFill(type){
+  const map = {pwr:"#b45309", gnd:"#475569", rst:"#7f1d1d", gpio:"#0f766e", reserved:"#3f3f46", flash:"#4c1d95", usb:"#1e3a8a", sig:"#f87171", i2c:"#34d399", xshut:"#a78bfa", fut:"#475569", buz:"#fb923c"};
+  return map[type] || "#0f766e";
+}
+function pinStroke(type){
+  const map = {pwr:"#f59e0b", gnd:"#64748b", rst:"#ef4444", gpio:"#14b8a6", reserved:"#52525b", flash:"#8b5cf6", usb:"#3b82f6", sig:"#f87171", i2c:"#34d399", xshut:"#a78bfa", fut:"#475569", buz:"#fb923c"};
+  return map[type] || "#14b8a6";
+}
+
+function getPinCenter(compId, pinId){
+  const comp = components[compId];
+  const pos = compPositions[compId];
+  const pin = comp.pins.find(p=>p.id===pinId);
+  if(!pin) return null;
+  const w = pin.wide ? 44 : 30;
+  const h = 24;
+  let cx, cy;
+  if(pin.side === 'left'){
+    cx = pos.x + pin.x;
+    cy = pos.y + pin.y + h/2;
+  }else if(pin.side === 'right'){
+    cx = pos.x + pin.x + w;
+    cy = pos.y + pin.y + h/2;
+  }else if(pin.side === 'top'){
+    cx = pos.x + pin.x + w/2;
+    cy = pos.y + pin.y + h;
+  }else if(pin.side === 'bottom'){
+    cx = pos.x + pin.x + w/2;
+    cy = pos.y + pin.y + h;
+  }else if(pin.anchor === 'middle'){
+    cx = pos.x + pin.x;
+    cy = pos.y + pin.y + h/2;
+  }else{
+    cx = pos.x + pin.x + w/2;
+    cy = pos.y + pin.y + h/2;
+  }
+  return {x:cx, y:cy};
+}
+
+function renderConnections(){
+  connLayer.innerHTML = '';
+  let k = 0;
+  const perPin = {};
+  connections.forEach((conn, idx)=>{
+    const from = getPinCenter(conn.from.comp, conn.from.pin);
+    const to = getPinCenter(conn.to.comp, conn.to.pin);
+    if(!from || !to) return;
+    const key = `${conn.from.comp}-${conn.from.pin}-${conn.to.comp}-${conn.to.pin}`;
+    const checked = connChecked[key] || false;
+    const toPin = components[conn.to.comp].pins.find(p=>p.id===conn.to.pin);
+    const ex = toPin.side === 'left' ? (from.x + to.x) / 2 + (k++) * 14 : to.x + 24 + (k++) * 14;
+    const pts = [[from.x,from.y],[ex,from.y],[ex,to.y],[to.x,to.y]];
+    const d = 'M' + pts.map(q=>q.join(',')).join(' L');
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', d);
+    path.setAttribute('class', 'conn-line');
+    path.setAttribute('stroke', conn.color);
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('stroke-linejoin', 'round');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('marker-end', `url(#${conn.marker})`);
+    if(conn.dash) path.setAttribute('stroke-dasharray', conn.dash);
+    path.setAttribute('data-conn-idx', idx);
+    connLayer.appendChild(path);
+
+    const pk = conn.to.comp + conn.to.pin;
+    const slot = perPin[pk] = (perPin[pk] || 0) + 1;
+    const chkX = toPin.side === 'left' ? from.x + 30 : to.x + 14 + (slot - 1) * 70;
+    const chkY = toPin.side === 'left' ? from.y - 16 : to.y - 16;
+    const size = 14;
+    const useEl = document.createElementNS('http://www.w3.org/2000/svg','use');
+    useEl.setAttribute('href', checked ? '#chk-on' : '#chk-off');
+    useEl.setAttribute('x', chkX - size/2);
+    useEl.setAttribute('y', chkY - size/2);
+    useEl.setAttribute('width', size);
+    useEl.setAttribute('height', size);
+    useEl.setAttribute('class', 'conn-chk' + (checked ? ' checked' : ''));
+    useEl.setAttribute('data-conn-key', key);
+    useEl.style.pointerEvents = 'all';
+    connLayer.appendChild(useEl);
+
+    const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+    label.setAttribute('x', chkX + size/2 + 4);
+    label.setAttribute('y', chkY + 3.5);
+    label.setAttribute('class', 'conn-label');
+    label.setAttribute('fill', conn.color);
+    label.setAttribute('font-weight', '700');
+    label.textContent = conn.label;
+    connLayer.appendChild(label);
+  });
+}
+
+function renderGrid(){
+  gridLayer.innerHTML = '';
+  for(let x=0;x<=1400;x+=50){
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',x); line.setAttribute('y1',0); line.setAttribute('x2',x); line.setAttribute('y2',BASE.h);
+    gridLayer.appendChild(line);
+  }
+  for(let y=0;y<=BASE.h;y+=50){
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',0); line.setAttribute('y1',y); line.setAttribute('x2',1400); line.setAttribute('y2',y);
+    gridLayer.appendChild(line);
+  }
+}
+
+function renderAll(){
+  Object.keys(compPositions).forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.setAttribute('transform', `translate(${compPositions[id].x},${compPositions[id].y})`);
+  });
+  renderPins('esp32cam','camPins');
+  renderPins('psuA','psuPins');
+  renderPins('buzzer','buzPins');
+  renderConnections();
+  renderGrid();
+  updateStat();
+}
+
+// ============ ZOOM / PAN ============
+function applyView(){
+  svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  document.getElementById('zLevel').textContent = Math.round(BASE.w / vb.w * 100) + '%';
+}
+function clampView(){
+  vb.w = Math.min(BASE.w * 1.5, Math.max(BASE.w / 8, vb.w));
+  vb.h = vb.w * BASE.h / BASE.w;
+  vb.x = Math.min(BASE.w + 200 - vb.w * 0.2, Math.max(-200 - vb.w * 0.8 + 200, vb.x));
+  vb.y = Math.min(BASE.h + 200 - vb.h * 0.2, Math.max(-200 - vb.h * 0.8 + 200, vb.y));
+}
+function zoomAt(factor, cx, cy){
+  // cx, cy en coordenadas SVG (punto que permanece fijo)
+  const nw = vb.w / factor;
+  const k = nw / vb.w;
+  vb.x = cx - (cx - vb.x) * k;
+  vb.y = cy - (cy - vb.y) * k;
+  vb.w = nw; vb.h = vb.h * k;
+  clampView(); applyView();
+}
+function toSvg(clientX, clientY){
+  const r = svg.getBoundingClientRect();
+  return {x: vb.x + (clientX - r.left) / r.width * vb.w, y: vb.y + (clientY - r.top) / r.height * vb.h};
+}
+function zoomCenter(f){ zoomAt(f, vb.x + vb.w/2, vb.y + vb.h/2); }
+document.getElementById('zIn').onclick = ()=>zoomCenter(1.4);
+document.getElementById('zOut').onclick = ()=>zoomCenter(1/1.4);
+document.getElementById('zReset').onclick = ()=>{ vb = {x:0,y:0,w:BASE.w,h:BASE.h}; applyView(); };
+document.getElementById('clearChecks').onclick = ()=>{
+  if(!confirm('¿Borrar todos los checks de pines y cables?')) return;
+  pinChecked = {}; connChecked = {};
+  localStorage.removeItem('pinChecked'); localStorage.removeItem('connChecked');
+  renderAll();
+};
+svg.addEventListener('wheel', e=>{
+  if(!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault();
+  const pt = toSvg(e.clientX, e.clientY);
+  zoomAt(e.deltaY < 0 ? 1.15 : 1/1.15, pt.x, pt.y);
+}, {passive:false});
+
+// ============ DRAG & DROP / PAN / PIN CHECK ============
+let panData = null;
+let pressPin = null;
+svg.addEventListener('mousedown', e=>{
+  if(e.target.closest('.conn-chk')) return;
+  const compEl = e.target.closest('.component');
+  if(!compEl){
+    panData = {sx:e.clientX, sy:e.clientY, ox:vb.x, oy:vb.y};
+    svg.classList.add('panning');
+    e.preventDefault();
+    return;
+  }
+  const pinEl = e.target.closest('[data-pkey]');
+  pressPin = pinEl ? pinEl.getAttribute('data-pkey') : null;
+  selectedComp = compEl.id;
+  dragData = {
+    startX: e.clientX,
+    startY: e.clientY,
+    origX: compPositions[selectedComp].x,
+    origY: compPositions[selectedComp].y,
+    moved: false
+  };
+  e.preventDefault();
+});
+
+window.addEventListener('mousemove', e=>{
+  if(panData){
+    const r = svg.getBoundingClientRect();
+    vb.x = panData.ox - (e.clientX - panData.sx) / r.width * vb.w;
+    vb.y = panData.oy - (e.clientY - panData.sy) / r.height * vb.h;
+    clampView(); applyView();
+    return;
+  }
+  if(!dragData) return;
+  const r = svg.getBoundingClientRect();
+  const dxPx = e.clientX - dragData.startX, dyPx = e.clientY - dragData.startY;
+  if(!dragData.moved && Math.hypot(dxPx, dyPx) < 4) return;
+  if(!dragData.moved){
+    dragData.moved = true;
+    document.getElementById(selectedComp)?.classList.add('dragging');
+  }
+  compPositions[selectedComp].x = dragData.origX + dxPx / r.width * vb.w;
+  compPositions[selectedComp].y = dragData.origY + dyPx / r.height * vb.h;
+  renderAll();
+});
+
+window.addEventListener('mouseup', ()=>{
+  if(panData){ panData = null; svg.classList.remove('panning'); }
+  if(dragData){
+    document.getElementById(selectedComp)?.classList.remove('dragging');
+    if(dragData.moved){
+      localStorage.setItem('compPositions_v9', JSON.stringify(compPositions));
+    }else if(pressPin){
+      pinChecked[pressPin] = !pinChecked[pressPin];
+      localStorage.setItem('pinChecked', JSON.stringify(pinChecked));
+      renderAll();
+    }
+    dragData = null;
+    selectedComp = null;
+    pressPin = null;
+  }
+});
+
+// ============ CHECKBOX CLICK ============
+connLayer.addEventListener('click', e=>{
+  const useEl = e.target.closest('.conn-chk');
+  if(!useEl) return;
+  const key = useEl.getAttribute('data-conn-key');
+  connChecked[key] = !connChecked[key];
+  localStorage.setItem('connChecked', JSON.stringify(connChecked));
+  renderConnections();
+  updateStat();
+});
+
+// ============ INIT ============
+renderAll();
+</script>
+</body>
+</html>
