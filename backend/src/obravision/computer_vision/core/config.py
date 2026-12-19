@@ -84,7 +84,7 @@ class PoseConfig:
 @dataclass
 class IncidentConfig:
     min_duration_s: float = 3.0
-    close_after_s: float = 5.0  # time without evidence before an open incident ends
+    close_after_s: float = 30.0  # a new absence before this time continues the same incident
 
 
 _SECTIONS = {

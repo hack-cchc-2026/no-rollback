@@ -69,8 +69,10 @@ def test_interrupted_absence_restarts_the_count(monitor):
     assert run(monitor, (0, ABSENT, 0), (2, ABSENT, 0), (4, UNKNOWN, 4), (6, ABSENT, 6), (8, ABSENT, 6)) == []
 
 
-def test_incident_ends_when_ppe_is_worn(monitor):
-    events = run(monitor, (0, ABSENT), (3, ABSENT), (5, ABSENT), (5.5, PRESENT, 5.5))
+def test_incident_ends_when_ppe_stays_on(monitor):
+    events = run(monitor, (0, ABSENT), (3, ABSENT), (5, ABSENT), (5.5, PRESENT, 5.5), (10, PRESENT, 5.5))
+    assert [e.type for e in events] == [DETECTED]
+    events += run(monitor, (10.1, PRESENT, 5.5))
     assert [(e.type, e.at) for e in events] == [(DETECTED, 3), (ENDED, 5)]
     assert events[0].incident_id == events[1].incident_id
 
@@ -80,6 +82,13 @@ def test_incident_survives_short_gap_and_ends_after_losing_person(monitor):
     assert run(monitor, (4,), (7, ABSENT, 6.5), (12,)) == []
     events = run(monitor, (12.1,))
     assert [(e.type, e.at) for e in events] == [(ENDED, 7)]
+
+
+def test_absence_that_comes_back_soon_is_the_same_incident(monitor):
+    events = run(monitor, (3, ABSENT), (4, PRESENT, 4), (7, ABSENT, 7), (11, ABSENT, 7), (12, PRESENT, 12))
+    assert [e.type for e in events] == [DETECTED]
+    events = run(monitor, (16.1, PRESENT, 12), (20, ABSENT, 20), (23, ABSENT, 20))
+    assert [(e.type, e.started) for e in events] == [(ENDED, 0), (DETECTED, 20)]
 
 
 def test_people_have_separate_incidents(monitor):
