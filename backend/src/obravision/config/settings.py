@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     camera_device_id: str = "CAM-001"
     vision_config: Path = Path("configs/vision/buildvision.yaml")
     recording_mode: RecordingMode = RecordingMode.PROTECTED
+    whisper_model: Path = Path("models/ggml-small-q8_0.bin")
     storage_root: Path = Path("./storage")
     # Optional: without it the SDK looks for credentials in the environment.
     anthropic_api_key: SecretStr | None = None

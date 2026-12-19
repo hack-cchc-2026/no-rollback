@@ -3,8 +3,6 @@ from __future__ import annotations
 import json
 import logging
 import uuid
-from collections.abc import Callable
-from contextlib import AbstractContextManager
 from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol
 
@@ -13,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from obravision.agents.report_writer import PROMPT_VERSION, ReportDraft, ReportWriterError
+from obravision.database.session import SessionFactory
 from obravision.integrations.storage.local import LocalStorage, summary_key
 from obravision.modules.incidents.models import Incident, IncidentType, ReviewStatus
 from obravision.modules.inspections import service as inspections
@@ -24,8 +23,6 @@ log = logging.getLogger(__name__)
 
 # Longer than two full attempts with SDK retries: the API process died while generating.
 STUCK_AFTER = timedelta(minutes=15)
-
-SessionFactory = Callable[[], AbstractContextManager[Session]]
 
 
 class ReportWriter(Protocol):

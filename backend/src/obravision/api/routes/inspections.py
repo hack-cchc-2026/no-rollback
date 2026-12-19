@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import Row
 from sqlalchemy.orm import Session
 
+from obravision.api.transcribe import transcribe_later
 from obravision.config.settings import get_settings
 from obravision.database.session import get_session
 from obravision.integrations.storage.local import LocalStorage, get_storage
@@ -57,9 +58,16 @@ def start(inspection_id: uuid.UUID, db: Db, vision: Vision, request: Request) ->
 
 @router.post("/{inspection_id}/stop")
 def stop(
-    inspection_id: uuid.UUID, db: Db, vision: Vision, storage: Storage, request: Request
+    inspection_id: uuid.UUID,
+    db: Db,
+    vision: Vision,
+    storage: Storage,
+    transcribe: Annotated[Callable[[Session], None], Depends(transcribe_later)],
+    request: Request,
 ) -> InspectionOut:
-    return _change(lambda: service.stop(db, vision, storage, inspection_id), inspection_id, db, request)
+    output = _change(lambda: service.stop(db, vision, storage, inspection_id), inspection_id, db, request)
+    transcribe(db)
+    return output
 
 
 @router.get("/{inspection_id}/video", response_class=FileResponse)
