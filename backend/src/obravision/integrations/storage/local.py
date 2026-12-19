@@ -3,6 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 
+def evidence_key(session_id: str, evidence_id: str) -> str:
+    return f"{session_id}/evidence/{evidence_id}.jpg"
+
+
 class LocalStorage:
     def __init__(self, root: Path) -> None:
         self._root = root.resolve()
