@@ -37,6 +37,12 @@ Future<void> _startInspection(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The action buttons are at the end of a long list.
+Future<void> _scrollToControls(WidgetTester tester) async {
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, -1500));
+  await tester.pumpAndSettle();
+}
+
 Finder _inDialog(String text) =>
     find.descendant(of: find.byType(AlertDialog), matching: find.text(text));
 
@@ -113,6 +119,7 @@ void main() {
     await _startInspection(tester);
     expect(source.statusNotifier.value, VideoStatus.connecting);
 
+    await _scrollToControls(tester);
     await tester.tap(find.text('Pausar'));
     await tester.pumpAndSettle();
     expect(app.db.data.inspections.last.status, InspectionStatus.paused);

@@ -7,6 +7,7 @@ abstract final class AppRoutes {
 
   static const liveInspection = '/inspection/live';
   static const assistant = '/inspection/assistant';
+  static const capture = '/inspection/capture';
   static const incidentDetail = '/incidents/:id';
   static const report = '/reports/:id';
   static const devices = '/devices';

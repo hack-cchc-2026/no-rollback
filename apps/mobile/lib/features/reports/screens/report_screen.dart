@@ -17,7 +17,9 @@ import 'package:obravision_mobile/features/incidents/models/incident.dart';
 import 'package:obravision_mobile/features/incidents/providers/incident_providers.dart';
 import 'package:obravision_mobile/features/incidents/widgets/incident_card.dart';
 import 'package:obravision_mobile/features/inspection/models/inspection.dart';
+import 'package:obravision_mobile/features/inspection/models/evidence.dart';
 import 'package:obravision_mobile/features/inspection/providers/inspection_providers.dart';
+import 'package:obravision_mobile/features/inspection/widgets/evidence_strip.dart';
 import 'package:obravision_mobile/features/reports/models/report.dart';
 import 'package:obravision_mobile/features/reports/providers/report_providers.dart';
 
@@ -177,6 +179,16 @@ class _ReportBody extends ConsumerWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     final now = ref.watch(clockProvider)();
     final byId = {for (final i in incidents) i.id: i};
+    // Phone videos have no face protection and stay out of reports (D-020).
+    final photos = [
+      for (final e
+          in ref
+                  .watch(inspectionEvidenceProvider(inspection.id))
+                  .asData
+                  ?.value ??
+              const <Evidence>[])
+        if (e.kind == EvidenceKind.photo) e,
+    ];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -247,6 +259,12 @@ class _ReportBody extends ConsumerWidget {
             _FindingTile(finding: finding, incident: byId[finding.incidentId]),
             const SizedBox(height: AppSpacing.sm),
           ],
+        if (photos.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          Text('Fotos de la sesión', style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          EvidenceStrip(items: photos),
+        ],
         if (report.supervisorNotes.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           Text(

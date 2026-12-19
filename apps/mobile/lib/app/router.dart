@@ -10,6 +10,7 @@ import 'package:obravision_mobile/features/history/screens/history_screen.dart';
 import 'package:obravision_mobile/features/home/screens/home_screen.dart';
 import 'package:obravision_mobile/features/incidents/screens/incident_detail_screen.dart';
 import 'package:obravision_mobile/features/incidents/screens/incidents_screen.dart';
+import 'package:obravision_mobile/features/inspection/screens/capture_screen.dart';
 import 'package:obravision_mobile/features/inspection/screens/live_inspection_screen.dart';
 import 'package:obravision_mobile/features/inspection/screens/new_inspection_screen.dart';
 import 'package:obravision_mobile/features/reports/screens/report_screen.dart';
@@ -82,6 +83,11 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
         builder: (context, state) => const LiveInspectionScreen(),
       ),
       _fullScreen(AppRoutes.assistant, 'Agente inteligente'),
+      GoRoute(
+        path: AppRoutes.capture,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const CaptureScreen(),
+      ),
       GoRoute(
         path: AppRoutes.incidentDetail,
         parentNavigatorKey: _rootNavigatorKey,

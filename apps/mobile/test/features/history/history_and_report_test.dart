@@ -46,6 +46,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Borrador pendiente de revisión humana.'),
       300,
+      scrollable: find.byType(Scrollable).first,
     );
   });
 
@@ -67,7 +68,11 @@ void main() {
   testWidgets('an approved report shows its approval', (tester) async {
     await TestApp.pump(tester, initialLocation: AppRoutes.reportOf('INS-0041'));
     expect(find.text('Aprobado'), findsOneWidget);
-    await tester.scrollUntilVisible(find.textContaining('Aprobado el'), 300);
+    await tester.scrollUntilVisible(
+      find.textContaining('Aprobado el'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
   });
 
   testWidgets('unknown inspection shows a friendly state', (tester) async {

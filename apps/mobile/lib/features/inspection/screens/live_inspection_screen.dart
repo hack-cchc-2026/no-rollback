@@ -26,7 +26,9 @@ import 'package:obravision_mobile/features/devices/providers/device_providers.da
 import 'package:obravision_mobile/features/incidents/widgets/incident_card.dart';
 import 'package:obravision_mobile/features/inspection/models/camera_source.dart';
 import 'package:obravision_mobile/features/inspection/models/inspection.dart';
+import 'package:obravision_mobile/features/inspection/providers/inspection_providers.dart';
 import 'package:obravision_mobile/features/inspection/providers/live_providers.dart';
+import 'package:obravision_mobile/features/inspection/widgets/evidence_strip.dart';
 import 'package:obravision_mobile/features/inspection/widgets/detection_overlay.dart';
 import 'package:obravision_mobile/features/inspection/widgets/manual_incident_sheet.dart';
 
@@ -225,6 +227,8 @@ class _LiveBodyState extends ConsumerState<_LiveBody>
                   ],
                 ),
         ),
+        const SizedBox(height: AppSpacing.lg),
+        _EvidenceSection(inspectionId: inspection.id),
         const SizedBox(height: AppSpacing.lg),
         Row(
           children: [
@@ -456,6 +460,41 @@ class _SourceSelector extends ConsumerWidget {
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EvidenceSection extends ConsumerWidget {
+  const _EvidenceSection({required this.inspectionId});
+
+  final String inspectionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final evidence = ref.watch(inspectionEvidenceProvider(inspectionId));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: 'Evidencia',
+          actionLabel: 'Capturar',
+          onAction: () => context.push(AppRoutes.capture),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        evidence.when(
+          loading: () => const SkeletonCard(),
+          error: (_, _) => const Text('No se pudo cargar la evidencia.'),
+          data: (items) => items.isEmpty
+              ? Text(
+                  'Aún no hay fotos ni videos en esta sesión.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                )
+              : EvidenceStrip(items: items),
         ),
       ],
     );
