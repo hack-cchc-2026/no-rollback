@@ -112,6 +112,8 @@ Respuesta de todos, salvo el video y `sync`:
 - `trackId` es un seguimiento temporal: no mostrarlo ni usarlo para contar personas.
 - Hablar de "posibles incidencias", nunca de infracciones ni de cantidad de trabajadores.
 - No existe la gravedad en la incidencia: la pone el supervisor en el informe.
+- Si la falta vuelve antes de 30 segundos, es la misma incidencia. Por eso `endedMs` llega 30 segundos después de la última
+  vez, o al finalizar la inspección.
 
 ## Observaciones y audio
 
