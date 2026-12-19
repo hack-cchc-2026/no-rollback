@@ -10,6 +10,10 @@ abstract interface class ReportRepository {
   /// existing report when one was already generated.
   Future<Report> generateDraft(String inspectionId);
 
+  /// Throws the current report away and generates a new one, so reviews made
+  /// after the first draft are included. Corrections to the old one are lost.
+  Future<Report> regenerate(String inspectionId);
+
   /// Saves edits to a draft. Fails once the report is approved.
   Future<Report> save(Report report);
 

@@ -47,6 +47,11 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
+      appBarTheme: AppBarTheme(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+      ),
       textTheme: buildTextTheme(scheme.onSurface, scheme.onSurfaceVariant),
       extensions: [colors],
       dividerColor: scheme.outline,

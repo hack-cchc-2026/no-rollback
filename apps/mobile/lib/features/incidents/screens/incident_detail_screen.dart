@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
 import 'package:obravision_mobile/core/theme/app_dimens.dart';
 import 'package:obravision_mobile/core/utils/clock.dart';
@@ -16,6 +18,11 @@ import 'package:obravision_mobile/core/widgets/status_chip.dart';
 import 'package:obravision_mobile/features/incidents/models/incident.dart';
 import 'package:obravision_mobile/features/incidents/providers/incident_providers.dart';
 import 'package:obravision_mobile/features/incidents/widgets/incident_card.dart';
+import 'package:obravision_mobile/features/inspection/models/evidence.dart';
+import 'package:obravision_mobile/features/inspection/models/recorded_video.dart';
+import 'package:obravision_mobile/features/inspection/providers/inspection_providers.dart';
+import 'package:obravision_mobile/features/inspection/screens/photo_viewer_screen.dart';
+import 'package:obravision_mobile/features/inspection/screens/video_player_screen.dart';
 
 class IncidentDetailScreen extends ConsumerWidget {
   const IncidentDetailScreen({required this.incidentId, super.key});
@@ -27,20 +34,23 @@ class IncidentDetailScreen extends ConsumerWidget {
     final value = ref.watch(incidentProvider(incidentId));
     return Scaffold(
       appBar: AppBar(title: const Text('Detalle de incidencia')),
-      body: AsyncValueView<Incident?>(
-        value: value,
-        loading: const Padding(
-          padding: EdgeInsets.all(AppSpacing.pageMargin),
-          child: SkeletonCard(),
+      body: SafeArea(
+        top: false,
+        child: AsyncValueView<Incident?>(
+          value: value,
+          loading: const Padding(
+            padding: EdgeInsets.all(AppSpacing.pageMargin),
+            child: SkeletonCard(),
+          ),
+          onRetry: () => ref.invalidate(incidentProvider(incidentId)),
+          data: (incident) => incident == null
+              ? const EmptyState(
+                  title: 'Incidencia no encontrada',
+                  message:
+                      'Puede que haya sido eliminada al restablecer los datos.',
+                )
+              : _Body(incident: incident),
         ),
-        onRetry: () => ref.invalidate(incidentProvider(incidentId)),
-        data: (incident) => incident == null
-            ? const EmptyState(
-                title: 'Incidencia no encontrada',
-                message:
-                    'Puede que haya sido eliminada al restablecer los datos.',
-              )
-            : _Body(incident: incident),
       ),
     );
   }
@@ -86,6 +96,21 @@ class _BodyState extends ConsumerState<_Body> {
     );
   }
 
+  Future<void> _dismiss() async {
+    final confirmed = await showObraConfirmDialog(
+      context,
+      title: 'Descartar incidencia',
+      message:
+          'Indicas que "${widget.incident.title}" no fue una falta real. '
+          'No aparecerá en el informe.',
+      confirmLabel: 'Descartar',
+    );
+    if (!confirmed) return;
+    await _run(
+      () => ref.read(incidentActionsProvider).dismiss(widget.incident.id),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final incident = widget.incident;
@@ -93,8 +118,15 @@ class _BodyState extends ConsumerState<_Body> {
     final now = ref.watch(clockProvider)();
     final evidence = ref.watch(incidentEvidenceProvider(incident.id));
     final muted = theme.colorScheme.onSurfaceVariant;
-    final photos = evidence.asData?.value.where((e) => e.kind.name == 'photo');
-    final photo = photos == null || photos.isEmpty ? null : photos.first;
+    final photos = [
+      for (final url in incident.photoUrls) _serverPhoto(incident, url),
+      ...?evidence.asData?.value.where((e) => e.kind == EvidenceKind.photo),
+    ];
+    final inspection = ref
+        .watch(inspectionProvider(incident.inspectionId))
+        .asData
+        ?.value;
+    final video = inspection == null ? null : recordedVideoOf(inspection);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -104,12 +136,20 @@ class _BodyState extends ConsumerState<_Body> {
         AppSpacing.xl,
       ),
       children: [
-        if (photo != null) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            child: AspectRatio(
-              aspectRatio: 16 / 9,
-              child: EvidenceImage(evidence: photo),
+        if (photos.isNotEmpty) ...[
+          _PhotoGallery(photos: photos),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        if (video != null && incident.startedMs != null) ...[
+          ObraButton.secondary(
+            label: 'Ver en el video',
+            icon: LucideIcons.circlePlay,
+            onPressed: () => context.push(
+              AppRoutes.videoPlayer,
+              extra: VideoPlayerArgs(
+                video,
+                startAt: videoStartFor(incident.startedMs!),
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -210,7 +250,26 @@ class _BodyState extends ConsumerState<_Body> {
                         .setStatus(incident.id, IncidentStatus.pending),
                   ),
           )
-        else ...[
+        else if (incident.needsReview) ...[
+          ObraButton.primary(
+            label: 'Confirmar incidencia',
+            icon: LucideIcons.check,
+            loading: _busy,
+            onPressed: _busy
+                ? null
+                : () => _run(
+                    () => ref
+                        .read(incidentActionsProvider)
+                        .setStatus(incident.id, IncidentStatus.inProgress),
+                  ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ObraButton.secondary(
+            label: 'Descartar',
+            icon: LucideIcons.x,
+            onPressed: _busy ? null : _dismiss,
+          ),
+        ] else ...[
           ObraButton.primary(
             label: 'Marcar resuelta',
             icon: LucideIcons.check,
@@ -231,6 +290,69 @@ class _BodyState extends ConsumerState<_Body> {
                     ),
             ),
           ],
+        ],
+      ],
+    );
+  }
+}
+
+Evidence _serverPhoto(Incident incident, String url) => Evidence(
+  id: url,
+  inspectionId: incident.inspectionId,
+  kind: EvidenceKind.photo,
+  storage: EvidenceStorage.network,
+  path: url,
+  capturedAt: incident.detectedAt,
+  incidentId: incident.id,
+  uploaded: true,
+);
+
+/// The first photo big and the rest as thumbnails; any of them opens the
+/// full-screen viewer, where they can be zoomed and swiped.
+class _PhotoGallery extends StatelessWidget {
+  const _PhotoGallery({required this.photos});
+
+  final List<Evidence> photos;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          onTap: () => PhotoViewerScreen.open(context, photos, 0),
+          child: Semantics(
+            label: 'Foto de evidencia, toca para ampliar',
+            image: true,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: EvidenceImage(evidence: photos.first),
+              ),
+            ),
+          ),
+        ),
+        if (photos.length > 1) ...[
+          const SizedBox(height: AppSpacing.sm),
+          SizedBox(
+            height: 64,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: photos.length,
+              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+              itemBuilder: (context, i) => GestureDetector(
+                onTap: () => PhotoViewerScreen.open(context, photos, i),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: EvidenceImage(evidence: photos[i]),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ],
     );

@@ -25,14 +25,17 @@ class ProfileScreen extends ConsumerWidget {
     final supervisor = ref.watch(supervisorProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Perfil del supervisor')),
-      body: AsyncValueView<Supervisor>(
-        value: supervisor,
-        loading: const Padding(
-          padding: EdgeInsets.all(AppSpacing.pageMargin),
-          child: SkeletonCard(),
+      body: SafeArea(
+        top: false,
+        child: AsyncValueView<Supervisor>(
+          value: supervisor,
+          loading: const Padding(
+            padding: EdgeInsets.all(AppSpacing.pageMargin),
+            child: SkeletonCard(),
+          ),
+          onRetry: () => ref.invalidate(supervisorProvider),
+          data: (value) => _ProfileBody(supervisor: value),
         ),
-        onRetry: () => ref.invalidate(supervisorProvider),
-        data: (value) => _ProfileBody(supervisor: value),
       ),
     );
   }

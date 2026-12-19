@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
 import 'package:obravision_mobile/core/theme/app_dimens.dart';
@@ -65,11 +66,11 @@ class _SettingsList extends ConsumerWidget {
     final project = ref.watch(activeProjectProvider).asData?.value;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
         AppSpacing.sm,
         AppSpacing.pageMargin,
-        AppSpacing.bottomBarClearance,
+        AppSpacing.bottomBarSpace(context),
       ),
       children: [
         if (supervisor != null)
@@ -191,7 +192,9 @@ class _SettingsList extends ConsumerWidget {
               ),
               _SwitchRow(
                 title: 'Transcripción automática',
-                subtitle: 'Simulada: el MVP no transcribe audio real.',
+                subtitle: ref.watch(appConfigProvider).isMock
+                    ? 'Simulada: el MVP no transcribe audio real.'
+                    : 'El servidor transcribe el audio al terminar la inspección.',
                 value: preferences.autoTranscription,
                 onChanged: (v) => _save(
                   context,
@@ -226,23 +229,26 @@ class _SettingsList extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        ObraCard(
-          onTap: () => context.push(AppRoutes.devices),
-          child: Row(
-            children: [
-              const Icon(LucideIcons.cpu),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Text(
-                  'Gestionar dispositivos y ESP32',
-                  style: theme.textTheme.bodyLarge,
+        // The kit has no endpoint: its devices are only shown when simulated.
+        if (ref.watch(appConfigProvider).isMock) ...[
+          ObraCard(
+            onTap: () => context.push(AppRoutes.devices),
+            child: Row(
+              children: [
+                const Icon(LucideIcons.cpu),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'Gestionar dispositivos y ESP32',
+                    style: theme.textTheme.bodyLarge,
+                  ),
                 ),
-              ),
-              Icon(LucideIcons.chevronRight, size: 18, color: muted),
-            ],
+                Icon(LucideIcons.chevronRight, size: 18, color: muted),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         ObraCard(
           onTap: () => _editStreamUrl(context, ref),
           child: Row(

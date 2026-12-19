@@ -66,6 +66,27 @@ Future<void> _send(WidgetTester tester) async {
 void main() {
   setUpAll(loadAppFonts);
 
+  testWidgets('an example only fills the text box until it is sent', (
+    tester,
+  ) async {
+    final app = await _openAssistant(tester, NativeFakes());
+    final before = app.db.data.observations.length;
+    expect(find.text('Prueba con un ejemplo'), findsOneWidget);
+
+    await tester.tap(find.text('Falta baranda en el nivel 4'));
+    await tester.pump();
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, 'Falta baranda en el nivel 4');
+    expect(app.db.data.observations.length, before);
+    expect(find.text('ObraVision IA'), findsNothing);
+
+    await _send(tester);
+    expect(app.db.data.observations.last.text, 'Falta baranda en el nivel 4');
+    expect(find.text('ObraVision IA'), findsOneWidget);
+    expect(find.text('Prueba con un ejemplo'), findsNothing);
+  });
+
   testWidgets('a typed observation gets a simulated reply', (tester) async {
     final app = await _openAssistant(tester, NativeFakes());
     expect(find.text('Agente inteligente'), findsWidgets);
