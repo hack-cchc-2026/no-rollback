@@ -1009,6 +1009,7 @@ source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
+    { name = "httpx2" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
     { name = "sqlalchemy" },
@@ -1035,6 +1036,7 @@ dev = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.13" },
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx2", specifier = ">=2" },
     { name = "lap", marker = "extra == 'vision'" },
     { name = "numpy", marker = "extra == 'vision'" },
     { name = "opencv-python", marker = "extra == 'vision'" },
