@@ -9,7 +9,8 @@ __pycache__/
 backend/models/*
 !backend/models/README.md
 
-storage/
+/storage/
+/backend/storage/
 *.mp4
 *.mov
 *.jsonl
