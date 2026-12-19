@@ -32,6 +32,8 @@ import 'package:obravision_mobile/features/inspection/widgets/evidence_strip.dar
 import 'package:obravision_mobile/features/reports/models/report.dart';
 import 'package:obravision_mobile/features/reports/models/report_staleness.dart';
 import 'package:obravision_mobile/features/reports/providers/report_providers.dart';
+import 'package:obravision_mobile/features/recordings/providers/recording_providers.dart';
+import 'package:obravision_mobile/features/reports/widgets/note_text_sheet.dart';
 import 'package:obravision_mobile/features/reports/widgets/report_text_sheet.dart';
 import 'package:obravision_mobile/features/settings/providers/settings_providers.dart';
 
@@ -833,14 +835,14 @@ class _ObservationsState extends ConsumerState<_Observations> {
         else ...[
           if (widget.editable)
             Text(
-              'Toca una nota para corregir la transcripción antes de aprobar '
-              'el informe.',
+              'Toca una nota para corregir su texto antes de aprobar el '
+              'informe.',
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
           const SizedBox(height: AppSpacing.sm),
           for (final note in sorted) ...[
             ObraCard(
-              onTap: () => context.push(AppRoutes.recordingOf(note.id)),
+              onTap: widget.editable ? () => _correct(note) : null,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -872,6 +874,26 @@ class _ObservationsState extends ConsumerState<_Observations> {
         ],
       ],
     );
+  }
+
+  Future<void> _correct(Observation note) async {
+    if (note.transcription.inProgress) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('El servidor aún está transcribiendo esta nota.'),
+        ),
+      );
+      return;
+    }
+    final text = await showNoteTextSheet(context, text: note.text);
+    if (text == null || text == note.text || !mounted) return;
+    try {
+      await saveTranscript(ref, note.id, text);
+    } on AppFailure catch (failure) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failure.message)));
+    }
   }
 
   String _text(Observation note) {
