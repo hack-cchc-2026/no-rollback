@@ -13,6 +13,14 @@ def recording_key(session_id: str) -> str:
     return f"{session_id}/recording.mp4"
 
 
+def partial_recording_key(session_id: str) -> str:
+    return f"{session_id}/recording.partial.mp4"
+
+
+def summary_key(session_id: str) -> str:
+    return f"{session_id}/summary.json"
+
+
 class LocalStorage:
     def __init__(self, root: Path) -> None:
         self._root = root.resolve()

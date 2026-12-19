@@ -36,3 +36,6 @@ class InspectionOut(ApiModel):
     stream_url: str | None = Field(
         default=None, description="Protected MJPEG video. Only while the inspection is running."
     )
+    video_url: str | None = Field(
+        default=None, description="Protected MP4 recording. Only after the inspection ends."
+    )

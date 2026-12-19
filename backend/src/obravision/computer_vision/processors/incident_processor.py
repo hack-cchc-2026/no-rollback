@@ -18,7 +18,7 @@ from obravision.computer_vision.core.analysis.incidents import (
 from obravision.computer_vision.core.contracts.ports import EventPublisher
 from obravision.computer_vision.core.contracts.types import Frame, FrameResult
 from obravision.computer_vision.workers.event_worker import EventWorker
-from obravision.integrations.storage.local import LocalStorage, evidence_key
+from obravision.integrations.storage.local import LocalStorage, evidence_key, summary_key
 
 log = logging.getLogger(__name__)
 
@@ -66,7 +66,7 @@ class IncidentProcessor:
             self._submit(event, None)
         summary = {**metrics, "status": "STOPPED", "openIncidents": 0, "ppeTime": self._counter.totals_ms()}
         data = json.dumps(summary, indent=2).encode()
-        self._worker.submit(lambda: self._storage.save(f"{self._session_id}/summary.json", data))
+        self._worker.submit(lambda: self._storage.save(summary_key(self._session_id), data))
         self._worker.close()
 
     def _submit(self, event: IncidentEvent, image: np.ndarray | None) -> None:
