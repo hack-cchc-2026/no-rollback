@@ -1,12 +1,14 @@
 // ESP32-CAM (AI-Thinker) - PRUEBA AUTÓNOMA: muestra la cámara por Wi-Fi y el estado de los pines expuestos.
-// Placa Arduino: "AI Thinker ESP32-CAM". Se conecta a WIFI_SSID; si falla crea el AP "CAM-TEST" (192.168.4.1).
-// Páginas:  http://<ip>/  (panel)  |  http://<ip>:81/stream  |  /jpg  |  /pins (JSON)
+// Placa Arduino: "AI Thinker ESP32-CAM". Prueba WIFI1, WIFI2 y WIFI3 (config.h); si ninguna conecta crea el AP "CAM-TEST" (192.168.4.1).
+// Páginas:  http://<ip>/  (panel)  |  http://<ip>:81/stream  |  /jpg  |  /pins (JSON)  |  /beep?ms=200&n=1&gap=100
+// Buzzer activo en IO13 (directo; si consume más de ~10 mA usar NPN con 1 kΩ en la base).
 #include <WiFi.h>
 #include <WebServer.h>
 #include "esp_camera.h"
 
 #include "config.h"
 #define FLASH_PIN 4
+#define BUZZER_PIN 13
 
 #define PWDN_GPIO_NUM 32
 #define RESET_GPIO_NUM -1
@@ -36,15 +38,15 @@ static uint32_t frames = 0;
 // live=true: se mide en cada refresco. live=false: lo usa el sistema y solo se mide al arrancar.
 struct PinInfo { const char *name; int gpio; bool live; const char *note; };
 static const PinInfo PINS[] = {
-  {"U0T", 1, false, "UART0 TX (hacia S3 GPIO17)"},
-  {"U0R", 3, false, "UART0 RX (desde S3 GPIO18)"},
+  {"U0T", 1, false, "UART0 TX (solo programación/log)"},
+  {"U0R", 3, false, "UART0 RX (solo programación)"},
   {"IO0", 0, false, "XCLK de la cámara / modo descarga"},
   {"IO16", 16, false, "CS de la PSRAM (no tocar)"},
   {"IO4", 4, false, "LED flash"},
   {"IO2", 2, true, ""},
   {"IO14", 14, true, ""},
   {"IO15", 15, true, ""},
-  {"IO13", 13, true, ""},
+  {"IO13", 13, false, "buzzer activo (salida)"},
   {"IO12", 12, true, "strapping (debe estar bajo al arrancar)"},
 };
 static const int NPINS = sizeof(PINS) / sizeof(PINS[0]);
@@ -59,6 +61,34 @@ static const char *probe(int g) {
   if (hi && lo) return "ALTO (algo lo empuja a 3.3V)";
   if (!hi && !lo) return "BAJO (a GND o señal baja)";
   return "inestable";
+}
+
+// Pitido sin bloqueo: el stream y el servidor siguen atendiéndose mientras suena.
+static struct { uint32_t onMs, gapMs, t; int left; bool on; } beep = {0, 0, 0, 0, false};
+
+static void beepStart(uint32_t ms, int n, uint32_t gap) {
+  beep.onMs = ms; beep.gapMs = gap; beep.left = n; beep.on = true; beep.t = millis();
+  digitalWrite(BUZZER_PIN, HIGH);
+}
+
+static void beepPump() {
+  if (beep.left <= 0) return;
+  uint32_t dt = millis() - beep.t;
+  if (beep.on && dt >= beep.onMs) {
+    digitalWrite(BUZZER_PIN, LOW); beep.on = false; beep.t = millis();
+    if (--beep.left <= 0) return;
+  } else if (!beep.on && dt >= beep.gapMs) {
+    digitalWrite(BUZZER_PIN, HIGH); beep.on = true; beep.t = millis();
+  }
+}
+
+static void sendBeep() {
+  uint32_t ms = constrain(web.arg("ms").toInt() ? web.arg("ms").toInt() : 200, 20, 2000);
+  int n = constrain(web.arg("n").toInt() ? web.arg("n").toInt() : 1, 1, 10);
+  uint32_t gap = constrain(web.arg("gap").toInt() ? web.arg("gap").toInt() : 100, 20, 2000);
+  beepStart(ms, n, gap);
+  web.sendHeader("Access-Control-Allow-Origin", "*");
+  web.send(200, "application/json", String("{\"ok\":true,\"ms\":") + ms + ",\"n\":" + n + ",\"gap\":" + gap + "}");
 }
 
 static void blink(int n) {
@@ -107,7 +137,7 @@ static void sendPins() {
   String s = "{\"cam_ok\":"; s += camOk ? "true" : "false";
   s += ",\"cam_err\":"; s += (uint32_t)camErr;
   s += ",\"psram\":"; s += psramFound() ? "true" : "false";
-  s += ",\"ip\":\""; s += (WiFi.getMode() == WIFI_AP ? WiFi.softAPIP() : WiFi.localIP()).toString();
+  s += ",\"ip\":\""; s += (WiFi.status() == WL_CONNECTED ? WiFi.localIP() : WiFi.softAPIP()).toString();
   s += "\",\"rssi\":"; s += WiFi.RSSI();
   s += ",\"frames\":"; s += frames;
   s += ",\"pins\":[";
@@ -153,6 +183,7 @@ void setup() {
   // Antes de iniciar Serial y la cámara: medir los pines que luego usa el sistema.
   for (int i = 0; i < NPINS; i++) bootState[i] = PINS[i].gpio == 16 ? "n/a" : probe(PINS[i].gpio);
   pinMode(FLASH_PIN, OUTPUT); digitalWrite(FLASH_PIN, LOW);
+  pinMode(BUZZER_PIN, OUTPUT); digitalWrite(BUZZER_PIN, LOW);
   Serial.begin(115200);
   blink(1);
   camOk = initCamera();
@@ -161,29 +192,54 @@ void setup() {
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);                 // sin ahorro de energía: evita latencias/timeouts
   WiFi.setTxPower(WIFI_POWER_11dBm);    // menos picos de corriente (brownout)
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(500);
+  const char *ssids[] = {WIFI1_SSID, WIFI2_SSID, WIFI3_SSID};
+  const char *passes[] = {WIFI1_PASS, WIFI2_PASS, WIFI3_PASS};
+  int found = WiFi.scanNetworks();
+  Serial.printf("Redes visibles: %d\n", found);
+  for (int i = 0; i < found; i++) Serial.printf("  %s (ch%d, %d dBm, auth %d)\n", WiFi.SSID(i).c_str(), WiFi.channel(i), WiFi.RSSI(i), WiFi.encryptionType(i));
+  for (int n = 0; n < 3 && WiFi.status() != WL_CONNECTED; n++) {
+    Serial.printf("Wi-Fi %s...\n", ssids[n]);
+    WiFi.disconnect(true); delay(100);
+    WiFi.begin(ssids[n], passes[n]);
+    for (int i = 0; i < 20 && WiFi.status() != WL_CONNECTED; i++) delay(500);
+    if (WiFi.status() != WL_CONNECTED) Serial.printf("  fallo, estado %d\n", WiFi.status());
+  }
   if (WiFi.status() != WL_CONNECTED) {
-    WiFi.mode(WIFI_AP); WiFi.softAP("CAM-TEST", AP_PASS);
-    Serial.println("AP CAM-TEST 192.168.4.1");
+    WiFi.mode(WIFI_AP_STA); WiFi.softAP("CAM-TEST", AP_PASS);
+    Serial.println("AP CAM-TEST 192.168.4.1 (sigo reintentando Wi-Fi)");
     blink(3);
   } else {
-    Serial.printf("IP %s\n", WiFi.localIP().toString().c_str());
+    Serial.printf("Wi-Fi %s IP %s\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
     blink(2);
   }
   web.on("/", []() { web.send_P(200, "text/html", PAGE); });
   web.on("/pins", sendPins);
   web.on("/jpg", sendJpg);
+  web.on("/beep", sendBeep);
   web.begin();
+  beepStart(80, 2, 80);                 // confirma el arranque
   streamSrv.begin();
 }
 
+static void retryWifi() {
+  static uint32_t t;
+  if (WiFi.status() == WL_CONNECTED || millis() - t < 20000) return;
+  t = millis();
+  static int k;
+  const char *ssids[] = {WIFI1_SSID, WIFI2_SSID, WIFI3_SSID};
+  const char *passes[] = {WIFI1_PASS, WIFI2_PASS, WIFI3_PASS};
+  WiFi.begin(ssids[k % 3], passes[k % 3]);
+  k++;
+}
+
 void loop() {
+  retryWifi();
   web.handleClient();
+  beepPump();
   pumpStream();
   static uint32_t t0;
   if (millis() - t0 > 3000) {
     t0 = millis();
-    Serial.printf("[%lus] wifi=%d rssi=%d heap=%u frames=%u\n", millis() / 1000, WiFi.status(), WiFi.RSSI(), (unsigned)ESP.getFreeHeap(), (unsigned)frames);
+    Serial.printf("[%lus] %s %s wifi=%d rssi=%d heap=%u frames=%u\n", millis() / 1000, WiFi.SSID().c_str(), WiFi.localIP().toString().c_str(), WiFi.status(), WiFi.RSSI(), (unsigned)ESP.getFreeHeap(), (unsigned)frames);
   }
 }
