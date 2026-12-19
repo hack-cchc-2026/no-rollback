@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -29,7 +29,7 @@ class _Session:
     capture: CaptureWorker
     inference: InferenceWorker
     streaming: MjpegStreamingProvider
-    observer: FrameObserver
+    observers: Sequence[FrameObserver]
 
 
 class VisionEngine:
@@ -40,13 +40,13 @@ class VisionEngine:
         pipeline: Pipeline,
         renderer: FrameRenderer,
         source_factory: Callable[[], FrameSource],
-        observer_factory: Callable[[str, float], FrameObserver],
+        observers_factory: Callable[[str, float], Sequence[FrameObserver]],
         stream_max_fps: float = 30,
     ) -> None:
         self._pipeline = pipeline
         self._renderer = renderer
         self._source_factory = source_factory
-        self._observer_factory = observer_factory
+        self._observers_factory = observers_factory
         self._stream_max_fps = stream_max_fps
         self._lock = threading.Lock()
         self._session: _Session | None = None
@@ -63,13 +63,13 @@ class VisionEngine:
             buffer = LatestFrameBuffer()
             streaming = MjpegStreamingProvider(max_fps=self._stream_max_fps)
             started_at = time.monotonic()
-            observer = self._observer_factory(session_id, started_at)
+            observers = self._observers_factory(session_id, started_at)
             capture = CaptureWorker(source, buffer)
             inference = InferenceWorker(
-                buffer, self._pipeline, FacePixelator(), self._renderer, streaming, observer
+                buffer, self._pipeline, FacePixelator(), self._renderer, streaming, observers
             )
             self._session = _Session(
-                session_id, started_at, buffer, capture, inference, streaming, observer
+                session_id, started_at, buffer, capture, inference, streaming, observers
             )
             inference.start()
             capture.start()
@@ -82,7 +82,8 @@ class VisionEngine:
             session.capture.stop()
             session.inference.stop()
             session.streaming.close()
-            session.observer.close(self.status())
+            for observer in session.observers:
+                observer.close(self.status())
             self._session = None
             return True
 
@@ -96,6 +97,7 @@ class VisionEngine:
             return {"status": "IDLE", "sessionId": None}
         last = session.capture.last_frame_at
         age = None if last is None else time.monotonic() - last
+        details = {key: value for observer in session.observers for key, value in observer.status().items()}
         return {
             "status": "RUNNING",
             "sessionId": session.session_id,
@@ -106,5 +108,5 @@ class VisionEngine:
             "capturedFrames": session.capture.frames,
             "droppedFrames": session.buffer.dropped,
             **session.inference.metrics(),
-            **session.observer.status(),
+            **details,
         }

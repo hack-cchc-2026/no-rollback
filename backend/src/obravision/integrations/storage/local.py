@@ -9,6 +9,10 @@ def evidence_key(session_id: str, evidence_id: str) -> str:
     return f"{session_id}/evidence/{evidence_id}.jpg"
 
 
+def recording_key(session_id: str) -> str:
+    return f"{session_id}/recording.mp4"
+
+
 class LocalStorage:
     def __init__(self, root: Path) -> None:
         self._root = root.resolve()
