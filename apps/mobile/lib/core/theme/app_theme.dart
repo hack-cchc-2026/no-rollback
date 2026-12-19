@@ -21,9 +21,13 @@ abstract final class AppTheme {
     onError: graphiteBlack,
   );
 
+  /// The brand yellow cannot be read as text on light surfaces, so the light
+  /// theme uses a darker gold with white content.
+  static const Color _lightGold = Color(0xFF7A5900);
+
   static final ColorScheme _lightScheme = const ColorScheme.light(
-    primary: safetyYellow,
-    onPrimary: graphiteBlack,
+    primary: _lightGold,
+    onPrimary: Color(0xFFFFFFFF),
     surface: Color(0xFFF4F5F7),
     onSurface: graphiteBlack,
     onSurfaceVariant: Color(0xFF43474C),
@@ -31,8 +35,8 @@ abstract final class AppTheme {
     surfaceContainerHigh: Color(0xFFEEF1F6),
     outline: Color(0xFFC3C7CC),
     outlineVariant: Color(0xFFE0E3E8),
-    error: Color(0xFFEF4444),
-    onError: graphiteBlack,
+    error: Color(0xFFB91C1C),
+    onError: Color(0xFFFFFFFF),
   );
 
   static ThemeData get dark => _build(_darkScheme, ObraColors.dark);

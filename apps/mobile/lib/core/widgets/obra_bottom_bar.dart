@@ -41,8 +41,9 @@ class ObraBottomBar extends StatelessWidget {
             top: false,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: SizedBox(
-                height: 64,
+              child: ConstrainedBox(
+                // Grows with large system fonts instead of clipping the labels.
+                constraints: const BoxConstraints(minHeight: 64),
                 child: Row(
                   children: [
                     for (var i = 0; i < items.length; i++)
@@ -113,20 +114,25 @@ class _BarItem extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppRadius.button),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            icon,
-            const SizedBox(height: AppSpacing.xs),
-            ExcludeSemantics(
-              child: Text(
-                item.label,
-                maxLines: 1,
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: color),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              icon,
+              const SizedBox(height: AppSpacing.xs),
+              ExcludeSemantics(
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: color),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

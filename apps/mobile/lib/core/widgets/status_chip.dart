@@ -57,10 +57,13 @@ class StatusChip extends StatelessWidget {
               Icon(icon, size: 14, color: foreground),
               const SizedBox(width: AppSpacing.xs),
             ],
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: foreground),
+            Flexible(
+              child: Text(
+                label,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: foreground),
+              ),
             ),
           ],
         ),
