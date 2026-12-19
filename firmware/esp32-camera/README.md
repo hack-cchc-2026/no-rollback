@@ -9,7 +9,7 @@ La arquitectura vigente es **sin UART entre placas** (ver `ARQUITECTURA.md` del 
 | Versión | Carpeta | Estado | Descripción |
 |---|---|---|---|
 | v2, Wi-Fi | [`cam_test/`](cam_test/cam_test.ino) | Vigente | Se conecta al Wi-Fi 2.4 GHz y entrega video MJPEG por HTTP. Si no hay red, crea el AP `CAM-TEST` (192.168.4.1). |
-| v1, UART | [`esp32-camera.ino`](esp32-camera.ino) + [`link_protocol.h`](link_protocol.h) | Descartada, solo referencia | Sin Wi-Fi: obedece al ESP32-S3 por UART (`SNAP`, `SET`, `PING`) y devuelve frames JPEG. |
+| v1, UART | [`deprecated/esp32-camera.ino`](deprecated/esp32-camera.ino) + [`deprecated/link_protocol.h`](deprecated/link_protocol.h) | Descartada, solo referencia | Sin Wi-Fi: obedece al ESP32-S3 por UART (`SNAP`, `SET`, `PING`) y devuelve frames JPEG. |
 
 ## v2, Wi-Fi (`cam_test`)
 
@@ -25,4 +25,4 @@ La arquitectura vigente es **sin UART entre placas** (ver `ARQUITECTURA.md` del 
 
 ## v1, UART (referencia)
 
-Cableado: `CAM TX (GPIO1)` -> `S3 GPIO17`, `CAM RX (GPIO3)` <- `S3 GPIO18`. Para flashear hay que desconectar TX/RX del S3 (comparten UART0). El protocolo binario está en `link_protocol.h`, idéntico al de `esp32-sensors`.
+Cableado: `CAM TX (GPIO1)` -> `S3 GPIO17`, `CAM RX (GPIO3)` <- `S3 GPIO18`. Para flashear hay que desconectar TX/RX del S3 (comparten UART0). El protocolo binario está en `deprecated/link_protocol.h`, idéntico al de `esp32-sensors/deprecated`.
