@@ -1,30 +1,15 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:obravision_mobile/app/app.dart';
-import 'package:obravision_mobile/app/router.dart';
 import 'package:obravision_mobile/app/routes.dart';
 
 // ignore: always_use_package_imports
 import '../helpers/load_fonts.dart';
+// ignore: always_use_package_imports
+import '../helpers/test_app.dart';
 
-Future<GoRouter> _pump(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(412, 900);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-
-  final router = buildRouter();
-  addTearDown(router.dispose);
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [routerProvider.overrideWithValue(router)],
-      child: const ObraVisionApp(),
-    ),
-  );
-  await tester.pumpAndSettle();
-  return router;
-}
+Future<GoRouter> _pump(WidgetTester tester) async =>
+    (await TestApp.pump(tester)).router;
 
 void main() {
   setUpAll(loadAppFonts);

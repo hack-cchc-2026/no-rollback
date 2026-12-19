@@ -6,6 +6,8 @@ import 'package:obravision_mobile/app/app_shell.dart';
 import 'package:obravision_mobile/app/placeholder_screen.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/widgets/component_gallery.dart';
+import 'package:obravision_mobile/features/incidents/screens/incident_detail_screen.dart';
+import 'package:obravision_mobile/features/incidents/screens/incidents_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -41,7 +43,12 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
             routes: [_screen(AppRoutes.inspection, 'Nueva inspección')],
           ),
           StatefulShellBranch(
-            routes: [_screen(AppRoutes.incidents, 'Incidencias')],
+            routes: [
+              GoRoute(
+                path: AppRoutes.incidents,
+                builder: (context, state) => const IncidentsScreen(),
+              ),
+            ],
           ),
           StatefulShellBranch(
             routes: [_screen(AppRoutes.settings, 'Configuración')],
@@ -50,7 +57,12 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
       ),
       _fullScreen(AppRoutes.liveInspection, 'Inspección en vivo'),
       _fullScreen(AppRoutes.assistant, 'Agente inteligente'),
-      _fullScreen(AppRoutes.incidentDetail, 'Detalle de incidencia'),
+      GoRoute(
+        path: AppRoutes.incidentDetail,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            IncidentDetailScreen(incidentId: state.pathParameters['id']!),
+      ),
       _fullScreen(AppRoutes.report, 'Informe de inspección'),
       _fullScreen(AppRoutes.devices, 'Dispositivos'),
       _fullScreen(AppRoutes.qrScan, 'Vincular kit'),
