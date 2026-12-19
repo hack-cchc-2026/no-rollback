@@ -29,6 +29,7 @@ import 'package:obravision_mobile/features/inspection/models/inspection.dart';
 import 'package:obravision_mobile/features/inspection/models/observation.dart';
 import 'package:obravision_mobile/features/inspection/providers/assistant_providers.dart';
 import 'package:obravision_mobile/features/inspection/providers/live_providers.dart';
+import 'package:obravision_mobile/features/inspection/widgets/assistant_empty_state.dart';
 import 'package:obravision_mobile/features/settings/providers/settings_providers.dart';
 
 /// Shown in the text box after a recording. It is not real speech-to-text.
@@ -247,6 +248,16 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
     }
   }
 
+  void _useExample(String example) {
+    setState(() {
+      _transcriptSimulated = false;
+      _text.value = TextEditingValue(
+        text: example,
+        selection: TextSelection.collapsed(offset: example.length),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -274,14 +285,7 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              if (_turns.isEmpty)
-                Text(
-                  'Dicta o escribe lo que ves en terreno. El agente propone '
-                  'hallazgos y acciones; nada se crea hasta que lo confirmes.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+              if (_turns.isEmpty) AssistantEmptyState(onPick: _useExample),
               for (final turn in _turns) ...[
                 _ObservationCard(observation: turn.observation, now: now),
                 const SizedBox(height: AppSpacing.sm),
