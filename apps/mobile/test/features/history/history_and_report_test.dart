@@ -15,6 +15,11 @@ void main() {
     await TestApp.pump(tester, initialLocation: AppRoutes.history);
     expect(find.text('6 sesiones'), findsOneWidget);
     expect(find.textContaining('HOY'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('AYER'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.textContaining('AYER'), findsOneWidget);
     expect(find.text('Recorrido estructural #42'), findsOneWidget);
   });
@@ -44,7 +49,7 @@ void main() {
     expect(find.text('Por revisar'), findsNWidgets(3));
     expect(find.text('Recorrido estructural #42'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Borrador pendiente de revisión humana.'),
+      find.text('Aprobar informe'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
