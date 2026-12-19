@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 
 from obravision.integrations.storage.local import LocalStorage, audio_key
 from obravision.modules.inspections import service as inspections
+from obravision.modules.jobs.models import Job, JobType
 from obravision.modules.media.models import Media, MediaSource, MediaStatus, MediaType
+from obravision.modules.observations import transcription
 from obravision.modules.observations.models import Observation, ObservationMedia
 
 
@@ -50,9 +52,11 @@ def add(
         session.add(media)
         session.flush()
         session.add(ObservationMedia(observation_id=observation.id, media_id=media_id))
+        if text is None:
+            transcription.enqueue(session, media_id)
         storage.save(key, audio)
     session.commit()
-    return _get(session, observation.id)
+    return get(session, observation.id)
 
 
 def edit(session: Session, observation_id: uuid.UUID, text: str) -> Row:
@@ -61,7 +65,17 @@ def edit(session: Session, observation_id: uuid.UUID, text: str) -> Row:
         raise inspections.NotFound("Observation not found")
     observation.content = text
     session.commit()
-    return _get(session, observation_id)
+    return get(session, observation_id)
+
+
+def retry_transcription(session: Session, observation_id: uuid.UUID) -> None:
+    if session.get(Observation, observation_id) is None:
+        raise inspections.NotFound("Observation not found")
+    transcription.retry(session, observation_id)
+
+
+def get(session: Session, observation_id: uuid.UUID) -> Row:
+    return session.execute(_details().where(Observation.id == observation_id)).one()
 
 
 def list_for_inspection(session: Session, inspection_id: uuid.UUID) -> Sequence[Row]:
@@ -79,15 +93,12 @@ def audio_path(session: Session, storage: LocalStorage, media_id: uuid.UUID) -> 
     return path
 
 
-def _get(session: Session, observation_id: uuid.UUID) -> Row:
-    return session.execute(_details().where(Observation.id == observation_id)).one()
-
-
 def _details() -> Select:
     """Each observation has at most one audio."""
     audio = (
-        select(ObservationMedia.observation_id, Media.id, Media.duration_ms)
+        select(ObservationMedia.observation_id, Media.id, Media.duration_ms, Job.status, Job.error)
         .join(Media, ObservationMedia.media_id == Media.id)
+        .outerjoin(Job, (Job.media_id == Media.id) & (Job.type == JobType.TRANSCRIBE_AUDIO))
         .where(Media.type == MediaType.AUDIO)
         .subquery()
     )
@@ -98,4 +109,6 @@ def _details() -> Select:
         Observation.created_at,
         audio.c.id.label("audio_id"),
         audio.c.duration_ms.label("audio_duration_ms"),
+        audio.c.status.label("transcription"),
+        audio.c.error.label("transcription_error"),
     ).outerjoin(audio, audio.c.observation_id == Observation.id)

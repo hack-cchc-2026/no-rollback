@@ -7,17 +7,13 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from obravision.agents.report_writer import get_report_writer
-from obravision.database.session import get_engine, get_session
+from obravision.database.session import SessionFactory, get_session, get_session_factory
 from obravision.integrations.storage.local import LocalStorage, get_storage
 from obravision.modules.inspections.service import Conflict, NotFound
 from obravision.modules.reports import service
 from obravision.modules.reports.schemas import ReportState
 
 router = APIRouter(prefix="/api/inspections/{inspection_id}/report", tags=["reports"])
-
-
-def get_session_factory() -> service.SessionFactory:
-    return lambda: Session(get_engine())
 
 
 Db = Annotated[Session, Depends(get_session)]
@@ -27,7 +23,7 @@ Db = Annotated[Session, Depends(get_session)]
 def generate(
     inspection_id: uuid.UUID,
     db: Db,
-    sessions: Annotated[service.SessionFactory, Depends(get_session_factory)],
+    sessions: Annotated[SessionFactory, Depends(get_session_factory)],
     storage: Annotated[LocalStorage, Depends(get_storage)],
     writer: Annotated[service.ReportWriter, Depends(get_report_writer)],
     background: BackgroundTasks,
