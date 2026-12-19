@@ -49,3 +49,30 @@ String formatClock(Duration value) {
   final base = '${_two(value.inMinutes % 60)}:${_two(value.inSeconds % 60)}';
   return hours > 0 ? '$hours:$base' : base;
 }
+
+/// 14.5 is "14:30".
+String formatHourOfDay(double hour) {
+  final minutes = (hour * 60).round();
+  return '${_two(minutes ~/ 60)}:${_two(minutes % 60)}';
+}
+
+const _weekdayShort = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+/// "Lun" to "Dom"; [weekday] follows [DateTime.weekday] (1 is Monday).
+String weekdayShort(int weekday) => _weekdayShort[weekday - 1];
+
+/// "18 DIC 2026", for headers.
+String formatDateUpper(DateTime value) => formatDate(value).toUpperCase();
+
+/// "14 – 20 DIC 2026", "28 NOV – 4 DIC 2026" or the whole date when the
+/// range spans years. [last] is inclusive.
+String formatDateRange(DateTime first, DateTime last) {
+  if (first.year != last.year) {
+    return '${formatDateUpper(first)} – ${formatDateUpper(last)}';
+  }
+  final end = formatDateUpper(last);
+  final month = _months[first.month - 1].toUpperCase();
+  return first.month == last.month
+      ? '${first.day} – $end'
+      : '${first.day} $month – $end';
+}

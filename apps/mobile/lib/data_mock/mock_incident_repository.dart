@@ -78,6 +78,10 @@ class MockIncidentRepository implements IncidentRepository {
       _update(id, (i) => i.withStatus(status, _now()));
 
   @override
+  Future<Incident> dismiss(String id) =>
+      _update(id, (i) => i.resolve(_now(), note: dismissedNote));
+
+  @override
   Future<Incident> resolve(String id, {String? note}) =>
       _update(id, (i) => i.resolve(_now(), note: note));
 }

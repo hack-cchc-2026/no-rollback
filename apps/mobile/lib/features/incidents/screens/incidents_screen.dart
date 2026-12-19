@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/theme/app_dimens.dart';
 import 'package:obravision_mobile/core/utils/clock.dart';
+import 'package:obravision_mobile/core/widgets/filter_chip_row.dart';
 import 'package:obravision_mobile/core/widgets/async_value_view.dart';
 import 'package:obravision_mobile/core/widgets/metric_card.dart';
 import 'package:obravision_mobile/core/theme/obra_colors.dart';
@@ -56,11 +57,11 @@ class IncidentsScreen extends ConsumerWidget {
                     ? 'Aún no hay incidencias registradas.'
                     : 'No hay incidencias con este filtro.',
                 data: (list) => ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: EdgeInsets.fromLTRB(
                     AppSpacing.pageMargin,
                     0,
                     AppSpacing.pageMargin,
-                    AppSpacing.bottomBarClearance,
+                    AppSpacing.bottomBarSpace(context),
                   ),
                   itemCount: list.length,
                   separatorBuilder: (_, _) =>
@@ -125,18 +126,11 @@ class _FilterBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(incidentFilterProvider);
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: [
-        for (final filter in IncidentFilter.values)
-          ChoiceChip(
-            label: Text(filter.label),
-            selected: filter == selected,
-            onSelected: (_) =>
-                ref.read(incidentFilterProvider.notifier).select(filter),
-          ),
-      ],
+    return FilterChipRow<IncidentFilter>(
+      options: IncidentFilter.values,
+      selected: selected,
+      labelOf: (filter) => filter.label,
+      onSelected: ref.read(incidentFilterProvider.notifier).select,
     );
   }
 }

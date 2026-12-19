@@ -133,6 +133,14 @@ class MockInspectionRepository implements InspectionRepository {
   }
 
   @override
+  Future<Observation> retryTranscription(String id) async {
+    await _simulation.gate();
+    final index = _db.data.observations.indexWhere((o) => o.id == id);
+    if (index < 0) throw const AppFailure('Observación no encontrada');
+    return _db.data.observations[index];
+  }
+
+  @override
   Future<Observation> editObservation(String id, String text) async {
     await _simulation.gate();
     final index = _db.data.observations.indexWhere((o) => o.id == id);

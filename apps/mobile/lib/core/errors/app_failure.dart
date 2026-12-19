@@ -1,4 +1,4 @@
-enum FailureKind { offline, server, unknown }
+enum FailureKind { offline, server, notFound, unknown }
 
 /// Error surfaced by repositories. `offline` lets screens show the
 /// disconnected state instead of a generic error.

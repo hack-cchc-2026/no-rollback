@@ -48,6 +48,14 @@ class MockReportRepository implements ReportRepository {
   }
 
   @override
+  Future<Report> regenerate(String inspectionId) async {
+    await _db.mutate(
+      (data) => data.reports.removeWhere((r) => r.inspectionId == inspectionId),
+    );
+    return generateDraft(inspectionId);
+  }
+
+  @override
   Future<Report> generateDraft(String inspectionId) async {
     await _simulation.gate();
     for (final report in _db.data.reports) {

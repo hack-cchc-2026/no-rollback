@@ -36,19 +36,22 @@ class CaptureScreen extends ConsumerWidget {
     final active = ref.watch(activeInspectionProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Evidencia')),
-      body: AsyncValueView<Inspection?>(
-        value: active,
-        loading: const Padding(
-          padding: EdgeInsets.all(AppSpacing.pageMargin),
-          child: SkeletonCard(),
+      body: SafeArea(
+        top: false,
+        child: AsyncValueView<Inspection?>(
+          value: active,
+          loading: const Padding(
+            padding: EdgeInsets.all(AppSpacing.pageMargin),
+            child: SkeletonCard(),
+          ),
+          onRetry: () => ref.invalidate(activeInspectionProvider),
+          data: (inspection) => inspection == null
+              ? const EmptyState(
+                  title: 'No hay una inspección en curso',
+                  message: 'La evidencia se guarda dentro de una inspección.',
+                )
+              : _CaptureBody(inspection: inspection),
         ),
-        onRetry: () => ref.invalidate(activeInspectionProvider),
-        data: (inspection) => inspection == null
-            ? const EmptyState(
-                title: 'No hay una inspección en curso',
-                message: 'La evidencia se guarda dentro de una inspección.',
-              )
-            : _CaptureBody(inspection: inspection),
       ),
     );
   }
