@@ -81,12 +81,19 @@ class PoseConfig:
     every_n: int = 3
 
 
+@dataclass
+class IncidentConfig:
+    min_duration_s: float = 3.0
+    close_after_s: float = 5.0  # time without evidence before an open incident ends
+
+
 _SECTIONS = {
     "detector": DetectorConfig,
     "tracker": TrackerConfig,
     "association": AssociationConfig,
     "temporal": TemporalConfig,
     "pose": PoseConfig,
+    "incidents": IncidentConfig,
 }
 
 
@@ -97,6 +104,7 @@ class VisionConfig:
     association: AssociationConfig = field(default_factory=AssociationConfig)
     temporal: TemporalConfig = field(default_factory=TemporalConfig)
     pose: PoseConfig = field(default_factory=PoseConfig)
+    incidents: IncidentConfig = field(default_factory=IncidentConfig)
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> VisionConfig:

@@ -35,9 +35,14 @@ class Settings(BaseSettings):
     video_file: Path | None = None
     frame_max_side: int = 960
     stream_max_fps: float = Field(default=30, gt=0)
+    camera_device_id: str = "CAM-001"
     vision_config: Path = Path("configs/vision/buildvision.yaml")
     recording_mode: RecordingMode = RecordingMode.PROTECTED
     storage_root: Path = Path("./storage")
+
+    @property
+    def storage_path(self) -> Path:
+        return (REPO_ROOT / self.storage_root).resolve()
 
 
 @lru_cache
