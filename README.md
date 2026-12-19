@@ -25,7 +25,11 @@ Dentro de `computer_vision`, `core` tiene contratos y reglas puras, `adapters` l
 
 ## Backend
 
-Requiere [uv](https://docs.astral.sh/uv/). Desde `backend/`:
+Para desarrollar solo la app no hace falta instalar el backend: basta con apuntar a la IP del equipo que lo ejecuta.
+
+Requiere [uv](https://docs.astral.sh/uv/). El equipo que ejecuta el Vision Worker necesita además `ffmpeg` 7.1 o
+superior para grabar (`brew install ffmpeg`). Por ahora solo graba en Mac; en Linux, usar `RECORDING_MODE=off`.
+Desde `backend/`:
 
 ```bash
 cp ../.env.example ../.env
@@ -81,6 +85,31 @@ sección `incidents` de `configs/vision/*.yaml`. Cada sesión queda en `storage/
 |---|---|
 | `events.jsonl` | Inicio y término de cada incidencia (`contracts/detection-event.schema.json`) |
 | `evidence/*.jpg` | Fotos con el rostro tapado |
+| `recording.mp4` | Video con los rostros tapados y las detecciones marcadas, a 15 FPS |
 | `summary.json` | Métricas al cerrar y tiempo con EPP, sin EPP y sin evidencia |
 
-Para que el teléfono llegue al notebook, agregar `--host 0.0.0.0` solo en una red privada.
+Con `RECORDING_MODE=off` no se graba; `raw` todavía no está disponible. Si la grabación falla, la inspección continúa y
+`status` muestra `"recording": "FAILED"`. Si el proceso se corta, el video queda en `recording.partial.mp4`.
+
+### API para la app
+
+Los campos exactos y un formulario para probar están en `http://localhost:8000/docs`.
+
+| Endpoint | Uso |
+|---|---|
+| `POST /api/inspections` | Crear con `kitId`, `project`, `sector` y `supervisor` |
+| `GET /api/inspections` | Listar las más recientes (`limit`, `offset`) |
+| `GET /api/inspections/{id}` | Ver estado, `streamUrl` y `videoUrl` |
+| `POST /api/inspections/{id}/start` | Iniciar; desde aquí `streamUrl` entrega el video en vivo (MJPEG) |
+| `POST /api/inspections/{id}/stop` | Finalizar; desde aquí `videoUrl` entrega la grabación (MP4), si existe |
+| `GET /api/inspections/{id}/incidents` | Listar incidencias con sus `photoUrls` |
+| `PATCH /api/incidents/{id}` | Revisar: `{"reviewStatus": "CONFIRMED"}`, `DISMISSED` o `PENDING` para deshacer |
+
+- Usar las URL tal como llegan. No hay avisos en tiempo real: durante la inspección, consultar las incidencias cada
+  pocos segundos.
+- `startedMs` es el tiempo desde el inicio de la inspección y calza con la grabación: sirve para saltar a la incidencia.
+- Cada kit admite una inspección activa a la vez; iniciar otra responde 409. Un 503 indica que falló el Vision Worker.
+- Una inspección queda `PARTIAL` si el Vision Worker se cortó antes de finalizar.
+
+Para que el teléfono llegue al notebook, iniciar la API y el Vision Worker con `--host 0.0.0.0`, solo en una red
+privada: la API no tiene inicio de sesión. En Android hay que permitir HTTP sin cifrar (`usesCleartextTraffic`).
