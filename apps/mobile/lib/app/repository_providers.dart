@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
 import 'package:obravision_mobile/core/network/api_client.dart';
+import 'package:obravision_mobile/data_mock/mock_analytics_data.dart';
+import 'package:obravision_mobile/data_mock/mock_analytics_repository.dart';
+import 'package:obravision_mobile/data_remote/remote_analytics_repository.dart';
 import 'package:obravision_mobile/data_remote/remote_incident_repository.dart';
 import 'package:obravision_mobile/data_remote/remote_inspection_repository.dart';
 import 'package:obravision_mobile/data_remote/remote_report_repository.dart';
@@ -14,6 +17,7 @@ import 'package:obravision_mobile/data_mock/mock_report_repository.dart';
 import 'package:obravision_mobile/data_mock/mock_settings_repository.dart';
 import 'package:obravision_mobile/data_mock/mock_simulation.dart';
 import 'package:obravision_mobile/data_mock/simulated_assistant_service.dart';
+import 'package:obravision_mobile/features/analytics/data/analytics_repository.dart';
 import 'package:obravision_mobile/features/inspection/data/assistant_service.dart';
 import 'package:obravision_mobile/features/devices/data/device_repository.dart';
 import 'package:obravision_mobile/features/incidents/data/incident_repository.dart';
@@ -136,4 +140,18 @@ final assistantServiceProvider = Provider<AssistantService>(
   (ref) => _localOnly(
     () => SimulatedAssistantService(ref.watch(mockSimulationProvider)),
   ),
+);
+
+/// Reports by period and patterns. The simulated ones are computed with the
+/// server's rules over a fixed set of cases (D-036, D-038).
+final analyticsRepositoryProvider = Provider<AnalyticsRepository>(
+  (ref) => switch (ref.watch(appConfigProvider).dataSource) {
+    DataSourceMode.mock => MockAnalyticsRepository(
+      MockAnalyticsData.build(ref.watch(clockProvider)()),
+      ref.watch(mockSimulationProvider),
+    ),
+    DataSourceMode.remote => RemoteAnalyticsRepository(
+      ref.watch(apiClientProvider),
+    ),
+  },
 );
