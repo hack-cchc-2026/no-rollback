@@ -123,8 +123,8 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 | T-F0-01 | Crear proyecto Flutter en `apps/mobile` (`--project-name obravision_mobile --platforms android`) y `.gitignore` propio | P0 | – | DONE | `flutter analyze` sin avisos; `flutter run` abre la app base |
 | T-F0-02 | `analysis_options.yaml` con `flutter_lints` y reglas del repo; `dart format` | P0 | T-F0-01 | DONE | Sin avisos de formato ni lint |
 | T-F0-03 | Dependencias de la sección 2 y `pubspec.lock` versionado | P0 | T-F0-01 | DONE | `flutter pub get` limpio; ninguna dependencia sin uso (solo las que usa la fase; el resto se agrega en la fase que las necesita, D-024) |
-| T-F0-04 | Fuentes Manrope e IBM Plex Mono en `assets/fonts` | P0 | T-F0-03 | BLOCKED (requiere permiso de descarga, D-006) | Se ven en el tema; licencia OFL anotada |
-| T-F0-05 | Imágenes simuladas: revisar, convertir y copiar a `assets/mock` | P1 | T-F0-01 | PENDING | Menos de 250 KB cada una; sin personas identificables (R-03) |
+| T-F0-04 | Fuentes Manrope e IBM Plex Mono en `assets/fonts` | P0 | T-F0-03 | DONE | Se ven en el tema; licencia OFL anotada (Manrope descargada con permiso; falta verificar el peso variable en pantalla en F1) |
+| T-F0-05 | Imágenes simuladas: revisar, convertir y copiar a `assets/mock` | P1 | T-F0-01 | DONE | Menos de 250 KB cada una; sin personas identificables (R-03) (5 imágenes, 33 a 186 KB; criterio de rostros resuelto en D-014) |
 | T-F0-06 | `AppConfig` y providers raíz (origen de datos, URLs) | P0 | T-F0-03 | IN_PROGRESS | Cambiar `dataSource` cambia la implementación sin tocar pantallas (falta la selección de repositorios: llega con F2) |
 | T-F0-07 | Tema Material 3 con paleta, tipografía, radios y `ThemeExtension` | P0 | T-F0-04 | DONE | Prueba de widget compara colores con el sistema de diseño (con fuente del sistema hasta T-F0-04) |
 | T-F0-08 | GoRouter con las 5 pestañas (`StatefulShellRoute`) y rutas completas vacías | P0 | T-F0-03 | DONE | Prueba de navegación entre las 5 pestañas y a las rutas de fuera de la barra |
@@ -242,14 +242,14 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 |---|---|---|---|
 | R-01 | Contenido del código QR del kit (ids, versión, URL) | Firmware y API | Sin definir; bloquea T-F4-01 |
 | R-02 | Canal de eventos de incidencias hacia la app (WebSocket o REST) y su contrato en `contracts/` | API y Visión | Sin definir; se simula |
-| R-03 | Las imágenes de la maqueta podrían mostrar personas | Luis | Revisar en T-F0-05 |
-| R-04 | Descarga de fuentes y herramienta de conversión de imágenes requieren permiso | Luis | Pendiente |
+| R-03 | Las imágenes de la maqueta muestran personas sintéticas (generadas por IA) | Luis | Resuelto: Luis aprobó versionarlas (D-014) |
+| R-04 | Descarga de la fuente Manrope | Luis | Resuelto: autorizada y descargada |
 | R-05 | Una rama larga contradice la guía de `CLAUDE.md` (horas) | Leandro | Avisar |
 | R-06 | Teléfono físico Android para validar cámara, micrófono y QR | Luis | No confirmado |
 
 ## 6. Funcionalidades pendientes
 
-Todo lo que figura como PENDING, BLOCKED o IN_PROGRESS arriba. Fase 0 completa salvo T-F0-04 (fuentes, espera permiso de descarga), T-F0-05 (imágenes) y la mitad de T-F0-06.
+Todo lo que figura como PENDING, BLOCKED o IN_PROGRESS arriba. Fase 0 completa salvo la mitad de T-F0-06 (selección de repositorios, llega con F2).
 
 ## 7. Errores detectados
 
@@ -260,4 +260,5 @@ Ninguno abierto. Resuelto en F0: la barra inferior desbordaba 8 px con la fuente
 | Fecha | Qué se probó | Resultado |
 |---|---|---|
 | 2026-12-19 | `dart format`, `flutter analyze` (sin avisos), `flutter test` (7 pruebas: tema, config, navegación a las 5 pestañas y a 7 rutas fuera de la barra) y `flutter build apk --debug` | OK. No se ejecutó en un teléfono ni emulador. |
+| 2026-12-19 | Fuentes e imágenes en `assets/`; `flutter analyze` y `flutter test` siguen en verde | OK. No se verificó el peso variable de Manrope en pantalla. |
 | 2026-12-19 | `flutter doctor`: Flutter 3.50.3, Android SDK 36, Linux y Chrome | Sin problemas; hay dos binarios de `adb` (advertencia). No hay teléfono ni emulador conectado. |

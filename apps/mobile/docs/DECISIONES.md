@@ -68,8 +68,10 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
 - **Contexto:** Manrope e IBM Plex Mono. La app se usa en obra, a veces sin internet.
 - **Decisión:** empaquetar los archivos de fuente en `assets/fonts/` y no usar `google_fonts` en tiempo de
   ejecución.
-- **Consecuencias:** hay que descargar los `.ttf` (licencia OFL). Se pedirá permiso explícito antes de descargarlos
-  (T-F0-04).
+- **Consecuencias:** Manrope (`Manrope-Variable.ttf`, 165 KB) se descargó de `github.com/google/fonts` con permiso de Luis el
+  2026-12-19; IBM Plex Mono (Medium y SemiBold) se copió del paquete `fonts-ibm-plex` ya instalado. Ambas licencias OFL
+  están en `assets/fonts/`. Manrope es una fuente variable declarada para los pesos 400 a 700; falta comprobar en pantalla que
+  cada peso se aplique (T-F1).
 
 ## D-007 — Iconos Lucide
 
@@ -143,7 +145,8 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   `/home/naikodev/Desktop/Maqueta app no rollback/` no se modifican y no se versionan completos.
 - **Consecuencias:** requiere una herramienta de conversión local (`cwebp` o ImageMagick); se verifica en T-F0-05.
   `CLAUDE.md` prohíbe versionar fotos de personas: antes de copiarlas se revisa si muestran personas
-  identificables (R-03); de ser así se reemplazan por ilustraciones o se tapan los rostros.
+  identificables (R-03). Resultado: son imágenes sintéticas (generadas por IA, no personas reales) y 3 muestran rostros
+  claros. Luis decidió el 2026-12-19 versionar las 5 (`assets/mock/`, 33 a 186 KB). Si el equipo lo objeta, se reemplazan.
 
 ## D-015 — Estados independientes
 
