@@ -112,8 +112,9 @@ def test_generates_a_draft_after_the_inspection(client, session, writer, inspect
         (2, "Hallazgo I2", "AI"),
     ]
     data = writer.calls[0]
-    assert [i["review"] for i in data["incidents"]] == ["CONFIRMED", "PENDING"]
-    assert data["dismissedIncidents"] == 1 and data["ppeTime"] == {"a": 1}
+    # The review can change after the draft, so the writer never sees it.
+    assert len(data["incidents"]) == 2 and "review" not in data["incidents"][0]
+    assert "dismissedIncidents" not in data and data["ppeTime"] == {"a": 1}
     assert "Ana Soto" not in str(data)
 
     assert client.post(url).status_code == 202
