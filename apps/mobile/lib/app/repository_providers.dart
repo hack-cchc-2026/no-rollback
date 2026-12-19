@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
 import 'package:obravision_mobile/core/network/api_client.dart';
+import 'package:obravision_mobile/data_remote/remote_incident_repository.dart';
 import 'package:obravision_mobile/data_remote/remote_inspection_repository.dart';
 import 'package:obravision_mobile/core/utils/clock.dart';
 import 'package:obravision_mobile/data_mock/mock_database.dart';
@@ -24,8 +25,11 @@ final mockDatabaseProvider = Provider<MockDatabase>(
   (ref) => throw StateError('mockDatabaseProvider was not overridden'),
 );
 
+/// Artificial latency only makes sense for the demo data.
 final mockSimulationProvider = Provider<MockSimulation>(
-  (ref) => MockSimulation(),
+  (ref) => ref.watch(appConfigProvider).isMock
+      ? MockSimulation()
+      : MockSimulation.instant(),
 );
 
 Never _remoteNotAvailable() => throw UnsupportedError(
@@ -77,16 +81,22 @@ final inspectionRepositoryProvider = Provider<InspectionRepository>((ref) {
   };
 });
 
-final incidentRepositoryProvider = Provider<IncidentRepository>(
-  (ref) => _select(
-    ref,
-    () => MockIncidentRepository(
+final incidentRepositoryProvider = Provider<IncidentRepository>((ref) {
+  final local = MockIncidentRepository(
+    ref.watch(mockDatabaseProvider),
+    ref.watch(mockSimulationProvider),
+    ref.watch(clockProvider),
+  );
+  return switch (ref.watch(appConfigProvider).dataSource) {
+    DataSourceMode.mock => local,
+    DataSourceMode.remote => RemoteIncidentRepository(
+      ref.watch(apiClientProvider),
       ref.watch(mockDatabaseProvider),
-      ref.watch(mockSimulationProvider),
-      ref.watch(clockProvider),
+      local,
+      ref.watch(inspectionRepositoryProvider),
     ),
-  ),
-);
+  };
+});
 
 final reportRepositoryProvider = Provider<ReportRepository>(
   (ref) => _select(

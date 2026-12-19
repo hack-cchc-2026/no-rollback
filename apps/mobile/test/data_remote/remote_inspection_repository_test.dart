@@ -48,7 +48,7 @@ _setup(http.Response Function(http.Request) reply) async {
   );
   final local = MockInspectionRepository(
     db,
-    MockSimulation(),
+    MockSimulation.instant(),
     () => DateTime(2026, 12, 19, 11),
   );
   final repo = RemoteInspectionRepository(
