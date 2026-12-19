@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import Any
 
 import httpx2 as httpx
 
@@ -16,6 +17,10 @@ class VisionError(RuntimeError):
 
 class VisionOffline(VisionError):
     """Nothing is listening, so no session can be running."""
+
+
+class InvalidPhoto(ValueError):
+    pass
 
 
 class VisionClient:
@@ -37,9 +42,21 @@ class VisionClient:
             raise VisionError(f"Vision Worker answered {response.status_code}: {response.text[:200]}")
         return True
 
+    def protect_photo(self, data: bytes) -> bytes:
+        """Return the photo as JPEG with its faces covered."""
+        response = self._request("/internal/photos/protect", content=data, headers={"Content-Type": "image/jpeg"})
+        if response.status_code == 422:
+            raise InvalidPhoto("The file is not a valid photo")
+        if response.is_error:
+            raise VisionError(f"Vision Worker answered {response.status_code}: {response.text[:200]}")
+        return response.content
+
     def _post(self, action: str, session_id: str) -> httpx.Response:
+        return self._request(f"/internal/processing/{action}", json={"sessionId": session_id})
+
+    def _request(self, path: str, **options: Any) -> httpx.Response:
         try:
-            return self._http.post(f"/internal/processing/{action}", json={"sessionId": session_id})
+            return self._http.post(path, **options)
         except httpx.ConnectError as exc:
             raise VisionOffline("Vision Worker is not running") from exc
         except httpx.HTTPError as exc:

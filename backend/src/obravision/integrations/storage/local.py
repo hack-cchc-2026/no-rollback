@@ -9,6 +9,14 @@ def evidence_key(session_id: str, evidence_id: str) -> str:
     return f"{session_id}/evidence/{evidence_id}.jpg"
 
 
+def photo_key(inspection_id: str, media_id: str) -> str:
+    return f"{inspection_id}/photos/{media_id}.jpg"
+
+
+def audio_key(inspection_id: str, media_id: str) -> str:
+    return f"{inspection_id}/audio/{media_id}.m4a"
+
+
 def recording_key(session_id: str) -> str:
     return f"{session_id}/recording.mp4"
 

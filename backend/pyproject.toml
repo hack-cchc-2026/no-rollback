@@ -12,6 +12,7 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "httpx2>=2",
     "anthropic>=2.23",
+    "python-multipart>=0.0.20",
 ]
 
 [project.optional-dependencies]
