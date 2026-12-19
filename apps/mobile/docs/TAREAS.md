@@ -1,6 +1,6 @@
 # Tareas de la app móvil
 
-Última actualización: 2026-12-19 (fase 2) · Rama: `feature/mobile-app`
+Última actualización: 2026-12-19 (fase 3) · Rama: `feature/mobile-app`
 
 **Estados:** `PENDING`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
 **Prioridad:** P0 (flujo principal), P1 (necesario para la demo), P2 (si alcanza el tiempo).
@@ -149,16 +149,16 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 | T-F2-03 | `mock_seed.dart` coherente (resuelve M-01, M-02, M-06) | P0 | T-F2-01 | DONE | Las cifras de Inicio, Incidencias, Historial, Informe y Perfil se calculan y coinciden (cifras de la semilla distintas a las de la maqueta pero coherentes; ver D-027) |
 | T-F2-04 | `LocalStore` JSON + repositorios Mock con crear, modificar y consultar | P0 | T-F2-02 | DONE | Un cambio sobrevive al reinicio; pruebas unitarias de cada repositorio |
 | T-F2-05 | Simulación de latencia, error y desconexión inyectable | P1 | T-F2-04 | DONE | Las pruebas pueden forzar `loading`, `error`, `empty` y `offline` (`MockSimulation`: latencia, error y sin conexión; aún sin interruptor en la interfaz) |
-| T-F2-06 | Restablecer datos simulados | P1 | T-F2-04 | IN_PROGRESS | Vuelve a la semilla con confirmación (servicio listo y probado; falta el botón con confirmación, T-F3-04) |
+| T-F2-06 | Restablecer datos simulados | P1 | T-F2-04 | DONE | Vuelve a la semilla con confirmación (servicio, botón con confirmación en Perfil y pruebas; conserva las preferencias) |
 
 ### F3 — Pantallas de lectura
 
 | Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
 |---|---|---|---|---|---|
-| T-F3-01 | Inicio con datos del repositorio y accesos reales | P0 | F1, F2 | PENDING | Todos los botones navegan o ejecutan; estados vacío, carga y error |
-| T-F3-02 | Incidencias: lista, filtros, detalle, "Marcar resuelta" persistente | P0 | F1, F2, D-018 | PENDING | Al resolver, Inicio e Informe se actualizan |
-| T-F3-03 | Historial: lista agrupada por día, filtros, detalle de sesión | P0 | F1, F2 | PENDING | "Ver informe" abre el informe de esa sesión |
-| T-F3-04 | Ajustes y Perfil (preferencias persistentes) | P1 | F1, F2 | PENDING | Tema, fuente por defecto, transcripción y alertas se guardan; "Restablecer datos" funciona |
+| T-F3-01 | Inicio con datos del repositorio y accesos reales | P0 | F1, F2 | DONE | Todos los botones navegan o ejecutan; estados vacío, carga y error (El saludo, el estado del kit, "Iniciar/Continuar inspección", el resumen del día y los accesos navegan; el icono de campana abre Incidencias.) |
+| T-F3-02 | Incidencias: lista, filtros, detalle, "Marcar resuelta" persistente | P0 | F1, F2, D-018 | DONE | Al resolver, Inicio e Informe se actualizan (Detalle con "Marcar en curso", "Marcar resuelta" con confirmación y "Reabrir". Inicio, Historial y Perfil se recalculan.) |
+| T-F3-03 | Historial: lista agrupada por día, filtros, detalle de sesión | P0 | F1, F2 | DONE | "Ver informe" abre el informe de esa sesión (No hay pantalla de detalle de sesión aparte: "Ver informe" abre el informe de solo lectura (D-028). Sin informe, ofrece "Generar borrador".) |
+| T-F3-04 | Ajustes y Perfil (preferencias persistentes) | P1 | F1, F2 | DONE | Tema, fuente por defecto, transcripción y alertas se guardan; "Restablecer datos" funciona (Tema, fuente, superposición, transcripción, alertas, sincronización y URL del video se guardan. "Restablecer datos simulados" está en Perfil, solo en modo simulado.) |
 
 ### F4 — Dispositivos y vinculación
 
@@ -260,6 +260,7 @@ Ninguno abierto. Resuelto en F1: el desborde de 8 px de la barra inferior (y otr
 | Fecha | Qué se probó | Resultado |
 |---|---|---|
 | 2026-12-19 | `dart format`, `flutter analyze` (sin avisos), `flutter test` (7 pruebas: tema, config, navegación a las 5 pestañas y a 7 rutas fuera de la barra) y `flutter build apk --debug` | OK. No se ejecutó en un teléfono ni emulador. |
+| 2026-12-19 | F3: 135 pruebas en verde, `flutter analyze` sin avisos y `flutter build apk --debug` OK. Pruebas de widgets con la app completa sobre la base en memoria: Inicio, Incidencias (filtros, resolver y reabrir, estados vacío, error y sin conexión), Historial, informe, Ajustes y Perfil, a 412 y 320 px de ancho | OK en pruebas automáticas. No se vio en un teléfono ni en emulador: el aspecto frente a la maqueta y el desenfoque de la barra siguen sin verificar. |
 | 2026-12-19 | F2: 104 pruebas en verde y `flutter build apk --debug` OK. Cubren ida y vuelta JSON, tiempos de inspección con pausas, estado del kit, coherencia de la semilla (referencias, ventanas de tiempo, informe #42, cifras de Inicio), persistencia en memoria y en disco, reinicio, reglas de los repositorios (una inspección activa, aprobar exige hallazgos revisados, informe aprobado no se edita) y fallos forzados | OK en pruebas automáticas. La base se abre en `main()` con `path_provider`, no probado en un teléfono. |
 | 2026-12-19 | F1: 49 pruebas en verde. Galería sin desbordes en tema oscuro y claro, a 320, 360 y 412 px, con texto a 1x y 1.5x; peso variable de Manrope aplicado; cifras de IBM Plex Mono de ancho fijo; temporizadores de onda y esqueleto se detienen cuando no están activos | OK en pruebas automáticas. Sin revisión visual en pantalla ni en dispositivo. |
 | 2026-12-19 | Fuentes e imágenes en `assets/`; `flutter analyze` y `flutter test` siguen en verde | OK. No se verificó el peso variable de Manrope en pantalla. |

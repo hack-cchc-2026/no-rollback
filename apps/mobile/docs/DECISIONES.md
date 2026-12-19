@@ -278,3 +278,17 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   aprobar exige que ningún hallazgo esté pendiente; un informe aprobado no se edita; la evidencia de video del teléfono
   lleva `unprotectedFaces`.
 
+## D-028 — Pantallas de lectura: alcance del informe, restablecer datos y hojas inferiores
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Informe:** la ruta `/reports/:id` recibe el id de la **inspección**. En la fase 3 es de solo lectura: resumen,
+  hallazgos con su decisión, observaciones y acciones. Si no existe, ofrece "Generar borrador" (simulado y etiquetado).
+  La edición y la aprobación llegan en F7. No se crea una pantalla de detalle de sesión aparte: "Ver informe" la cubre.
+- **Restablecer datos simulados:** vive en Perfil (donde la maqueta tenía "Cerrar sesión", D-016) y solo aparece con
+  datos simulados. Las preferencias se conservan (D-026).
+- **Alertas y sincronización:** los interruptores guardan la preferencia y su texto dice qué hacen hoy: las alertas son
+  solo dentro de la app, sin notificaciones push, y la sincronización aún no existe (M-12).
+- **Hojas inferiores:** se abren sobre el navegador raíz; desde una pestaña quedaban debajo de la barra inferior.
+- **Cifras del día y del mes:** se calculan desde inspecciones e incidencias (D-011). "Cumplimiento" del Perfil se
+  reemplaza por "Resueltos" (D-017). No se muestra la versión de la app: aún no hay una fuente única para el número.
+
