@@ -12,6 +12,7 @@ abstract final class AppRoutes {
   static const devices = '/devices';
   static const qrScan = '/devices/scan';
   static const profile = '/settings/profile';
+  static const componentGallery = '/debug/components';
 
   static String incident(String id) => '/incidents/$id';
   static String reportOf(String id) => '/reports/$id';

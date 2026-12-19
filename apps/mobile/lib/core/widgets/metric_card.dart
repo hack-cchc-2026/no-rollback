@@ -24,12 +24,20 @@ class MetricCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: theme.textTheme.labelSmall),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(label, style: theme.textTheme.labelSmall),
+          ),
           const SizedBox(height: AppSpacing.xs),
-          Text(
-            value,
-            style: ObraMono.large.copyWith(
-              color: valueColor ?? theme.colorScheme.onSurface,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: ObraMono.large.copyWith(
+                color: valueColor ?? theme.colorScheme.onSurface,
+              ),
             ),
           ),
         ],

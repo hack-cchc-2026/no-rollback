@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obravision_mobile/app/app_shell.dart';
 import 'package:obravision_mobile/app/placeholder_screen.dart';
 import 'package:obravision_mobile/app/routes.dart';
+import 'package:obravision_mobile/core/widgets/component_gallery.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -53,6 +55,12 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
       _fullScreen(AppRoutes.devices, 'Dispositivos'),
       _fullScreen(AppRoutes.qrScan, 'Vincular kit'),
       _fullScreen(AppRoutes.profile, 'Perfil del supervisor'),
+      if (kDebugMode)
+        GoRoute(
+          path: AppRoutes.componentGallery,
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (context, state) => const ComponentGallery(),
+        ),
     ],
   );
 }

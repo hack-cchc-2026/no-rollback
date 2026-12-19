@@ -6,6 +6,9 @@ import 'package:obravision_mobile/app/app.dart';
 import 'package:obravision_mobile/app/router.dart';
 import 'package:obravision_mobile/app/routes.dart';
 
+// ignore: always_use_package_imports
+import '../helpers/load_fonts.dart';
+
 Future<GoRouter> _pump(WidgetTester tester) async {
   tester.view.physicalSize = const Size(412, 900);
   tester.view.devicePixelRatio = 1;
@@ -24,6 +27,8 @@ Future<GoRouter> _pump(WidgetTester tester) async {
 }
 
 void main() {
+  setUpAll(loadAppFonts);
+
   testWidgets('bottom bar reaches the five tabs', (tester) async {
     await _pump(tester);
     expect(find.text('Inicio'), findsWidgets);

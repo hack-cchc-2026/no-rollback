@@ -5,6 +5,9 @@ import 'package:obravision_mobile/core/theme/app_theme.dart';
 import 'package:obravision_mobile/core/widgets/glass_panel.dart';
 import 'package:obravision_mobile/core/widgets/obra_bottom_bar.dart';
 
+// ignore: always_use_package_imports
+import '../../helpers/load_fonts.dart';
+
 const _items = [
   ObraNavItem(label: 'Inicio', icon: LucideIcons.house),
   ObraNavItem(label: 'Historial', icon: LucideIcons.clipboardList),
@@ -14,6 +17,8 @@ const _items = [
 ];
 
 void main() {
+  setUpAll(loadAppFonts);
+
   for (final width in [320.0, 360.0, 412.0]) {
     testWidgets('bottom bar fits at $width px and reports taps', (
       tester,

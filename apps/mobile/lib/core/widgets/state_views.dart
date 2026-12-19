@@ -25,7 +25,7 @@ class _StateMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.pageMargin),
         child: Column(
           mainAxisSize: MainAxisSize.min,
