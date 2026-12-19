@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obravision_mobile/app/repository_providers.dart';
+import 'package:obravision_mobile/core/errors/app_failure.dart';
+import 'package:obravision_mobile/features/inspection/models/observation.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/theme/app_dimens.dart';
 import 'package:obravision_mobile/core/utils/formatters.dart';
@@ -85,6 +88,19 @@ class _BodyState extends ConsumerState<_Body> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _retry() async {
+    try {
+      await ref
+          .read(inspectionRepositoryProvider)
+          .retryTranscription(_recording.id);
+      ref.invalidate(recordingsProvider);
+    } on AppFailure catch (failure) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failure.message)));
+    }
   }
 
   Future<void> _save() async {
@@ -239,6 +255,32 @@ class _BodyState extends ConsumerState<_Body> {
                   ),
                 ),
               ],
+            ),
+          ] else if (r.observation.transcription.inProgress) ...[
+            Text(
+              'Transcribiendo en el servidor. Empieza cuando no hay una '
+              'inspección en curso.',
+              style: theme.textTheme.bodyMedium,
+            ),
+          ] else if (r.observation.transcription ==
+              TranscriptionStatus.failed) ...[
+            Text(
+              r.observation.transcriptionError ??
+                  'No se pudo transcribir el audio.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            ObraButton.secondary(
+              label: 'Reintentar transcripción',
+              icon: LucideIcons.refreshCw,
+              onPressed: _retry,
+            ),
+          ] else if (r.transcript.isEmpty) ...[
+            Text(
+              'No se oyó voz en el audio.',
+              style: theme.textTheme.bodyMedium,
             ),
           ] else ...[
             Text(

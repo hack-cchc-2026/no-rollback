@@ -4,6 +4,14 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:obravision_mobile/core/errors/app_failure.dart';
 
+/// A local file sent as one part of a multipart request.
+class UploadFile {
+  const UploadFile(this.field, this.path);
+
+  final String field;
+  final String path;
+}
+
 /// Thin JSON client for the ObraVision API. Turns transport and HTTP errors
 /// into [AppFailure] with Spanish messages that screens can show as they are.
 class ApiClient {
@@ -31,6 +39,25 @@ class ApiClient {
   Future<Object?> patch(String path, {Object? body}) =>
       _send('PATCH', path, body: body);
 
+  Future<Object?> put(String path, {Object? body}) =>
+      _send('PUT', path, body: body);
+
+  /// `multipart/form-data` upload: text [fields] plus local [files].
+  Future<Object?> postMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    List<UploadFile> files = const [],
+  }) async {
+    final request = http.MultipartRequest('POST', uri(path))
+      ..fields.addAll(fields);
+    for (final file in files) {
+      request.files.add(
+        await http.MultipartFile.fromPath(file.field, file.path),
+      );
+    }
+    return _transmit(request, timeout * 6);
+  }
+
   Future<Object?> _send(
     String method,
     String path, {
@@ -42,11 +69,15 @@ class ApiClient {
       request.headers['content-type'] = 'application/json';
       request.body = jsonEncode(body);
     }
+    return _transmit(request, timeout);
+  }
+
+  Future<Object?> _transmit(http.BaseRequest request, Duration limit) async {
     final http.Response response;
     try {
       response = await http.Response.fromStream(
-        await _client.send(request).timeout(timeout),
-      ).timeout(timeout);
+        await _client.send(request).timeout(limit),
+      ).timeout(limit);
     } on TimeoutException {
       throw const AppFailure.offline();
     } on http.ClientException {

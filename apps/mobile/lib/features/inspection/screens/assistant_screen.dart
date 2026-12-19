@@ -21,6 +21,7 @@ import 'package:obravision_mobile/core/widgets/audio_waveform.dart';
 import 'package:obravision_mobile/core/widgets/obra_button.dart';
 import 'package:obravision_mobile/core/widgets/obra_card.dart';
 import 'package:obravision_mobile/core/widgets/simulated_badge.dart';
+import 'package:obravision_mobile/core/widgets/status_chip.dart';
 import 'package:obravision_mobile/core/widgets/skeleton.dart';
 import 'package:obravision_mobile/core/widgets/state_views.dart';
 import 'package:obravision_mobile/features/incidents/models/incident.dart';
@@ -380,7 +381,14 @@ class _ObservationCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(observation.text, style: theme.textTheme.bodyMedium),
-          if (observation.transcriptSimulated) ...[
+          if (observation.transcription.inProgress) ...[
+            const SizedBox(height: AppSpacing.xs),
+            const StatusChip(
+              label: 'Transcribiendo en el servidor',
+              tone: StatusTone.info,
+              icon: LucideIcons.loader,
+            ),
+          ] else if (observation.transcriptSimulated) ...[
             const SizedBox(height: AppSpacing.xs),
             const SimulatedBadge(label: 'Transcripción simulada'),
           ],

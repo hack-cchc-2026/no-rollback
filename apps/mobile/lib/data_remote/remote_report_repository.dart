@@ -114,7 +114,8 @@ class RemoteReportRepository implements ReportRepository {
           if (a.confirmed) a,
       ],
       supervisorNotes: [
-        for (final o in await _inspections.observations(inspectionId)) o.text,
+        for (final o in await _inspections.observations(inspectionId))
+          if (o.text.isNotEmpty) o.text,
       ].join('\n\n'),
     );
     await _db.mutate((data) => data.reports.add(report));

@@ -106,6 +106,7 @@ Future<_S> _setup(List<Map<String, dynamic>> postThenGets) async {
       if (path == '/api/inspections') return ok([_inspection()]);
       if (path == '/api/inspections/$_ins') return ok(_inspection());
       if (path.endsWith('/incidents')) return ok([_incident()]);
+      if (path.endsWith('/observations')) return ok(<Object>[]);
       if (path.endsWith('/report')) {
         if (postThenGets.isEmpty) return http.Response('{}', 404);
         final body = postThenGets[min(next, postThenGets.length - 1)];

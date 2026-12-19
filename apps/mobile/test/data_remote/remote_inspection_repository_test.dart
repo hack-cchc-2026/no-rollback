@@ -151,7 +151,19 @@ void main() {
   });
 
   test('local records attach to a server inspection', () async {
-    final s = await _setup((_) => _json(_out('ACTIVE')));
+    final observation = {
+      'id': '22222222-2222-2222-2222-222222222222',
+      'inspectionId': _id,
+      'text': 'Falta baranda',
+      'createdAt': '2026-12-19T10:04:00Z',
+      'transcription': null,
+    };
+    final s = await _setup((request) {
+      if (request.url.path.endsWith('/observations')) {
+        return _json(request.method == 'POST' ? observation : [observation]);
+      }
+      return _json(_out('ACTIVE'));
+    });
     await s.repo.get(_id);
 
     final note = await s.repo.addObservation(
