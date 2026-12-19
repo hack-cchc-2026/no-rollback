@@ -1,6 +1,6 @@
 # Tareas de la app móvil
 
-Última actualización: 2026-12-19 · Rama: `feature/mobile-app`
+Última actualización: 2026-12-19 (fase 0) · Rama: `feature/mobile-app`
 
 **Estados:** `PENDING`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
 **Prioridad:** P0 (flujo principal), P1 (necesario para la demo), P2 (si alcanza el tiempo).
@@ -106,7 +106,7 @@ apps/mobile/
   test/                espejo de lib/ (viewmodels, repositorios, widgets, navegación)
 ```
 
-**Paquetes previstos** (se confirma la versión con `flutter pub add` en F0): `flutter_riverpod`, `go_router`,
+**Paquetes previstos** (instalados hoy: `flutter_riverpod` 3.5, `go_router` 18.2, `lucide_icons_flutter` 4.0 y `material_ui`; los demás se agregan en su fase, D-024): `flutter_riverpod`, `go_router`,
 `lucide_icons_flutter`, `camera`, `mobile_scanner`, `record`, `just_audio`, `permission_handler`, `path_provider`,
 `shared_preferences`, `connectivity_plus`, `http`, `intl`. Solo para pruebas: `mocktail`. Opcional (D-022):
 `pdf`, `share_plus`. Sin `freezed` ni `build_runner` (D-008).
@@ -120,14 +120,14 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 
 | Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
 |---|---|---|---|---|---|
-| T-F0-01 | Crear proyecto Flutter en `apps/mobile` (`--project-name obravision_mobile --platforms android`) y `.gitignore` propio | P0 | – | PENDING | `flutter analyze` sin avisos; `flutter run` abre la app base |
-| T-F0-02 | `analysis_options.yaml` con `flutter_lints` y reglas del repo; `dart format` | P0 | T-F0-01 | PENDING | Sin avisos de formato ni lint |
-| T-F0-03 | Dependencias de la sección 2 y `pubspec.lock` versionado | P0 | T-F0-01 | PENDING | `flutter pub get` limpio; ninguna dependencia sin uso |
+| T-F0-01 | Crear proyecto Flutter en `apps/mobile` (`--project-name obravision_mobile --platforms android`) y `.gitignore` propio | P0 | – | DONE | `flutter analyze` sin avisos; `flutter run` abre la app base |
+| T-F0-02 | `analysis_options.yaml` con `flutter_lints` y reglas del repo; `dart format` | P0 | T-F0-01 | DONE | Sin avisos de formato ni lint |
+| T-F0-03 | Dependencias de la sección 2 y `pubspec.lock` versionado | P0 | T-F0-01 | DONE | `flutter pub get` limpio; ninguna dependencia sin uso (solo las que usa la fase; el resto se agrega en la fase que las necesita, D-024) |
 | T-F0-04 | Fuentes Manrope e IBM Plex Mono en `assets/fonts` | P0 | T-F0-03 | BLOCKED (requiere permiso de descarga, D-006) | Se ven en el tema; licencia OFL anotada |
 | T-F0-05 | Imágenes simuladas: revisar, convertir y copiar a `assets/mock` | P1 | T-F0-01 | PENDING | Menos de 250 KB cada una; sin personas identificables (R-03) |
-| T-F0-06 | `AppConfig` y providers raíz (origen de datos, URLs) | P0 | T-F0-03 | PENDING | Cambiar `dataSource` cambia la implementación sin tocar pantallas |
-| T-F0-07 | Tema Material 3 con paleta, tipografía, radios y `ThemeExtension` | P0 | T-F0-04 | PENDING | Prueba de widget compara colores con el sistema de diseño |
-| T-F0-08 | GoRouter con las 5 pestañas (`StatefulShellRoute`) y rutas completas vacías | P0 | T-F0-03 | PENDING | Prueba de navegación entre las 5 pestañas y a las rutas de fuera de la barra |
+| T-F0-06 | `AppConfig` y providers raíz (origen de datos, URLs) | P0 | T-F0-03 | IN_PROGRESS | Cambiar `dataSource` cambia la implementación sin tocar pantallas (falta la selección de repositorios: llega con F2) |
+| T-F0-07 | Tema Material 3 con paleta, tipografía, radios y `ThemeExtension` | P0 | T-F0-04 | DONE | Prueba de widget compara colores con el sistema de diseño (con fuente del sistema hasta T-F0-04) |
+| T-F0-08 | GoRouter con las 5 pestañas (`StatefulShellRoute`) y rutas completas vacías | P0 | T-F0-03 | DONE | Prueba de navegación entre las 5 pestañas y a las rutas de fuera de la barra |
 
 ### F1 — Kit de componentes
 
@@ -249,14 +249,15 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 
 ## 6. Funcionalidades pendientes
 
-Todo lo anterior. No hay nada implementado todavía.
+Todo lo que figura como PENDING, BLOCKED o IN_PROGRESS arriba. Fase 0 completa salvo T-F0-04 (fuentes, espera permiso de descarga), T-F0-05 (imágenes) y la mitad de T-F0-06.
 
 ## 7. Errores detectados
 
-Ninguno en la app (aún no existe). Los problemas de la maqueta están en la sección 1 (M-01 a M-13).
+Ninguno abierto. Resuelto en F0: la barra inferior desbordaba 8 px con la fuente de prueba a 72 px de alto; se subió a 80 px (volver a verificar con Manrope real en F1). Los problemas de la maqueta están en la sección 1 (M-01 a M-13).
 
 ## 8. Resultados de validación
 
 | Fecha | Qué se probó | Resultado |
 |---|---|---|
+| 2026-12-19 | `dart format`, `flutter analyze` (sin avisos), `flutter test` (7 pruebas: tema, config, navegación a las 5 pestañas y a 7 rutas fuera de la barra) y `flutter build apk --debug` | OK. No se ejecutó en un teléfono ni emulador. |
 | 2026-12-19 | `flutter doctor`: Flutter 3.50.3, Android SDK 36, Linux y Chrome | Sin problemas; hay dos binarios de `adb` (advertencia). No hay teléfono ni emulador conectado. |

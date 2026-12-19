@@ -223,3 +223,21 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   el historial.
 - **Propuesta:** prioridad baja (P2). Si se aprueba, generar un PDF local con `pdf` y compartirlo con
   `share_plus`. Hasta entonces los botones permanecen ocultos en el informe, no como botones sin acción.
+
+## D-023 — Importar Material desde `material_ui`
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Contexto:** Flutter 3.50 genera proyectos con `package:material_ui/material_ui.dart`; `package:flutter/material.dart`
+  sigue existiendo pero está marcado como obsoleto.
+- **Decisión:** usar `material_ui` en todo el código de la app.
+- **Consecuencias:** `material_ui` es una dependencia directa. Algunos paquetes de terceros aún importan
+  `flutter/material.dart`, lo que es compatible.
+
+## D-024 — Las dependencias se agregan en la fase que las usa
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Contexto:** `CLAUDE.md` prohíbe dependencias "por si acaso". `TAREAS.md` listaba todos los paquetes desde F0.
+- **Decisión:** en F0 solo se instalan `flutter_riverpod`, `go_router`, `lucide_icons_flutter` y `material_ui`.
+  `camera`, `mobile_scanner`, `record`, `just_audio`, `permission_handler`, `path_provider`,
+  `shared_preferences`, `connectivity_plus`, `http`, `intl` y `mocktail` se agregan cuando una tarea los necesita.
+- **Consecuencias:** cada fase puede tocar `pubspec.yaml` y `pubspec.lock`.
