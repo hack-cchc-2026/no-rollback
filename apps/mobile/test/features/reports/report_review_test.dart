@@ -60,6 +60,25 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
+  testWidgets('a finding opens the incident detail without review buttons', (
+    tester,
+  ) async {
+    final app = await _open(tester, 'INS-0042');
+    final first = app.db.data.reports
+        .firstWhere((r) => r.id == 'REP-0042')
+        .findings
+        .first;
+    final title = app.db.data.incidents
+        .firstWhere((i) => i.id == first.incidentId)
+        .title;
+
+    await _tap(tester, title);
+
+    expect(find.text('Detalle de incidencia'), findsOneWidget);
+    expect(find.text('Confirmar incidencia'), findsNothing);
+    expect(find.text('Descartar'), findsNothing);
+  });
+
   testWidgets('discarded findings stop counting in the figures', (
     tester,
   ) async {

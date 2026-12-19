@@ -580,6 +580,9 @@ class _FindingTile extends StatelessWidget {
     };
     final title = found?.title ?? finding.incidentId;
     return ObraCard(
+      onTap: found == null
+          ? null
+          : () => context.push(AppRoutes.incident(found.id), extra: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

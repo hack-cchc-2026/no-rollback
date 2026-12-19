@@ -25,9 +25,17 @@ import 'package:obravision_mobile/features/inspection/screens/photo_viewer_scree
 import 'package:obravision_mobile/features/inspection/screens/video_player_screen.dart';
 
 class IncidentDetailScreen extends ConsumerWidget {
-  const IncidentDetailScreen({required this.incidentId, super.key});
+  const IncidentDetailScreen({
+    required this.incidentId,
+    this.fromReport = false,
+    super.key,
+  });
 
   final String incidentId;
+
+  /// Opened from a report: its findings are reviewed there, so the review
+  /// buttons stay out.
+  final bool fromReport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,7 +57,7 @@ class IncidentDetailScreen extends ConsumerWidget {
                   message:
                       'Puede que haya sido eliminada al restablecer los datos.',
                 )
-              : _Body(incident: incident),
+              : _Body(incident: incident, fromReport: fromReport),
         ),
       ),
     );
@@ -57,9 +65,10 @@ class IncidentDetailScreen extends ConsumerWidget {
 }
 
 class _Body extends ConsumerStatefulWidget {
-  const _Body({required this.incident});
+  const _Body({required this.incident, required this.fromReport});
 
   final Incident incident;
+  final bool fromReport;
 
   @override
   ConsumerState<_Body> createState() => _BodyState();
@@ -237,50 +246,25 @@ class _BodyState extends ConsumerState<_Body> {
             style: theme.textTheme.bodyMedium?.copyWith(color: muted),
           ),
         ],
-        const SizedBox(height: AppSpacing.lg),
-        if (incident.isResolved)
-          ObraButton.secondary(
-            label: 'Reabrir incidencia',
-            icon: LucideIcons.rotateCcw,
-            onPressed: _busy
-                ? null
-                : () => _run(
-                    () => ref
-                        .read(incidentActionsProvider)
-                        .setStatus(incident.id, IncidentStatus.pending),
-                  ),
-          )
-        else if (incident.needsReview) ...[
-          ObraButton.primary(
-            label: 'Confirmar incidencia',
-            icon: LucideIcons.check,
-            loading: _busy,
-            onPressed: _busy
-                ? null
-                : () => _run(
-                    () => ref
-                        .read(incidentActionsProvider)
-                        .setStatus(incident.id, IncidentStatus.inProgress),
-                  ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          ObraButton.secondary(
-            label: 'Descartar',
-            icon: LucideIcons.x,
-            onPressed: _busy ? null : _dismiss,
-          ),
-        ] else ...[
-          ObraButton.primary(
-            label: 'Marcar resuelta',
-            icon: LucideIcons.check,
-            loading: _busy,
-            onPressed: _busy ? null : _resolve,
-          ),
-          if (incident.status == IncidentStatus.pending) ...[
-            const SizedBox(height: AppSpacing.sm),
+        if (!widget.fromReport || !incident.needsReview) ...[
+          const SizedBox(height: AppSpacing.lg),
+          if (incident.isResolved)
             ObraButton.secondary(
-              label: 'Marcar en curso',
-              icon: LucideIcons.hardHat,
+              label: 'Reabrir incidencia',
+              icon: LucideIcons.rotateCcw,
+              onPressed: _busy
+                  ? null
+                  : () => _run(
+                      () => ref
+                          .read(incidentActionsProvider)
+                          .setStatus(incident.id, IncidentStatus.pending),
+                    ),
+            )
+          else if (incident.needsReview) ...[
+            ObraButton.primary(
+              label: 'Confirmar incidencia',
+              icon: LucideIcons.check,
+              loading: _busy,
               onPressed: _busy
                   ? null
                   : () => _run(
@@ -289,6 +273,33 @@ class _BodyState extends ConsumerState<_Body> {
                           .setStatus(incident.id, IncidentStatus.inProgress),
                     ),
             ),
+            const SizedBox(height: AppSpacing.sm),
+            ObraButton.secondary(
+              label: 'Descartar',
+              icon: LucideIcons.x,
+              onPressed: _busy ? null : _dismiss,
+            ),
+          ] else ...[
+            ObraButton.primary(
+              label: 'Marcar resuelta',
+              icon: LucideIcons.check,
+              loading: _busy,
+              onPressed: _busy ? null : _resolve,
+            ),
+            if (incident.status == IncidentStatus.pending) ...[
+              const SizedBox(height: AppSpacing.sm),
+              ObraButton.secondary(
+                label: 'Marcar en curso',
+                icon: LucideIcons.hardHat,
+                onPressed: _busy
+                    ? null
+                    : () => _run(
+                        () => ref
+                            .read(incidentActionsProvider)
+                            .setStatus(incident.id, IncidentStatus.inProgress),
+                      ),
+              ),
+            ],
           ],
         ],
       ],
