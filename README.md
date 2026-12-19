@@ -93,23 +93,8 @@ Con `RECORDING_MODE=off` no se graba; `raw` todavía no está disponible. Si la 
 
 ### API para la app
 
-Los campos exactos y un formulario para probar están en `http://localhost:8000/docs`.
-
-| Endpoint | Uso |
-|---|---|
-| `POST /api/inspections` | Crear con `kitId`, `project`, `sector` y `supervisor` |
-| `GET /api/inspections` | Listar las más recientes (`limit`, `offset`) |
-| `GET /api/inspections/{id}` | Ver estado, `streamUrl` y `videoUrl` |
-| `POST /api/inspections/{id}/start` | Iniciar; desde aquí `streamUrl` entrega el video en vivo (MJPEG) |
-| `POST /api/inspections/{id}/stop` | Finalizar; desde aquí `videoUrl` entrega la grabación (MP4), si existe |
-| `GET /api/inspections/{id}/incidents` | Listar incidencias con sus `photoUrls` |
-| `PATCH /api/incidents/{id}` | Revisar: `{"reviewStatus": "CONFIRMED"}`, `DISMISSED` o `PENDING` para deshacer |
-
-- Usar las URL tal como llegan. No hay avisos en tiempo real: durante la inspección, consultar las incidencias cada
-  pocos segundos.
-- `startedMs` es el tiempo desde el inicio de la inspección y calza con la grabación: sirve para saltar a la incidencia.
-- Cada kit admite una inspección activa a la vez; iniciar otra responde 409. Un 503 indica que falló el Vision Worker.
-- Una inspección queda `PARTIAL` si el Vision Worker se cortó antes de finalizar.
+La guía de integración está en [`backend/API.md`](backend/API.md). Los campos exactos y un formulario para probar están en
+`http://localhost:8000/docs`.
 
 Para que el teléfono llegue al notebook, iniciar la API y el Vision Worker con `--host 0.0.0.0`, solo en una red
 privada: la API no tiene inicio de sesión. En Android hay que permitir HTTP sin cifrar (`usesCleartextTraffic`).
