@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import uuid
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
 
+from obravision.modules.incidents.models import ReviewStatus
 from obravision.modules.inspections.schemas import ApiModel
 
 FileId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
@@ -29,3 +32,21 @@ class IncidentEventIn(ApiModel):
     track_id: int
     incident: IncidentData
     evidence_ids: list[FileId]
+
+
+class IncidentReview(ApiModel):
+    review_status: ReviewStatus = Field(description="PENDING undoes a previous review.")
+
+
+class IncidentOut(ApiModel):
+    id: uuid.UUID
+    inspection_id: uuid.UUID
+    type: str
+    type_name: str
+    track_id: int | None
+    started_ms: int = Field(description="Milliseconds since the inspection started.")
+    ended_ms: int | None
+    confidence: float
+    review_status: ReviewStatus
+    reviewed_at: datetime | None
+    photo_urls: list[str]

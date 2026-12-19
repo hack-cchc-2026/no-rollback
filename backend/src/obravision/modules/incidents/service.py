@@ -2,21 +2,35 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Sequence
+from datetime import datetime, timezone
+from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import Row, Select, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from obravision.integrations.storage.local import LocalStorage, evidence_key
-from obravision.modules.incidents.models import Incident, IncidentMedia
+from obravision.modules.incidents.models import Incident, IncidentMedia, IncidentType, ReviewStatus
 from obravision.modules.incidents.schemas import IncidentEventIn
 from obravision.modules.inspections.models import Inspection
 from obravision.modules.media.models import Media, MediaSource, MediaStatus, MediaType
 
 log = logging.getLogger(__name__)
 
+# Only Vision Worker photos: their faces are already covered.
+_READY_PHOTO = (
+    Media.type == MediaType.PHOTO,
+    Media.source == MediaSource.VISION,
+    Media.status == MediaStatus.READY,
+)
 
-class UnknownInspection(LookupError):
+
+class NotFound(LookupError):
+    pass
+
+
+class UnknownInspection(NotFound):
     pass
 
 
@@ -88,3 +102,56 @@ def _save_photo(
     )
     session.execute(statement.on_conflict_do_nothing(index_elements=[Media.storage_key]))
     return session.scalars(select(Media.id).where(Media.storage_key == key)).one()
+
+
+def list_for_inspection(session: Session, inspection_id: uuid.UUID) -> Sequence[Row]:
+    if session.get(Inspection, inspection_id) is None:
+        raise UnknownInspection("Inspection not found")
+    query = _details().where(Incident.inspection_id == inspection_id)
+    return session.execute(query.order_by(Incident.started_ms, Incident.id)).all()
+
+
+def review(session: Session, incident_id: uuid.UUID, status: ReviewStatus) -> Row:
+    incident = session.get(Incident, incident_id, with_for_update=True)
+    if incident is None:
+        raise NotFound("Incident not found")
+    if incident.review_status != status:
+        incident.review_status = status
+        incident.reviewed_at = None if status == ReviewStatus.PENDING else datetime.now(timezone.utc)
+    session.commit()
+    return session.execute(_details().where(Incident.id == incident_id)).one()
+
+
+def photo_ids(session: Session, incident_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, list[uuid.UUID]]:
+    query = (
+        select(IncidentMedia.incident_id, Media.id)
+        .join(Media, IncidentMedia.media_id == Media.id)
+        .where(IncidentMedia.incident_id.in_(incident_ids), *_READY_PHOTO)
+        .order_by(Media.captured_ms, Media.id)
+    )
+    photos: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for incident_id, media_id in session.execute(query):
+        photos.setdefault(incident_id, []).append(media_id)
+    return photos
+
+
+def photo_path(session: Session, storage: LocalStorage, media_id: uuid.UUID) -> Path:
+    key = session.scalar(select(Media.storage_key).where(Media.id == media_id, *_READY_PHOTO))
+    if key is None or not (path := storage.path(key)).is_file():
+        raise NotFound("Photo not found")
+    return path
+
+
+def _details() -> Select:
+    return select(
+        Incident.id,
+        Incident.inspection_id,
+        Incident.type_code.label("type"),
+        IncidentType.name.label("type_name"),
+        Incident.track_id,
+        Incident.started_ms,
+        Incident.ended_ms,
+        Incident.confidence,
+        Incident.review_status,
+        Incident.reviewed_at,
+    ).join(IncidentType, Incident.type_code == IncidentType.code)
