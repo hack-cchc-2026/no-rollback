@@ -54,7 +54,8 @@ class RemoteReportRepository implements ReportRepository {
 
   @override
   Future<Report> generateDraft(String inspectionId) async {
-    final saved = await _local.forInspection(inspectionId);
+    // A report the server already has is opened, never generated again.
+    final saved = await forInspection(inspectionId);
     if (saved != null) return saved;
 
     var state = await _api.post('/api/inspections/$inspectionId/report');

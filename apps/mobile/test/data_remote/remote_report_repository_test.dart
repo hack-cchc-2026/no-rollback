@@ -159,9 +159,10 @@ void main() {
 
     final report = await s.repo.generateDraft(_ins);
 
+    // The first GET looks for a report that already exists.
     expect(s.calls.where((c) => c.endsWith('/report')), [
-      'POST /api/inspections/$_ins/report',
       'GET /api/inspections/$_ins/report',
+      'POST /api/inspections/$_ins/report',
       'GET /api/inspections/$_ins/report',
     ]);
     expect(report.id, 'rep-1');
@@ -174,6 +175,19 @@ void main() {
     expect(action.confirmed, isFalse);
     expect(action.severity, IncidentSeverity.critical);
   });
+
+  test(
+    'a report the server already has is opened without generating',
+    () async {
+      final s = await _setup([_state('DONE')]);
+      final report = await s.repo.generateDraft(_ins);
+      expect(report.id, 'rep-1');
+      expect(
+        s.calls.where((c) => c.startsWith('POST') && c.endsWith('/report')),
+        isEmpty,
+      );
+    },
+  );
 
   test('a failed generation surfaces the server message', () async {
     final s = await _setup([_state('FAILED', error: 'Sin crédito')]);
