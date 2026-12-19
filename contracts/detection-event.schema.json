@@ -1,16 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "IncidentDetectedEvent",
+  "title": "IncidentEvent",
   "description": "Vision Worker -> API. Draft v1.",
   "type": "object",
   "required": ["schemaVersion", "eventId", "eventType", "sessionId", "deviceId", "elapsedMs", "frameId", "trackId", "incident", "evidenceIds"],
   "properties": {
     "schemaVersion": { "const": "1.0" },
-    "eventId": { "type": "string", "description": "Idempotency key." },
-    "eventType": { "const": "INCIDENT_DETECTED" },
+    "eventId": { "type": "string", "description": "Identifies the incident. DETECTED and ENDED share it; the pair (eventId, eventType) is the idempotency key." },
+    "eventType": { "enum": ["INCIDENT_DETECTED", "INCIDENT_ENDED"] },
     "sessionId": { "type": "string" },
     "deviceId": { "type": "string" },
-    "elapsedMs": { "type": "integer", "minimum": 0 },
+    "elapsedMs": { "type": "integer", "minimum": 0, "description": "Since session start. Detection time, or end time for ENDED." },
     "frameId": { "type": "integer", "minimum": 0 },
     "trackId": { "type": "integer", "description": "Session-scoped; does not identify a person." },
     "incident": {
@@ -19,10 +19,10 @@
       "properties": {
         "type": { "enum": ["POSSIBLE_MISSING_HELMET", "POSSIBLE_MISSING_VEST"] },
         "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
-        "durationMs": { "type": "integer", "minimum": 0 },
+        "durationMs": { "type": "integer", "minimum": 0, "description": "The incident started at elapsedMs - durationMs." },
         "requiresHumanReview": { "const": true }
       }
     },
-    "evidenceIds": { "type": "array", "items": { "type": "string" } }
+    "evidenceIds": { "type": "array", "items": { "type": "string" }, "description": "Protected photos. Empty for ENDED." }
   }
 }

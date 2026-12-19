@@ -4,8 +4,14 @@ import logging
 import threading
 import time
 from collections import deque
+from collections.abc import Sequence
 
-from obravision.computer_vision.core.contracts.ports import FrameRenderer, PrivacyProcessor, StreamingProvider
+from obravision.computer_vision.core.contracts.ports import (
+    FrameObserver,
+    FrameRenderer,
+    PrivacyProcessor,
+    StreamingProvider,
+)
 from obravision.computer_vision.core.pipeline import Pipeline
 from obravision.computer_vision.workers.latest_frame import LatestFrameBuffer
 
@@ -27,6 +33,7 @@ class InferenceWorker(threading.Thread):
         privacy: PrivacyProcessor,
         renderer: FrameRenderer,
         streaming: StreamingProvider,
+        observers: Sequence[FrameObserver],
     ) -> None:
         super().__init__(name="inference", daemon=True)
         self._buffer = buffer
@@ -34,6 +41,7 @@ class InferenceWorker(threading.Thread):
         self._privacy = privacy
         self._renderer = renderer
         self._streaming = streaming
+        self._observers = observers
         self._stopping = threading.Event()
         self._lock = threading.Lock()
         self._samples: deque[tuple[float, float, float]] = deque(maxlen=300)
@@ -52,11 +60,13 @@ class InferenceWorker(threading.Thread):
                 inferred = time.monotonic()
                 image = self._renderer.render(self._privacy.protect(frame, result), result)
                 self._streaming.publish(image, frame)
+                done = time.monotonic()
+                for observer in self._observers:
+                    observer.observe(frame, result, image)
             except Exception:
                 self.errors += 1
                 log.exception("Frame %s failed", frame.frame_id)
                 continue
-            done = time.monotonic()
             self.processed += 1
             self.people = len(result.stable or ())
             with self._lock:

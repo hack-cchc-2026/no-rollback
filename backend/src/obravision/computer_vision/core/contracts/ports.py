@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 import numpy as np
 
@@ -52,9 +51,15 @@ class StreamingProvider(Protocol):
     def publish(self, image: np.ndarray, frame: Frame) -> None: ...
 
 
-class VideoRecorder(Protocol):
-    def start(self, path: Path) -> None: ...
+class EventPublisher(Protocol):
+    def publish(self, event: dict[str, Any]) -> None: ...
 
-    def write(self, image: np.ndarray, t: float) -> None: ...
 
-    def finalize(self) -> Path: ...
+class FrameObserver(Protocol):
+    def observe(self, frame: Frame, result: FrameResult, image: np.ndarray) -> None:
+        """Receive every processed frame. `image` is already protected."""
+        ...
+
+    def status(self) -> dict[str, Any]: ...
+
+    def close(self, metrics: dict[str, Any]) -> None: ...
