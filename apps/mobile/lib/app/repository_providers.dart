@@ -8,6 +8,8 @@ import 'package:obravision_mobile/data_mock/mock_inspection_repository.dart';
 import 'package:obravision_mobile/data_mock/mock_report_repository.dart';
 import 'package:obravision_mobile/data_mock/mock_settings_repository.dart';
 import 'package:obravision_mobile/data_mock/mock_simulation.dart';
+import 'package:obravision_mobile/data_mock/simulated_assistant_service.dart';
+import 'package:obravision_mobile/features/inspection/data/assistant_service.dart';
 import 'package:obravision_mobile/features/devices/data/device_repository.dart';
 import 'package:obravision_mobile/features/incidents/data/incident_repository.dart';
 import 'package:obravision_mobile/features/inspection/data/inspection_repository.dart';
@@ -96,4 +98,11 @@ final demoDataServiceProvider = Provider<DemoDataService?>(
     DataSourceMode.mock => MockDemoDataService(ref.watch(mockDatabaseProvider)),
     DataSourceMode.remote => null,
   },
+);
+
+final assistantServiceProvider = Provider<AssistantService>(
+  (ref) => _select(
+    ref,
+    () => SimulatedAssistantService(ref.watch(mockSimulationProvider)),
+  ),
 );

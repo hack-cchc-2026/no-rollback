@@ -230,6 +230,12 @@ class _LiveBodyState extends ConsumerState<_LiveBody>
         const SizedBox(height: AppSpacing.lg),
         _EvidenceSection(inspectionId: inspection.id),
         const SizedBox(height: AppSpacing.lg),
+        ObraButton.secondary(
+          label: 'Agente inteligente',
+          icon: LucideIcons.sparkles,
+          onPressed: () => context.push(AppRoutes.assistant),
+        ),
+        const SizedBox(height: AppSpacing.sm),
         Row(
           children: [
             Expanded(
