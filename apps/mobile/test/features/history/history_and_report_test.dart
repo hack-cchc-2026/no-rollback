@@ -18,7 +18,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.textContaining('AYER'),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).last,
     );
     expect(find.textContaining('AYER'), findsOneWidget);
     expect(find.text('Recorrido estructural #42'), findsOneWidget);

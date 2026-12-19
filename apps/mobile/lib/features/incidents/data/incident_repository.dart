@@ -35,4 +35,7 @@ abstract interface class IncidentRepository {
   Future<Incident> add(NewIncident incident);
   Future<Incident> setStatus(String id, IncidentStatus status);
   Future<Incident> resolve(String id, {String? note});
+
+  /// Review decision for a vision incident: it was not a real lack.
+  Future<Incident> dismiss(String id);
 }

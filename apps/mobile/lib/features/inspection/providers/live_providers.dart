@@ -7,6 +7,7 @@ import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/core/streaming/live_video_source.dart';
 import 'package:obravision_mobile/core/streaming/mjpeg_video_source.dart';
 import 'package:obravision_mobile/core/streaming/simulated_video_source.dart';
+import 'package:obravision_mobile/core/streaming/unavailable_video_source.dart';
 import 'package:obravision_mobile/core/utils/clock.dart';
 import 'package:obravision_mobile/features/incidents/data/incident_repository.dart';
 import 'package:obravision_mobile/features/incidents/models/incident.dart';
@@ -24,10 +25,14 @@ final activeInspectionProvider = FutureProvider<Inspection?>(
   (ref) => ref.watch(inspectionRepositoryProvider).findActive(),
 );
 
-/// Preference set in Settings wins over the build-time `STREAM_URL`.
+/// With the real backend the active session brings its own video URL. Then
+/// the preference set in Settings, then the build-time `STREAM_URL`.
 final streamUrlProvider = FutureProvider<String?>((ref) async {
   final preferences = await ref.watch(preferencesProvider.future);
-  return preferences.streamUrl ?? ref.watch(appConfigProvider).streamUrl;
+  final active = await ref.watch(activeInspectionProvider.future);
+  return active?.streamUrl ??
+      preferences.streamUrl ??
+      ref.watch(appConfigProvider).streamUrl;
 });
 
 /// Without a configured URL the app falls back to the simulated source.
@@ -36,9 +41,12 @@ final liveVideoSourceProvider = FutureProvider.autoDispose<LiveVideoSource>((
 ) async {
   final url = await ref.watch(streamUrlProvider.future);
   final uri = url == null ? null : Uri.tryParse(url);
-  final LiveVideoSource source = uri == null || !uri.hasScheme
+  final noUrl = uri == null || !uri.hasScheme;
+  final LiveVideoSource source = !noUrl
+      ? MjpegVideoSource(uri)
+      : ref.watch(appConfigProvider).isMock
       ? SimulatedVideoSource()
-      : MjpegVideoSource(uri);
+      : UnavailableVideoSource();
   ref.onDispose(() => unawaited(source.dispose()));
   return source;
 });
@@ -71,7 +79,7 @@ final liveDetectionsProvider = StreamProvider.autoDispose<LiveDetections>((
   ref,
 ) async* {
   final url = await ref.watch(streamUrlProvider.future);
-  if (url != null) {
+  if (url != null || !ref.watch(appConfigProvider).isMock) {
     yield LiveDetections.unavailable;
     return;
   }
@@ -140,10 +148,14 @@ class InspectionActions {
     _refresh(id);
   }
 
-  /// Closes the inspection and prepares its simulated report draft.
+  /// Closes the inspection. With the real backend the report waits until the
+  /// supervisor has reviewed every incident; the simulated one prepares its
+  /// draft right away.
   Future<void> finish(String id) async {
     await _repo.finish(id);
-    await _ref.read(reportActionsProvider).generateDraft(id);
+    if (_ref.read(appConfigProvider).isMock) {
+      await _ref.read(reportActionsProvider).generateDraft(id);
+    }
     _refresh(id);
   }
 

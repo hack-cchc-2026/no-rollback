@@ -26,6 +26,16 @@ class ReportActions {
     return report;
   }
 
+  Future<Report> regenerate(String inspectionId) async {
+    final report = await _ref
+        .read(reportRepositoryProvider)
+        .regenerate(inspectionId);
+    _ref
+      ..invalidate(reportsProvider)
+      ..invalidate(reportOfInspectionProvider(inspectionId));
+    return report;
+  }
+
   Future<Report> save(Report report) async {
     final saved = await _ref.read(reportRepositoryProvider).save(report);
     _refresh(saved);

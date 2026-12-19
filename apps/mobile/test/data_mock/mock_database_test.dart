@@ -96,4 +96,26 @@ void main() {
       expect(second.data.observations, isEmpty);
     });
   });
+
+  test(
+    'live mode drops the demo activity and keeps its own document',
+    () async {
+      final store = MemoryJsonStore();
+      final live = await MockDatabase.open(
+        store,
+        now: () => _now,
+        withActivity: false,
+      );
+      expect(live.data.inspections, isEmpty);
+      expect(live.data.incidents, isEmpty);
+      expect(live.data.reports, isEmpty);
+      expect(live.data.projects, isNotEmpty);
+
+      final demo = await MockDatabase.open(store, now: () => _now);
+      expect(demo.data.inspections, isNotEmpty);
+
+      await live.reset();
+      expect(live.data.inspections, isEmpty);
+    },
+  );
 }

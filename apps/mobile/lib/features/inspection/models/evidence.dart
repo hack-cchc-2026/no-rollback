@@ -1,8 +1,9 @@
 enum EvidenceKind { photo, video, audio }
 
 /// `asset` evidence ships with the app (simulated data); `file` lives in the
-/// app's documents directory and is stored as a path relative to it.
-enum EvidenceStorage { asset, file }
+/// app's documents directory and is stored as a path relative to it;
+/// `network` is served by the backend and [Evidence.path] is its URL.
+enum EvidenceStorage { asset, file, network }
 
 class Evidence {
   const Evidence({
@@ -14,6 +15,7 @@ class Evidence {
     required this.capturedAt,
     this.incidentId,
     this.unprotectedFaces = false,
+    this.uploaded = false,
   });
 
   factory Evidence.fromJson(Map<String, dynamic> json) => Evidence(
@@ -25,6 +27,7 @@ class Evidence {
     capturedAt: DateTime.parse(json['capturedAt'] as String),
     incidentId: json['incidentId'] as String?,
     unprotectedFaces: json['unprotectedFaces'] as bool? ?? false,
+    uploaded: json['uploaded'] as bool? ?? false,
   );
 
   final String id;
@@ -39,6 +42,21 @@ class Evidence {
   /// device or enter a report until the backend processes it.
   final bool unprotectedFaces;
 
+  /// The server has the photo (it hides faces before saving it).
+  final bool uploaded;
+
+  Evidence asUploaded() => Evidence(
+    id: id,
+    inspectionId: inspectionId,
+    kind: kind,
+    storage: storage,
+    path: path,
+    capturedAt: capturedAt,
+    incidentId: incidentId,
+    unprotectedFaces: unprotectedFaces,
+    uploaded: true,
+  );
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'inspectionId': inspectionId,
@@ -48,5 +66,6 @@ class Evidence {
     'capturedAt': capturedAt.toIso8601String(),
     'incidentId': incidentId,
     'unprotectedFaces': unprotectedFaces,
+    'uploaded': uploaded,
   };
 }

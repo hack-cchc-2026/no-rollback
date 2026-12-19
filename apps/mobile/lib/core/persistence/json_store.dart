@@ -46,8 +46,18 @@ class FileJsonStore implements JsonStore {
     }
   }
 
+  /// Writes run one after another: they share one temporary file per
+  /// document, so two at once made the second rename fail.
+  Future<void> _queue = Future.value();
+
   @override
-  Future<void> write(String name, Map<String, dynamic> data) async {
+  Future<void> write(String name, Map<String, dynamic> data) {
+    final run = _queue.then((_) => _write(name, data));
+    _queue = run.then((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  Future<void> _write(String name, Map<String, dynamic> data) async {
     await root.create(recursive: true);
     final temp = File('${_file(name).path}.tmp');
     await temp.writeAsString(jsonEncode(data), flush: true);

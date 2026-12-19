@@ -200,11 +200,11 @@ class _InspectionFormState extends ConsumerState<_InspectionForm> {
     return Form(
       key: _formKey,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           AppSpacing.pageMargin,
           AppSpacing.sm,
           AppSpacing.pageMargin,
-          AppSpacing.bottomBarClearance,
+          AppSpacing.bottomBarSpace(context),
         ),
         children: [
           Text(

@@ -37,6 +37,11 @@ class EvidenceImage extends StatelessWidget {
         fit: fit,
         errorBuilder: broken,
       ),
+      EvidenceStorage.network => Image.network(
+        evidence.path,
+        fit: fit,
+        errorBuilder: broken,
+      ),
     };
   }
 }
