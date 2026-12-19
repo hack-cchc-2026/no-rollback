@@ -9,6 +9,7 @@ from obravision.computer_vision.adapters.events.http import HttpEventPublisher
 from obravision.computer_vision.adapters.events.jsonl import JsonlEventPublisher
 from obravision.computer_vision.adapters.recording.ffmpeg import FfmpegRecorder
 from obravision.computer_vision.adapters.sources.opencv_source import (
+    NetworkCameraSource,
     SourceError,
     UsbCameraSource,
     VideoFileSource,
@@ -36,6 +37,8 @@ def build_source(settings: Settings) -> FrameSource:
         if settings.video_file is None:
             raise SourceError("FRAME_SOURCE=file requires VIDEO_FILE")
         return VideoFileSource(settings.video_file, settings.frame_max_side)
+    if kind in (FrameSourceKind.ESP32, FrameSourceKind.PHONE):
+        return NetworkCameraSource(settings.camera_url, settings.frame_max_side)
     raise SourceError(f"FRAME_SOURCE={kind.value} is not implemented yet")
 
 
@@ -77,5 +80,10 @@ def build_engine(settings: Settings) -> VisionEngine:
         return [FfmpegRecorder(storage.path(recording_key(session_id)), started_at), incidents]
 
     return VisionEngine(
-        pipeline, renderer, lambda: build_source(settings), build_observers, settings.stream_max_fps
+        pipeline,
+        renderer,
+        # Read again on every session, so the camera can change in .env without reloading the models.
+        lambda: build_source(Settings()),
+        build_observers,
+        settings.stream_max_fps,
     )
