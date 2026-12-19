@@ -1,6 +1,6 @@
 # Tareas de la app móvil
 
-Última actualización: 2026-12-19 (fase 7) · Rama: `feature/mobile-app`
+Última actualización: 2026-12-19 (fase 8) · Rama: `feature/mobile-app`
 
 **Estados:** `PENDING`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
 **Prioridad:** P0 (flujo principal), P1 (necesario para la demo), P2 (si alcanza el tiempo).
@@ -210,13 +210,13 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 
 | Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
 |---|---|---|---|---|---|
-| T-F8-01 | Prueba de flujo completo (los 13 pasos) con widgets | P0 | F3..F7 | PENDING | Pasa en `flutter test` |
-| T-F8-02 | Tema claro y selector funcional | P1 | F1 | PENDING | Ninguna pantalla con contraste insuficiente |
-| T-F8-03 | Adaptación a 320, 360, 412 px y a fuente grande; sin desbordes | P0 | F3..F7 | PENDING | Revisión visual y pruebas de golden/`tester.takeException` |
-| T-F8-04 | Auditoría de botones sin acción y de recursos activos | P0 | F3..F7 | PENDING | Lista vacía de botones decorativos |
+| T-F8-01 | Prueba de flujo completo (los 13 pasos) con widgets | P0 | F3..F7 | DONE | Pasa en `flutter test` (`test/app/full_flow_test.dart`: de inicio a informe aprobado e Historial en 13 pasos, interpretados desde el flujo real de la app.) |
+| T-F8-02 | Tema claro y selector funcional | P1 | F1 | DONE | Ninguna pantalla con contraste insuficiente (Contraste de la paleta verificado por pares en ambos temas; se oscurecieron los semánticos y el dorado del tema claro, D-032. Falta revisión visual en teléfono.) |
+| T-F8-03 | Adaptación a 320, 360, 412 px y a fuente grande; sin desbordes | P0 | F3..F7 | DONE | Revisión visual y pruebas de golden/`tester.takeException` (Barrido de 9 pantallas más inspección activa y asistente a 320, 360 y 412 px, fuente x1,6, ambos temas, sin desbordes; se corrigieron la barra inferior y los chips. Falta mirarlo con ojos en un teléfono.) |
+| T-F8-04 | Auditoría de botones sin acción y de recursos activos | P0 | F3..F7 | DONE | Lista vacía de botones decorativos (Sin botones vacíos fuera de la galería de depuración; pruebas de área táctil de 48 px y etiquetas en 7 rutas y 2 temas. `/devices` y `/devices/scan` siguen como pantallas en construcción, sin acceso desde la interfaz, hasta la F4.) |
 | T-F8-05 | Validación en dispositivo físico: cámara, micrófono, QR, stream real | P0 | F4..F6 | PENDING | Resultados anotados en la sección 5 |
 | T-F8-06 | Permisos y metadatos de iOS | P2 | D-004 | PENDING | `Info.plist` con descripciones en español |
-| T-F8-07 | Actualizar `apps/mobile/README.md` (PR aparte si toca compartidos) | P1 | F7 | PENDING | Instrucciones de ejecución y de cambio de origen de datos |
+| T-F8-07 | Actualizar `apps/mobile/README.md` (PR aparte si toca compartidos) | P1 | F7 | DONE | Instrucciones de ejecución y de cambio de origen de datos (README de `apps/mobile` con ejecución, STREAM_URL, verificación y cambio de origen de datos.) |
 
 ## 4. Matriz real, simulado y pendiente
 
@@ -260,6 +260,7 @@ Ninguno abierto. Resuelto en F1: el desborde de 8 px de la barra inferior (y otr
 | Fecha | Qué se probó | Resultado |
 |---|---|---|
 | 2026-12-19 | `dart format`, `flutter analyze` (sin avisos), `flutter test` (7 pruebas: tema, config, navegación a las 5 pestañas y a 7 rutas fuera de la barra) y `flutter build apk --debug` | OK. No se ejecutó en un teléfono ni emulador. |
+| 2026-12-19 | F8: 256 pruebas en verde y `flutter analyze` sin avisos. Recorrido completo, barrido de diseño (3 anchos, fuente grande, 2 temas), contraste de paleta y áreas táctiles | OK en pruebas automáticas. Pendiente en teléfono: T-F8-05. T-F8-06 (iOS) no aplica por D-004. |
 | 2026-12-19 | F7: 195 pruebas en verde y `flutter analyze` sin avisos. Borrador, edición, confirmar/descartar/deshacer, aprobar con confirmación, bloqueo, error de guardado y estado en el Historial | OK en pruebas automáticas. T-F7-06 (PDF) sigue pendiente por D-022. |
 | 2026-12-19 | F6: 187 pruebas en verde, `flutter analyze` sin avisos y `flutter build apk --debug` OK (requirió compilar contra la API 37). Los servicios nativos se prueban con dobles; flujo de permisos (concedido, denegado, denegado permanente), foto, video con consentimiento, audio, segundo plano, salida y acciones al informe | OK en pruebas automáticas. NO probado con cámara, micrófono ni reproductor reales: queda para T-F8-05 en un teléfono. |
 | 2026-12-19 | F5: 164 pruebas en verde y `flutter analyze` sin avisos. Cubren el parser MJPEG (cortes dentro de un marcador, trama sin fin), el cliente (en vivo, sin señal, reconexión, error HTTP, parar y cerrar), el widget de video (0 reconstrucciones por fotograma, sin fotograma viejo) y el flujo crear, pausar, segundo plano, hallazgo manual y finalizar | OK en pruebas automáticas. NO probado con el Vision Worker real ni en teléfono. |
