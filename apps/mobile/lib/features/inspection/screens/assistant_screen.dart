@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/app/native_providers.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
@@ -21,6 +22,7 @@ import 'package:obravision_mobile/core/widgets/audio_waveform.dart';
 import 'package:obravision_mobile/core/widgets/obra_button.dart';
 import 'package:obravision_mobile/core/widgets/obra_card.dart';
 import 'package:obravision_mobile/core/widgets/simulated_badge.dart';
+import 'package:obravision_mobile/core/widgets/status_chip.dart';
 import 'package:obravision_mobile/core/widgets/skeleton.dart';
 import 'package:obravision_mobile/core/widgets/state_views.dart';
 import 'package:obravision_mobile/features/incidents/models/incident.dart';
@@ -29,6 +31,7 @@ import 'package:obravision_mobile/features/inspection/models/inspection.dart';
 import 'package:obravision_mobile/features/inspection/models/observation.dart';
 import 'package:obravision_mobile/features/inspection/providers/assistant_providers.dart';
 import 'package:obravision_mobile/features/inspection/providers/live_providers.dart';
+import 'package:obravision_mobile/features/inspection/widgets/assistant_empty_state.dart';
 import 'package:obravision_mobile/features/settings/providers/settings_providers.dart';
 
 /// Shown in the text box after a recording. It is not real speech-to-text.
@@ -43,7 +46,16 @@ class AssistantScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final active = ref.watch(activeInspectionProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Agente inteligente')),
+      appBar: AppBar(
+        title: const Text('Agente inteligente'),
+        actions: [
+          IconButton(
+            tooltip: 'Grabaciones y audio',
+            icon: const Icon(LucideIcons.audioLines),
+            onPressed: () => context.push(AppRoutes.recordings),
+          ),
+        ],
+      ),
       body: AsyncValueView<Inspection?>(
         value: active,
         loading: const Padding(
@@ -58,7 +70,11 @@ class AssistantScreen extends ConsumerWidget {
                 actionLabel: 'Nueva inspección',
                 onAction: () => context.go(AppRoutes.inspection),
               )
-            : _AssistantBody(inspection: inspection),
+            : _AssistantBody(
+                inspection: inspection,
+                // The live screen's voice button opens this screen recording.
+                autoRecord: GoRouterState.of(context).extra == true,
+              ),
       ),
     );
   }
@@ -69,15 +85,16 @@ class _Turn {
   _Turn({required this.observation, required this.reply});
 
   final Observation observation;
-  final AssistantReply reply;
+  final AssistantReply? reply;
   final List<String> evidenceIds = [];
   final confirmed = <int>{};
 }
 
 class _AssistantBody extends ConsumerStatefulWidget {
-  const _AssistantBody({required this.inspection});
+  const _AssistantBody({required this.inspection, this.autoRecord = false});
 
   final Inspection inspection;
+  final bool autoRecord;
 
   @override
   ConsumerState<_AssistantBody> createState() => _AssistantBodyState();
@@ -101,6 +118,11 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.autoRecord) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_startRecording());
+      });
+    }
   }
 
   @override
@@ -176,7 +198,9 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
       _recording = false;
       if (audio != null) {
         _audio = audio;
-        if (autoTranscription && _text.text.trim().isEmpty) {
+        if (autoTranscription &&
+            ref.read(appConfigProvider).isMock &&
+            _text.text.trim().isEmpty) {
           _text.text = simulatedTranscript;
           _transcriptSimulated = true;
         }
@@ -193,7 +217,11 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
 
   Future<void> _send() async {
     final text = _text.text.trim();
-    if (text.isEmpty) {
+    // With the real backend a recording alone is enough: the server
+    // transcribes it.
+    final voiceOnly =
+        text.isEmpty && _audio != null && !ref.read(appConfigProvider).isMock;
+    if (text.isEmpty && !voiceOnly) {
       setState(() => _error = 'Escribe o dicta la observación primero');
       return;
     }
@@ -211,7 +239,9 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
         audioDuration: audio?.duration,
         transcriptSimulated: _transcriptSimulated,
       );
-      final reply = await actions.analyze(text, widget.inspection);
+      final reply = ref.read(appConfigProvider).isMock
+          ? await actions.analyze(text, widget.inspection)
+          : null;
       if (!mounted) return;
       setState(() {
         _turns.insert(
@@ -236,7 +266,7 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
       await ref
           .read(assistantActionsProvider)
           .confirm(
-            turn.reply.suggestions[index],
+            turn.reply!.suggestions[index],
             widget.inspection,
             observationText: turn.observation.text,
             evidenceIds: turn.evidenceIds,
@@ -245,6 +275,16 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
     } on AppFailure catch (failure) {
       if (mounted) setState(() => _error = failure.message);
     }
+  }
+
+  void _useExample(String example) {
+    setState(() {
+      _transcriptSimulated = false;
+      _text.value = TextEditingValue(
+        text: example,
+        selection: TextSelection.collapsed(offset: example.length),
+      );
+    });
   }
 
   @override
@@ -274,18 +314,12 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              if (_turns.isEmpty)
-                Text(
-                  'Dicta o escribe lo que ves en terreno. El agente propone '
-                  'hallazgos y acciones; nada se crea hasta que lo confirmes.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+              if (_turns.isEmpty) AssistantEmptyState(onPick: _useExample),
               for (final turn in _turns) ...[
                 _ObservationCard(observation: turn.observation, now: now),
                 const SizedBox(height: AppSpacing.sm),
-                _ReplyCard(turn: turn, onConfirm: (i) => _confirm(turn, i)),
+                if (turn.reply != null)
+                  _ReplyCard(turn: turn, onConfirm: (i) => _confirm(turn, i)),
                 const SizedBox(height: AppSpacing.lg),
               ],
               ...previous.maybeWhen(
@@ -367,7 +401,14 @@ class _ObservationCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(observation.text, style: theme.textTheme.bodyMedium),
-          if (observation.transcriptSimulated) ...[
+          if (observation.transcription.inProgress) ...[
+            const SizedBox(height: AppSpacing.xs),
+            const StatusChip(
+              label: 'Transcribiendo en el servidor',
+              tone: StatusTone.info,
+              icon: LucideIcons.loader,
+            ),
+          ] else if (observation.transcriptSimulated) ...[
             const SizedBox(height: AppSpacing.xs),
             const SimulatedBadge(label: 'Transcripción simulada'),
           ],
@@ -392,7 +433,7 @@ class _ReplyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.obraColors;
-    final reply = turn.reply;
+    final reply = turn.reply!;
     return ObraCard(
       elevated: true,
       child: Column(

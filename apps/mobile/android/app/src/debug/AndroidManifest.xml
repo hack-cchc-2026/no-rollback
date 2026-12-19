@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- The kit and the API answer over plain HTTP on the local network, and
+         Android blocks that by default. Debug builds only: a release build
+         needs a decision (see docs/DECISIONES.md). -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

@@ -202,6 +202,8 @@ void main() {
     final app = await _pump(tester, source);
     await _startInspection(tester);
     await tester.scrollUntilVisible(find.text('Finalizar'), 200);
+    await tester.ensureVisible(find.text('Finalizar'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Finalizar'));
     await tester.pumpAndSettle();

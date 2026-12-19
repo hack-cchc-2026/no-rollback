@@ -13,19 +13,17 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final config = AppConfig.fromEnvironment();
 
-  MockDatabase? database;
-  if (config.isMock) {
-    final documents = await getApplicationDocumentsDirectory();
-    database = await MockDatabase.open(
-      FileJsonStore(Directory('${documents.path}/obravision')),
-    );
-  }
+  final documents = await getApplicationDocumentsDirectory();
+  final database = await MockDatabase.open(
+    FileJsonStore(Directory('${documents.path}/obravision')),
+    withActivity: config.isMock,
+  );
 
   runApp(
     ProviderScope(
       overrides: [
         appConfigProvider.overrideWithValue(config),
-        if (database != null) mockDatabaseProvider.overrideWithValue(database),
+        mockDatabaseProvider.overrideWithValue(database),
       ],
       child: const ObraVisionApp(),
     ),
