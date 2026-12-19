@@ -3,10 +3,11 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol
 
-from sqlalchemy import delete, select
+from sqlalchemy import Row, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -16,6 +17,7 @@ from obravision.integrations.storage.local import LocalStorage, summary_key
 from obravision.modules.incidents.models import Incident, IncidentType, ReviewStatus
 from obravision.modules.inspections import service as inspections
 from obravision.modules.jobs.models import Job, JobStatus, JobType
+from obravision.modules.observations.models import Observation, ObservationMedia
 from obravision.modules.reports.models import ItemSource, Report, ReportItem, ReportStatus
 from obravision.modules.reports.schemas import ReportItemOut, ReportOut, ReportState
 
@@ -64,20 +66,27 @@ def state(session: Session, inspection_id: uuid.UUID) -> ReportState:
     return ReportState(generation=job.status, error=job.error, report=report and _output(session, report))
 
 
-def generate(sessions: SessionFactory, storage: LocalStorage, writer: ReportWriter, job_id: uuid.UUID) -> None:
+def generate(
+    sessions: SessionFactory,
+    storage: LocalStorage,
+    writer: ReportWriter,
+    finish_transcriptions: Callable[[], None],
+    job_id: uuid.UUID,
+) -> None:
     """Runs after the response. No transaction stays open while Claude writes."""
     try:
+        finish_transcriptions()
         with sessions() as session:
             job = session.get_one(Job, job_id)
             job.status = JobStatus.RUNNING
             job.attempts += 1
             job.started_at, job.finished_at = _now(), None
             inspection_id = job.inspection_id
-            data, incidents = _collect(session, storage, inspection_id)
+            data, sources = _collect(session, storage, inspection_id)
             session.commit()
         draft = writer.write(data)
         with sessions() as session:
-            _save(session, inspection_id, draft, incidents, writer.provider)
+            _save(session, inspection_id, draft, sources, writer.provider)
             _finish(session, job_id, JobStatus.DONE)
     except Exception as exc:
         log.exception("Report generation failed")
@@ -88,8 +97,11 @@ def generate(sessions: SessionFactory, storage: LocalStorage, writer: ReportWrit
 
 def _collect(
     session: Session, storage: LocalStorage, inspection_id: uuid.UUID
-) -> tuple[dict[str, Any], dict[str, uuid.UUID]]:
-    """Only what the report needs: no names of people, no photos and no video leave this machine."""
+) -> tuple[dict[str, Any], dict[str, uuid.UUID | None]]:
+    """Only what the report needs: no photos, audio or video leave this machine, nor the supervisor's name.
+
+    Also returns the order of the findings, each with its incident or None for an observation.
+    """
     inspection = inspections.get(session, inspection_id)
     rows = session.execute(
         select(Incident, IncidentType.name)
@@ -97,6 +109,12 @@ def _collect(
         .where(Incident.inspection_id == inspection_id)
         .order_by(Incident.started_ms, Incident.id)
     ).all()
+    observations = session.scalars(
+        select(Observation)
+        .where(Observation.inspection_id == inspection_id)
+        .order_by(Observation.created_at, Observation.id)
+    ).all()
+    notes = [o for o in observations if o.content]
     kept = [(i, name) for i, name in rows if i.review_status != ReviewStatus.DISMISSED]
     data = {
         "project": inspection.project,
@@ -118,8 +136,38 @@ def _collect(
             }
             for number, (incident, name) in enumerate(kept, 1)
         ],
+        "observations": [
+            {"ref": f"O{number}", "atMs": _elapsed_ms(inspection, note.created_at), "text": note.content}
+            for number, note in enumerate(notes, 1)
+        ],
+        "untranscribedAudios": _untranscribed(session, inspection_id),
     }
-    return data, {f"I{number}": incident.id for number, (incident, _) in enumerate(kept, 1)}
+    sources: dict[str, uuid.UUID | None] = {f"I{n}": incident.id for n, (incident, _) in enumerate(kept, 1)}
+    return data, sources | {note["ref"]: None for note in data["observations"]}
+
+
+def _elapsed_ms(inspection: Row, at: datetime) -> int | None:
+    """None for notes written outside the inspection."""
+    start, end = inspection.started_at, inspection.ended_at
+    if start is None or at < start or (end is not None and at > end):
+        return None
+    return round((at - start).total_seconds() * 1000)
+
+
+def _untranscribed(session: Session, inspection_id: uuid.UUID) -> int:
+    """Notes without text whose audio was not processed. A DONE one has no voice, so nothing is missing."""
+    return session.scalar(
+        select(func.count())
+        .select_from(Observation)
+        .join(ObservationMedia, ObservationMedia.observation_id == Observation.id)
+        .join(Job, Job.media_id == ObservationMedia.media_id)
+        .where(
+            Observation.inspection_id == inspection_id,
+            Observation.content.is_(None),
+            Job.type == JobType.TRANSCRIBE_AUDIO,
+            Job.status != JobStatus.DONE,
+        )
+    )
 
 
 def _ppe_time(storage: LocalStorage, inspection_id: uuid.UUID) -> dict[str, Any] | None:
@@ -130,7 +178,7 @@ def _ppe_time(storage: LocalStorage, inspection_id: uuid.UUID) -> dict[str, Any]
 
 
 def _save(
-    session: Session, inspection_id: uuid.UUID, draft: ReportDraft, incidents: dict[str, uuid.UUID], provider: str
+    session: Session, inspection_id: uuid.UUID, draft: ReportDraft, sources: dict[str, uuid.UUID | None], provider: str
 ) -> None:
     report = _report(session, inspection_id, lock=True)
     if report is None:
@@ -145,13 +193,13 @@ def _save(
     report.prompt_version = PROMPT_VERSION
     session.flush()
     session.execute(delete(ReportItem).where(ReportItem.report_id == report.id))
-    order = list(incidents)
-    for item in sorted(draft.items, key=lambda item: order.index(item.incident_ref)):
+    order = list(sources)
+    for item in sorted(draft.items, key=lambda item: order.index(item.ref)):
         session.add(
             ReportItem(
                 report_id=report.id,
-                incident_id=incidents[item.incident_ref],
-                position=order.index(item.incident_ref) + 1,
+                incident_id=sources[item.ref],
+                position=order.index(item.ref) + 1,
                 description=item.description,
                 recommendation=item.recommendation,
                 source=ItemSource.AI,
