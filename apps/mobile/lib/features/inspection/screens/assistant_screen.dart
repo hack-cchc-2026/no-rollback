@@ -44,7 +44,16 @@ class AssistantScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final active = ref.watch(activeInspectionProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Agente inteligente')),
+      appBar: AppBar(
+        title: const Text('Agente inteligente'),
+        actions: [
+          IconButton(
+            tooltip: 'Grabaciones y audio',
+            icon: const Icon(LucideIcons.audioLines),
+            onPressed: () => context.push(AppRoutes.recordings),
+          ),
+        ],
+      ),
       body: AsyncValueView<Inspection?>(
         value: active,
         loading: const Padding(

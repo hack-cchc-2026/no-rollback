@@ -12,6 +12,8 @@ abstract final class AppRoutes {
   static const incidentDetail = '/incidents/:id';
   static const report = '/reports/:id';
   static const patterns = '/history/patterns';
+  static const recordings = '/history/recordings';
+  static const recording = '/history/recordings/:id';
   static const recommendation = '/history/recommendations/:id';
   static const dayReport = '/history/day/:date';
   static const weekReport = '/history/week/:date';
@@ -27,6 +29,7 @@ abstract final class AppRoutes {
       '${d.year}-${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
 
+  static String recordingOf(String id) => '/history/recordings/$id';
   static String recommendationOf(String id) => '/history/recommendations/$id';
   static String dayReportOf(DateTime day) => '/history/day/${_day(day)}';
   static String weekReportOf(DateTime day) => '/history/week/${_day(day)}';

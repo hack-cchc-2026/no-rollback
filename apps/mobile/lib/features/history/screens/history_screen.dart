@@ -34,6 +34,11 @@ class HistoryScreen extends ConsumerWidget {
         actions: [
           if (tab == HistoryTab.inspections) const _SessionCount(),
           IconButton(
+            tooltip: 'Grabaciones y audio',
+            icon: const Icon(LucideIcons.mic),
+            onPressed: () => context.push(AppRoutes.recordings),
+          ),
+          IconButton(
             tooltip: 'Patrones de seguridad',
             icon: const Icon(LucideIcons.chartNoAxesColumn),
             onPressed: () => context.push(AppRoutes.patterns),

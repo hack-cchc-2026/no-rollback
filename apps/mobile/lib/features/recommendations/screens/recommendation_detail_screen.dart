@@ -509,6 +509,7 @@ class _VideoAndAudio extends ConsumerWidget {
           ),
         for (final f in fragments)
           ObraCard(
+            onTap: () => context.push(AppRoutes.recordingOf(f.id)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -526,6 +527,13 @@ class _VideoAndAudio extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text('“${f.excerpt}”', style: theme.textTheme.bodyMedium),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Abrir audio y transcripción',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
               ],
             ),
           ),

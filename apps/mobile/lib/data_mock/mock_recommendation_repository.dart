@@ -77,12 +77,12 @@ class MockRecommendationRepository implements RecommendationRepository {
           ),
           SourceRef(
             kind: SourceKind.transcriptFragment,
-            id: 'OBS-0001',
+            id: 'OBS-0002',
             inspectionId: 'INS-0042',
-            at: Duration(minutes: 20, seconds: 30),
+            at: Duration(seconds: 3),
             excerpt:
-                'Cuadrilla de descarga en acopio sin chaleco visible al '
-                'volver de almuerzo; se solicitó reposición inmediata.',
+                'Se observan cuatro operarios sin chaleco reflectante tras '
+                'el almuerzo.',
           ),
           SourceRef(kind: SourceKind.inspection, id: 'INS-0043'),
           SourceRef(kind: SourceKind.inspection, id: 'INS-0042'),

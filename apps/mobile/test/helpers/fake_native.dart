@@ -161,11 +161,29 @@ class FakeAudioRecorder implements AudioRecorderService {
 
 class FakeAudioPlayer implements AudioPlayerService {
   final _status = ValueNotifier(PlaybackStatus.idle);
+  final _position = ValueNotifier(Duration.zero);
+  final _duration = ValueNotifier(const Duration(seconds: 42));
   String? _path;
   var disposed = false;
+  var _speed = 1.0;
 
   @override
   ValueListenable<PlaybackStatus> get status => _status;
+
+  @override
+  ValueListenable<Duration> get position => _position;
+
+  @override
+  ValueListenable<Duration> get duration => _duration;
+
+  @override
+  double get speed => _speed;
+
+  @override
+  Future<void> seek(Duration position) async => _position.value = position;
+
+  @override
+  Future<void> setSpeed(double speed) async => _speed = speed;
 
   @override
   String? get currentPath => _path;
