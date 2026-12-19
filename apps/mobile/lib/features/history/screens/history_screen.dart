@@ -31,7 +31,14 @@ class HistoryScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Historial'),
-        actions: [if (tab == HistoryTab.inspections) const _SessionCount()],
+        actions: [
+          if (tab == HistoryTab.inspections) const _SessionCount(),
+          IconButton(
+            tooltip: 'Patrones de seguridad',
+            icon: const Icon(LucideIcons.chartNoAxesColumn),
+            onPressed: () => context.push(AppRoutes.patterns),
+          ),
+        ],
       ),
       body: Column(
         children: [

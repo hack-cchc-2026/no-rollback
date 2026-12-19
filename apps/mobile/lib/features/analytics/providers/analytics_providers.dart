@@ -4,6 +4,7 @@ import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/core/utils/clock.dart';
 import 'package:obravision_mobile/data_mock/mock_analytics_data.dart';
 import 'package:obravision_mobile/features/analytics/models/period_summary.dart';
+import 'package:obravision_mobile/features/analytics/models/ppe_kind.dart';
 import 'package:obravision_mobile/features/analytics/models/safety_patterns.dart';
 import 'package:obravision_mobile/features/settings/providers/settings_providers.dart';
 
@@ -72,4 +73,96 @@ final recentPatternsProvider = FutureProvider.family<SafetyPatterns, DateTime>((
         from: DateTime(end.year, end.month, end.day - 27),
         to: end,
       );
+});
+
+/// Ranges offered in the patterns screen.
+enum PatternRange {
+  week('7 días', 7),
+  fortnight('14 días', 14),
+  month('30 días', 30);
+
+  const PatternRange(this.label, this.days);
+
+  final String label;
+  final int days;
+}
+
+class PatternFilters {
+  const PatternFilters({
+    this.ppe,
+    this.sector,
+    this.range = PatternRange.month,
+  });
+
+  final PpeKind? ppe;
+  final String? sector;
+  final PatternRange range;
+
+  PatternFilters copyWith({
+    PpeKind? Function()? ppe,
+    String? Function()? sector,
+    PatternRange? range,
+  }) => PatternFilters(
+    ppe: ppe == null ? this.ppe : ppe(),
+    sector: sector == null ? this.sector : sector(),
+    range: range ?? this.range,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is PatternFilters &&
+      other.ppe == ppe &&
+      other.sector == sector &&
+      other.range == range;
+
+  @override
+  int get hashCode => Object.hash(ppe, sector, range);
+}
+
+class PatternFiltersNotifier extends Notifier<PatternFilters> {
+  @override
+  PatternFilters build() => const PatternFilters();
+
+  void setPpe(PpeKind? value) => state = state.copyWith(ppe: () => value);
+
+  void setSector(String? value) => state = state.copyWith(sector: () => value);
+
+  void setRange(PatternRange value) => state = state.copyWith(range: value);
+}
+
+final patternFiltersProvider =
+    NotifierProvider<PatternFiltersNotifier, PatternFilters>(
+      PatternFiltersNotifier.new,
+    );
+
+/// Patterns and heatmap for the chosen filters, up to the anchor day.
+final filteredPatternsProvider = FutureProvider<SafetyPatterns>((ref) async {
+  final filters = ref.watch(patternFiltersProvider);
+  final end = ref.watch(reportAnchorProvider);
+  final project = await ref.watch(analyticsProjectProvider.future);
+  return ref
+      .watch(analyticsRepositoryProvider)
+      .patterns(
+        project: project,
+        from: DateTime(end.year, end.month, end.day - filters.range.days + 1),
+        to: end,
+        sector: filters.sector,
+        ppe: filters.ppe,
+      );
+});
+
+/// Sectors with inspections in the range, whatever the other filters say, so
+/// the sector menu does not shrink after choosing one.
+final patternSectorsProvider = FutureProvider<List<String>>((ref) async {
+  final range = ref.watch(patternFiltersProvider.select((f) => f.range));
+  final end = ref.watch(reportAnchorProvider);
+  final project = await ref.watch(analyticsProjectProvider.future);
+  final all = await ref
+      .watch(analyticsRepositoryProvider)
+      .patterns(
+        project: project,
+        from: DateTime(end.year, end.month, end.day - range.days + 1),
+        to: end,
+      );
+  return all.sectors.toList()..sort();
 });

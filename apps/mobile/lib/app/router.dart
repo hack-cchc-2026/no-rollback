@@ -7,6 +7,7 @@ import 'package:obravision_mobile/app/placeholder_screen.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/widgets/component_gallery.dart';
 import 'package:obravision_mobile/features/analytics/models/period_summary.dart';
+import 'package:obravision_mobile/features/analytics/screens/patterns_screen.dart';
 import 'package:obravision_mobile/features/analytics/screens/period_report_screen.dart';
 import 'package:obravision_mobile/features/history/screens/history_screen.dart';
 import 'package:obravision_mobile/features/home/screens/home_screen.dart';
@@ -57,6 +58,10 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
                 path: AppRoutes.history,
                 builder: (context, state) => const HistoryScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'patterns',
+                    builder: (context, state) => const PatternsScreen(),
+                  ),
                   GoRoute(
                     path: 'day/:date',
                     builder: (context, state) => PeriodReportScreen(

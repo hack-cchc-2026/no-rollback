@@ -277,7 +277,11 @@ class _RecurringSpots extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(title: 'Focos recurrentes'),
+        SectionHeader(
+          title: 'Focos recurrentes',
+          actionLabel: 'Ver patrones',
+          onAction: () => context.push(AppRoutes.patterns),
+        ),
         const SizedBox(height: AppSpacing.sm),
         for (final p in patterns) ...[
           _PatternTile(pattern: p),

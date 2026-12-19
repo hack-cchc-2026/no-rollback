@@ -11,6 +11,7 @@ abstract final class AppRoutes {
   static const videoPlayer = '/inspection/video';
   static const incidentDetail = '/incidents/:id';
   static const report = '/reports/:id';
+  static const patterns = '/history/patterns';
   static const dayReport = '/history/day/:date';
   static const weekReport = '/history/week/:date';
   static const devices = '/devices';
