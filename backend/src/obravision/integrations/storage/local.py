@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from obravision.config.settings import get_settings
+
 
 def evidence_key(session_id: str, evidence_id: str) -> str:
     return f"{session_id}/evidence/{evidence_id}.jpg"
@@ -24,3 +26,7 @@ class LocalStorage:
         temporary = path.with_name(f".{path.name}.tmp")
         temporary.write_bytes(data)
         temporary.replace(path)
+
+
+def get_storage() -> LocalStorage:
+    return LocalStorage(get_settings().storage_path)
