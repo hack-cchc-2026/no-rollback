@@ -350,3 +350,30 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
 - **Barra inferior y chips:** crecen con la fuente grande en vez de recortarse, y sus áreas táctiles miden al menos 48 px.
 - **Límite:** el contraste se comprueba sobre la paleta; falta verlo en un teléfono, sobre todo la barra translúcida.
 
+## D-033 — Reproductor del video de evidencia con `video_player`
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (pedida por Luis) · **Aplica D-020 y D-024**
+- **Contexto:** el video que graba el teléfono solo se guardaba; al tocar su miniatura no pasaba nada y no había forma
+  de comprobar lo grabado.
+- **Decisión:** pantalla `/inspection/video` con reproducir, pausar, barra para mover y contador. Usa el paquete
+  oficial `video_player` (única dependencia nueva). Se pausa al pasar la app a segundo plano y libera el reproductor al
+  salir. Si el archivo no existe muestra "No se pudo reproducir" con "Reintentar". El aviso "Sin protección de
+  rostros" se mantiene visible.
+- **Alternativas:** `just_audio` (no dibuja video), `chewie` (agrega controles que no se necesitan), abrir el archivo
+  con otra app (el video saldría del control de la app, contra D-020).
+- **Consecuencias:** la reproducción sigue siendo local; el video no se sube ni entra a informes. Las pruebas
+  usan una plataforma de video falsa (`video_player_platform_interface` como dependencia de desarrollo). El sonido por
+  el altavoz no se pudo verificar por `adb`.
+
+## D-034 — Estado vacío del asistente con frases de ejemplo
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (aprobada por Luis) · **Aplica D-021**
+- **Contexto:** la pantalla del agente sin conversación era un bloque vacío con una línea de texto, y quien la usaba por
+  primera vez no sabía qué escribir o dictar.
+- **Decisión:** mientras no haya mensajes se muestra un título, la explicación y 4 frases de ejemplo tocables. Tocar una
+  frase solo **llena el campo de texto**: la persona la edita y la envía. Las frases son texto fijo, no sugerencias
+  calculadas.
+- **Motivo:** mantiene la regla de que el agente solo propone y una persona confirma, y sirve para mostrar el flujo en
+  una demostración.
+- **Consecuencias:** las respuestas del agente siguen simuladas y marcadas como tal.
+
