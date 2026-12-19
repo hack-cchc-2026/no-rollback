@@ -1,6 +1,6 @@
 # Tareas de la app móvil
 
-Última actualización: 2026-12-19 (fase 0) · Rama: `feature/mobile-app`
+Última actualización: 2026-12-19 (fase 1) · Rama: `feature/mobile-app`
 
 **Estados:** `PENDING`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
 **Prioridad:** P0 (flujo principal), P1 (necesario para la demo), P2 (si alcanza el tiempo).
@@ -133,12 +133,12 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 
 | Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
 |---|---|---|---|---|---|
-| T-F1-01 | Botones (primario, secundario, icono), chips de estado, tarjetas base | P0 | F0 | PENDING | Objetivo táctil de 48 px; estados deshabilitado y foco |
-| T-F1-02 | Barra inferior con acción central y `GlassPanel` (`BackdropFilter`) | P0 | F0 | PENDING | Coincide con la maqueta en 360 y 412 px de ancho |
-| T-F1-03 | Estados vacío, carga (esqueleto), error, sin conexión | P0 | F0 | PENDING | Un widget `AsyncValueView` los resuelve para cualquier `AsyncValue` |
-| T-F1-04 | Hoja inferior y diálogo de confirmación | P1 | F0 | PENDING | Cierre con gesto y botón atrás |
-| T-F1-05 | `AudioWaveform` (`CustomPainter`), insignias "Simulado" | P1 | F0 | PENDING | Anima solo mientras graba; se libera al salir |
-| T-F1-06 | Galería interna de componentes (solo debug) | P2 | T-F1-01..05 | PENDING | Permite revisar todos los estados sin navegar |
+| T-F1-01 | Botones (primario, secundario, icono), chips de estado, tarjetas base | P0 | F0 | DONE | Objetivo táctil de 48 px; estados deshabilitado y foco |
+| T-F1-02 | Barra inferior con acción central y `GlassPanel` (`BackdropFilter`) | P0 | F0 | DONE | Coincide con la maqueta en 360 y 412 px de ancho (el desenfoque del vidrio solo se ve sobre contenido real; revisar en dispositivo) |
+| T-F1-03 | Estados vacío, carga (esqueleto), error, sin conexión | P0 | F0 | DONE | Un widget `AsyncValueView` los resuelve para cualquier `AsyncValue` |
+| T-F1-04 | Hoja inferior y diálogo de confirmación | P1 | F0 | DONE | Cierre con gesto y botón atrás |
+| T-F1-05 | `AudioWaveform` (`CustomPainter`), insignias "Simulado" | P1 | F0 | DONE | Anima solo mientras graba; se libera al salir |
+| T-F1-06 | Galería interna de componentes (solo debug) | P2 | T-F1-01..05 | DONE | Permite revisar todos los estados sin navegar (ruta `/debug/components`, solo en modo debug; todavía sin enlace desde Ajustes) |
 
 ### F2 — Modelos, repositorios y datos simulados
 
@@ -253,12 +253,13 @@ Todo lo que figura como PENDING, BLOCKED o IN_PROGRESS arriba. Fase 0 completa s
 
 ## 7. Errores detectados
 
-Ninguno abierto. Resuelto en F0: la barra inferior desbordaba 8 px con la fuente de prueba a 72 px de alto; se subió a 80 px (volver a verificar con Manrope real en F1). Los problemas de la maqueta están en la sección 1 (M-01 a M-13).
+Ninguno abierto. Resuelto en F1: el desborde de 8 px de la barra inferior (y otros en la galería) era un artefacto de la fuente de prueba de `flutter test`, cuyos glifos son mucho más anchos. Los tests ahora cargan las fuentes reales (`test/helpers/load_fonts.dart`). Resuelto: `MetricCard` desbordaba a 320 px; ahora reduce el texto. Los problemas de la maqueta están en la sección 1 (M-01 a M-13).
 
 ## 8. Resultados de validación
 
 | Fecha | Qué se probó | Resultado |
 |---|---|---|
 | 2026-12-19 | `dart format`, `flutter analyze` (sin avisos), `flutter test` (7 pruebas: tema, config, navegación a las 5 pestañas y a 7 rutas fuera de la barra) y `flutter build apk --debug` | OK. No se ejecutó en un teléfono ni emulador. |
+| 2026-12-19 | F1: 49 pruebas en verde. Galería sin desbordes en tema oscuro y claro, a 320, 360 y 412 px, con texto a 1x y 1.5x; peso variable de Manrope aplicado; cifras de IBM Plex Mono de ancho fijo; temporizadores de onda y esqueleto se detienen cuando no están activos | OK en pruebas automáticas. Sin revisión visual en pantalla ni en dispositivo. |
 | 2026-12-19 | Fuentes e imágenes en `assets/`; `flutter analyze` y `flutter test` siguen en verde | OK. No se verificó el peso variable de Manrope en pantalla. |
 | 2026-12-19 | `flutter doctor`: Flutter 3.50.3, Android SDK 36, Linux y Chrome | Sin problemas; hay dos binarios de `adb` (advertencia). No hay teléfono ni emulador conectado. |

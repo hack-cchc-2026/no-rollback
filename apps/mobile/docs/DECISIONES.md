@@ -244,3 +244,13 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   `camera`, `mobile_scanner`, `record`, `just_audio`, `permission_handler`, `path_provider`,
   `shared_preferences`, `connectivity_plus`, `http`, `intl` y `mocktail` se agregan cuando una tarea los necesita.
 - **Consecuencias:** cada fase puede tocar `pubspec.yaml` y `pubspec.lock`.
+
+## D-025 — Las pruebas de widgets cargan las fuentes reales
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA
+- **Contexto:** `flutter test` usa una fuente de prueba con glifos muy anchos y produce falsos desbordes.
+- **Decisión:** `test/helpers/load_fonts.dart` carga Manrope e IBM Plex Mono desde `assets/fonts/`; las pruebas de
+  layout lo llaman en `setUpAll`.
+- **Consecuencias:** las pruebas de desborde reflejan los anchos reales. Siguen sin reemplazar la revisión en un
+  dispositivo (T-F8-05).
+
