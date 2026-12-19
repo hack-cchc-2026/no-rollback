@@ -36,6 +36,21 @@ class FakePipeline:
         return FrameResult(FrameDetections(frame.frame_id, frame.timestamp_utc, ()))
 
 
+class FakeObserver:
+    def __init__(self):
+        self.frames = 0
+        self.summary = None
+
+    def observe(self, frame, result, image):
+        self.frames += 1
+
+    def status(self):
+        return {"detectedIncidents": 0}
+
+    def close(self, metrics):
+        self.summary = metrics
+
+
 class FakeRenderer:
     def render(self, image, result):
         return image
@@ -43,7 +58,8 @@ class FakeRenderer:
 
 def test_session_lifecycle():
     source = FakeSource()
-    engine = VisionEngine(FakePipeline(), FakeRenderer(), lambda: source)
+    observer = FakeObserver()
+    engine = VisionEngine(FakePipeline(), FakeRenderer(), lambda: source, lambda *_: observer)
     engine.start("a")
     engine.start("a")
     with pytest.raises(SessionConflict):
@@ -58,4 +74,6 @@ def test_session_lifecycle():
     assert not engine.stop("b")
     assert engine.stop("a")
     assert source.stopped
+    assert observer.frames >= 5
+    assert observer.summary["sessionId"] == "a"
     assert engine.status()["status"] == "IDLE"

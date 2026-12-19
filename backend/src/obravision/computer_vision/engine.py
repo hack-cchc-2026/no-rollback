@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from obravision.computer_vision.adapters.streaming.mjpeg import MjpegStreamingProvider
-from obravision.computer_vision.core.contracts.ports import FrameRenderer, FrameSource
+from obravision.computer_vision.core.contracts.ports import FrameObserver, FrameRenderer, FrameSource
 from obravision.computer_vision.core.pipeline import Pipeline
 from obravision.computer_vision.processors.privacy_processor import FacePixelator
 from obravision.computer_vision.workers.capture_worker import CaptureWorker
@@ -29,6 +29,7 @@ class _Session:
     capture: CaptureWorker
     inference: InferenceWorker
     streaming: MjpegStreamingProvider
+    observer: FrameObserver
 
 
 class VisionEngine:
@@ -39,11 +40,13 @@ class VisionEngine:
         pipeline: Pipeline,
         renderer: FrameRenderer,
         source_factory: Callable[[], FrameSource],
+        observer_factory: Callable[[str, float], FrameObserver],
         stream_max_fps: float = 30,
     ) -> None:
         self._pipeline = pipeline
         self._renderer = renderer
         self._source_factory = source_factory
+        self._observer_factory = observer_factory
         self._stream_max_fps = stream_max_fps
         self._lock = threading.Lock()
         self._session: _Session | None = None
@@ -59,9 +62,15 @@ class VisionEngine:
             self._pipeline.reset()
             buffer = LatestFrameBuffer()
             streaming = MjpegStreamingProvider(max_fps=self._stream_max_fps)
+            started_at = time.monotonic()
+            observer = self._observer_factory(session_id, started_at)
             capture = CaptureWorker(source, buffer)
-            inference = InferenceWorker(buffer, self._pipeline, FacePixelator(), self._renderer, streaming)
-            self._session = _Session(session_id, time.monotonic(), buffer, capture, inference, streaming)
+            inference = InferenceWorker(
+                buffer, self._pipeline, FacePixelator(), self._renderer, streaming, observer
+            )
+            self._session = _Session(
+                session_id, started_at, buffer, capture, inference, streaming, observer
+            )
             inference.start()
             capture.start()
 
@@ -73,6 +82,7 @@ class VisionEngine:
             session.capture.stop()
             session.inference.stop()
             session.streaming.close()
+            session.observer.close(self.status())
             self._session = None
             return True
 
@@ -96,4 +106,5 @@ class VisionEngine:
             "capturedFrames": session.capture.frames,
             "droppedFrames": session.buffer.dropped,
             **session.inference.metrics(),
+            **session.observer.status(),
         }

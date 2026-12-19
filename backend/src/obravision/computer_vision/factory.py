@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import numpy as np
 
 from obravision.computer_vision.adapters.detectors.yolo import YoloDetector, YoloPoseEstimator
+from obravision.computer_vision.adapters.events.jsonl import JsonlEventPublisher
 from obravision.computer_vision.adapters.sources.opencv_source import (
     SourceError,
     UsbCameraSource,
@@ -12,6 +13,7 @@ from obravision.computer_vision.adapters.sources.opencv_source import (
 )
 from obravision.computer_vision.adapters.trackers.bytetrack import ByteTrackTracker
 from obravision.computer_vision.core.analysis.association import PPEAssociator, specs_for
+from obravision.computer_vision.core.analysis.incidents import IncidentMonitor, PpeTimeCounter
 from obravision.computer_vision.core.analysis.temporal import PPEStabilizer
 from obravision.computer_vision.core.config import VisionConfig
 from obravision.computer_vision.core.contracts.ports import FrameSource
@@ -19,7 +21,9 @@ from obravision.computer_vision.core.contracts.types import Frame
 from obravision.computer_vision.core.pipeline import Pipeline
 from obravision.computer_vision.engine import VisionEngine
 from obravision.computer_vision.processors.frame_renderer import PpeRenderer
+from obravision.computer_vision.processors.incident_processor import IncidentProcessor
 from obravision.config.settings import BACKEND_ROOT, FrameSourceKind, Settings
+from obravision.integrations.storage.local import LocalStorage
 
 
 def build_source(settings: Settings) -> FrameSource:
@@ -48,4 +52,20 @@ def build_engine(settings: Settings) -> VisionEngine:
     blank = np.zeros((720, 1280, 3), np.uint8)
     pipeline.process(Frame(blank, 0, datetime.now(timezone.utc), 0.0, "warmup"))
     renderer = PpeRenderer(config.association.display_ppe, config.association.required_ppe)
-    return VisionEngine(pipeline, renderer, lambda: build_source(settings), settings.stream_max_fps)
+    storage = LocalStorage(settings.storage_path)
+    required = config.association.required_ppe or config.association.display_ppe
+
+    def build_observer(session_id: str, started_at: float) -> IncidentProcessor:
+        return IncidentProcessor(
+            session_id,
+            settings.camera_device_id,
+            started_at,
+            IncidentMonitor(config.incidents, required),
+            PpeTimeCounter(required),
+            storage,
+            JsonlEventPublisher(storage, f"{session_id}/events.jsonl"),
+        )
+
+    return VisionEngine(
+        pipeline, renderer, lambda: build_source(settings), build_observer, settings.stream_max_fps
+    )
