@@ -26,12 +26,16 @@ void main() {
   testWidgets('filters by severity and by resolved status', (tester) async {
     await TestApp.pump(tester, initialLocation: AppRoutes.incidents);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Resueltas'));
+    final resolved = find.widgetWithText(ChoiceChip, 'Resueltas');
+    await tester.ensureVisible(resolved);
+    await tester.tap(resolved);
     await tester.pumpAndSettle();
     expect(find.text('Tablero provisorio abierto'), findsOneWidget);
     expect(find.text('Andamio sin baranda'), findsNothing);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Críticas'));
+    final critical = find.widgetWithText(ChoiceChip, 'Críticas');
+    await tester.ensureVisible(critical);
+    await tester.tap(critical);
     await tester.pumpAndSettle();
     expect(find.text('Andamio sin baranda'), findsOneWidget);
     expect(find.text('Posible falta de casco'), findsNothing);

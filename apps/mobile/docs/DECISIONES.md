@@ -350,3 +350,189 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
 - **Barra inferior y chips:** crecen con la fuente grande en vez de recortarse, y sus áreas táctiles miden al menos 48 px.
 - **Límite:** el contraste se comprueba sobre la paleta; falta verlo en un teléfono, sobre todo la barra translúcida.
 
+## D-033 — Reproductor del video de evidencia con `video_player`
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (pedida por Luis) · **Aplica D-020 y D-024**
+- **Contexto:** el video que graba el teléfono solo se guardaba; al tocar su miniatura no pasaba nada y no había forma
+  de comprobar lo grabado.
+- **Decisión:** pantalla `/inspection/video` con reproducir, pausar, barra para mover y contador. Usa el paquete
+  oficial `video_player` (única dependencia nueva). Se pausa al pasar la app a segundo plano y libera el reproductor al
+  salir. Si el archivo no existe muestra "No se pudo reproducir" con "Reintentar". El aviso "Sin protección de
+  rostros" se mantiene visible.
+- **Alternativas:** `just_audio` (no dibuja video), `chewie` (agrega controles que no se necesitan), abrir el archivo
+  con otra app (el video saldría del control de la app, contra D-020).
+- **Consecuencias:** la reproducción sigue siendo local; el video no se sube ni entra a informes. Las pruebas
+  usan una plataforma de video falsa (`video_player_platform_interface` como dependencia de desarrollo). El sonido por
+  el altavoz no se pudo verificar por `adb`.
+
+## D-034 — Estado vacío del asistente con frases de ejemplo
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (aprobada por Luis) · **Aplica D-021**
+- **Contexto:** la pantalla del agente sin conversación era un bloque vacío con una línea de texto, y quien la usaba por
+  primera vez no sabía qué escribir o dictar.
+- **Decisión:** mientras no haya mensajes se muestra un título, la explicación y 4 frases de ejemplo tocables. Tocar una
+  frase solo **llena el campo de texto**: la persona la edita y la envía. Las frases son texto fijo, no sugerencias
+  calculadas.
+- **Motivo:** mantiene la regla de que el agente solo propone y una persona confirma, y sirve para mostrar el flujo en
+  una demostración.
+- **Consecuencias:** las respuestas del agente siguen simuladas y marcadas como tal.
+
+## D-035 — Integración con la API detrás de las interfaces actuales
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (pedida por Luis) · **Aplica D-010**
+- **Contexto:** el backend ya expone inspecciones, incidencias y el borrador del informe, pero no cubre pausa,
+  observaciones, evidencia del teléfono, hallazgos manuales, resolución ni aprobación.
+- **Decisión:** con `DATA_SOURCE=remote` hay repositorios `Remote*` para inspecciones, incidencias e informes. Todo lo
+  que no tiene endpoint sigue en una base local **separada** (`local_db`, sin los datos de demostración), donde se
+  copia cada inspección e incidencia leída de la API para que esos registros se asocien a ella. Perfil, kit y asistente
+  siguen locales en los dos modos. La latencia artificial solo se aplica al modo simulado.
+- **Mapeos acordados (reversibles):** severidad por tipo (sin casco crítica, sin chaleco advertencia); `CONFIRMED` es
+  "en curso" y `DISMISSED` "resuelta"; resolver confirma en el servidor y cierra en el teléfono; el informe del
+  servidor llega sin decisiones, y revisar, editar y aprobar ocurren en el teléfono hasta que haya endpoint.
+- **Alternativas:** modelos distintos para la API (obligaba a cambiar pantallas); cliente sin base local (los
+  registros del teléfono no tendrían dónde colgarse).
+- **Consecuencias:** la aprobación del informe **no llega al servidor** y no se debe presentar como tal. El kit se
+  toma de `KIT_ID` hasta tener el QR. Probado solo con un servidor falso; falta una prueba contra el servidor real.
+
+
+## D-036 — Reportes por período y patrones: por hora, sector y tipo de EPP, nunca por persona
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (plan aprobado por Luis) · **Aplica D-035**
+- **Contexto:** la maqueta agrega Reporte diario, Reporte semanal y Patrones de seguridad. `develop` ya expone
+  `GET /api/summaries` y `GET /api/patterns` (`backend/API.md`), calculados sin IA.
+- **Decisión:** los modelos de la app (`features/analytics`) tienen la misma forma que esas respuestas. Los
+  agrupan hora, día, sector y tipo de EPP; ningún modelo, pantalla ni texto agrupa o clasifica por persona
+  (`trackId` no se usa). El cumplimiento solo se muestra si llega `ppeTime`; `unknownMs` se muestra aparte como
+  "sin evidencia" y nunca suma como cumplimiento. La semana va de lunes a domingo, igual que el backend.
+- **Modo simulado:** `MockAnalyticsRepository` calcula resumen y patrones con las mismas reglas del backend (mínimo
+  5 casos, 3 días y ventana de 90 minutos) sobre una lista de casos de ejemplo. Con `DATA_SOURCE=remote` se usará
+  la API (fase siguiente).
+- **Alternativas:** cifras fijas escritas a mano para cada pantalla (no se mantienen coherentes entre diario,
+  semanal y patrones y no respetan los filtros).
+
+## D-037 — Recomendaciones con IA y extracción de observaciones: las genera el backend
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (plan aprobado por Luis)
+- **Contexto:** la maqueta muestra recomendaciones por día y semana, un detalle editable con fuentes y una
+  transcripción de la que se extraen observaciones. No hay endpoint (`docs/propuesta-endpoints-backend.md`).
+- **Decisión:** Flutter nunca llama a Claude ni a GPT y no guarda claves. La app define contratos tipados
+  (`Recommendation` con `sources`: inspección, incidencia, foto, momento de video, fragmento de transcripción y
+  patrón; extracción de observaciones) y los implementa con datos de ejemplo marcados "Simulado" hasta que backend
+  acuerde la forma. Una recomendación se edita, valida o descarta en el teléfono y nunca se aplica sola. Lo
+  extraído del audio es una observación del supervisor, nunca una detección de YOLO.
+- **Consecuencias:** cuando backend publique los endpoints se agrega la implementación remota sin tocar pantallas.
+  La parte de D-021 sobre la transcripción simulada se reemplazará al integrar las observaciones por API.
+
+## D-038 — Datos de ejemplo de los reportes: coherentes y corregidos respecto de la maqueta
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Contexto:** la maqueta se hizo sin cruzar cifras. La semana "12–18 DIC" era de sábado a viernes con un gráfico
+  de lunes a sábado; "‑14%" no coincidía con 24 casos contra 26; el diario decía "12 inspecciones" y listaba 2.
+- **Decisión:** una sola lista de casos de ejemplo alimenta las tres pantallas. Conserva las cifras de la maqueta
+  (día: 2 sin casco y 4 sin chaleco en 12 inspecciones y 4 h 12 min; semana: 17 sin chaleco y 7 sin casco contra 15
+  y 11, 48 inspecciones y 16 h 40 min; foco de chaleco en Sector B · Acopio de 14:00 a 15:30 con 9 casos y 53%;
+  casco en Nivel 3 de 9:30 a 11:00). Se corrige la semana (lunes a viernes) y la variación total, que se calcula
+  (‑8%). Las fechas se ubican respecto del último viernes anterior a hoy.
+- **Consecuencias:** los datos de ejemplo no incluyen el proyecto "Obra Demo" del servidor ni se mezclan con la
+  semilla de inspecciones; se unirán cuando las recomendaciones apunten a inspecciones reales (fase 4).
+
+## D-039 — Reportes diario y semanal dentro del Historial
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** Historial pasa a tener tres pestañas (Inspecciones, Día, Semana) y los reportes completos se abren en
+  rutas hijas de `/history`, así la barra inferior sigue visible como en la maqueta. El día de apertura es el último
+  viernes de los datos de ejemplo (modo simulado) u hoy (modo remoto). El nombre del proyecto que se pide al servidor
+  puede fijarse con `--dart-define=ANALYTICS_PROJECT=...` porque el servidor de demostración usa "Obra Demo (datos
+  simulados)" y no el proyecto activo de la app. Los textos de resumen de las pantallas se calculan con los conteos
+  (no son IA). El bloque de recomendaciones y la evidencia con imágenes llegan en la fase 4.
+
+## D-040 — Recomendaciones IA: contrato en la app, implementación simulada
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** `features/recommendations` define el contrato (`Recommendation`, `SourceRef` con incidencias, fotos,
+  momentos de video, fragmentos de transcripción, patrones e inspecciones) y `RecommendationRepository`. Mientras el
+  backend no publique los endpoints (D-037) se usa `MockRecommendationRepository` en memoria, en modo simulado y remoto,
+  y todo texto se marca "Simulado". La app solo edita, valida o descarta; nunca llama a un proveedor de IA. Editar un
+  texto lo pasa a origen humano y conserva el original. Se reemplaza "Aprobar" de la maqueta por "Validar" (coincide con
+  el estado `VALIDATED` propuesto al backend); el plan semanal se aprueba con el mismo botón.
+- **Consecuencias:** las fuentes de ejemplo apuntan a inspecciones e incidencias de la semilla, así los enlaces abren
+  algo real. Las fechas de la semilla son relativas a hoy y las del reporte al último viernes, por eso difieren hasta
+  que ambos conjuntos se unan. Los fragmentos de audio y video llevan a la fase 5.
+
+## D-041 — Grabaciones: reproductor real, extracción de observaciones simulada
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** `features/recordings` lista las observaciones de voz de todas las inspecciones y abre su detalle
+  (reproductor, transcripción editable, observaciones extraídas, acciones sugeridas y enlace a la recomendación que
+  cita ese audio). La reproducción es real (`just_audio`) con búsqueda y velocidad (0.75x a 2.0x). La extracción de
+  hallazgos pasa por `ObservationInsightsService`; hasta que el backend la ofrezca (D-037) la implementa
+  `RuleBasedInsightsService` con reglas simples en español y todo se marca "Extracción simulada". Lo extraído es
+  siempre una observación del supervisor: casco en azul, chaleco en amarillo y el resto como "Nota manual (sin
+  detección YOLO)". Corregir la transcripción vuelve a leer las observaciones. Las acciones sugeridas se marcan solo
+  en pantalla.
+- **Consecuencias:** la semilla suma `OBS-0002` (audio de ejemplo sin archivo: el reproductor lo dice y no falla). Como
+  no se subió `seedVersion`, los teléfonos con datos guardados no la ven hasta borrar los datos de la app. La app no
+  llama a ningún proveedor de IA ni guarda claves. La grabación nueva sigue haciéndose en el agente inteligente.
+
+## D-042 — Observaciones y fotos por la API en modo remoto
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** con `DATA_SOURCE=remote`, las observaciones de una inspección del servidor se crean con
+  `POST /observations` (multipart), se listan con `GET`, se corrigen con `PATCH` y se reintenta la transcripción con
+  `POST /transcription`. Si la observación trae audio, se sube solo el audio: el texto de relleno del teléfono nunca se
+  envía como si lo hubiera escrito el supervisor. Mientras el servidor transcribe, `text` queda vacío y la pantalla
+  muestra "Transcribiendo". Las fotos del teléfono suben con `POST /photos` (el servidor tapa los rostros); si falla,
+  la foto queda en el teléfono y se reintenta en la siguiente lectura (`Evidence.uploaded`). El video del teléfono no
+  se sube. Sin conexión, la lista muestra lo que ya hay guardado. Las inspecciones locales (`INS-`) no usan la red.
+- **Consecuencias:** `Observation` suma `transcription` y `transcriptionError`; el informe ignora observaciones sin
+  texto. Falta corregir y aprobar el informe (`PUT` y `approve`): el informe local no guarda gravedad por hallazgo ni
+  la versión del servidor, y eso se resuelve en T-F9-07b. No se probó contra el servidor real porque escribir en él
+  necesita tu visto bueno.
+
+## D-043 — Informe: corregir y aprobar por la API
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** un informe escrito por la API guarda la versión, el título y los hallazgos del servidor (`Report.remote`).
+  Al guardar, la app primero envía la revisión de cada hallazgo (`PATCH /incidents`: confirmado, descartado o por
+  revisar) y luego el `PUT /report` con la lista completa: los hallazgos descartados no van, así el servidor los quita.
+  Al aprobar, guarda primero y envía `POST /report/approve` con la versión que devolvió el `PUT`. La gravedad sigue la
+  regla de la app (sin casco crítico, sin chaleco advertencia) hasta que la pantalla permita elegirla. Un 409 explica
+  que el informe cambió en el servidor. Los informes sin datos del servidor se siguen guardando solo en el teléfono.
+- **Consecuencias:** quitar una acción sugerida del informe envía esa recomendación en `null`. El texto del informe
+  que escribe el supervisor se envía como `supervisorNotes`. Pendiente: elegir la gravedad por hallazgo en la pantalla
+  y probar todo contra el servidor real, que necesita tu visto bueno porque escribe datos.
+
+## D-044 — HTTP en claro solo en compilaciones debug
+
+- **Fecha:** 2026-12-19 · **Estado:** PROPUESTA (necesita acuerdo con el equipo)
+- **Contexto:** el servidor y el kit responden por HTTP en la red local y Android lo bloquea desde la versión 9; en el
+  teléfono la app decía "Sin conexión" aunque el servidor respondía.
+- **Decisión tomada ahora:** `usesCleartextTraffic` solo en el manifiesto de debug. Una compilación de release seguirá
+  bloqueando HTTP hasta que se decida: permitirlo solo para direcciones privadas con una configuración de red
+  (`network_security_config`) o poner HTTPS en el servidor.
+
+## D-045 — Con el servidor real no se muestra nada simulado
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** con `DATA_SOURCE=remote` la app solo muestra lo que viene de la API. Sin endpoint, la función queda
+  vacía u oculta: recomendaciones (repositorio vacío), sugerencias del agente, extracción de observaciones desde el
+  audio, estado del kit y dispositivos, proyecto activo en el inicio, y el video simulado (aparece "Video detenido").
+  La transcripción de relleno del teléfono tampoco se genera: un audio se sube solo y el servidor lo transcribe.
+- **Consecuencias:** el modo simulado no cambia. Siguen siendo locales, sin endpoint: el perfil del supervisor, la lista
+  de proyectos que se usa al crear una inspección, las preferencias y las acciones correctivas.
+
+
+## D-046 — Con el servidor real, primero se revisa y después se genera el informe
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (acordada con quien mantiene el backend)
+- **Decisión:** al finalizar una inspección con `DATA_SOURCE=remote` ya no se pide el informe. La pantalla del informe
+  lista las incidencias para confirmarlas o descartarlas (detalle de la incidencia) y solo permite generar el borrador
+  cuando no queda ninguna pendiente. Si después se cambia una revisión, el informe avisa que quedó desactualizado y
+  ofrece generarlo de nuevo, advirtiendo que se pierden las correcciones (`POST /report` otra vez). El modo simulado
+  sigue preparando el borrador al finalizar.
+- **Otros cambios:** el detalle de la incidencia muestra todas las `photoUrls` (recorte y fotograma completo) con zoom
+  y deslizamiento, y "Ver en el video" abre `videoUrl` 3 segundos antes de `startedMs`. Las observaciones ya no se copian
+  en `supervisorNotes`: llegan como hallazgos y ese campo queda para lo que escribe el supervisor. La transcripción se
+  corrige desde el detalle de la grabación (`PATCH /api/observations/{id}`), antes de generar el informe.
+- **Consecuencias:** los informes guardados antes de este cambio pueden traer observaciones en las notas; se arreglan
+  generándolos de nuevo. `trackId` no se usa ni se muestra.

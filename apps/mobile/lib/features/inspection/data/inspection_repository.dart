@@ -46,6 +46,9 @@ abstract interface class InspectionRepository {
   });
   Future<Observation> editObservation(String id, String text);
 
+  /// Asks the server to transcribe again after a failed attempt.
+  Future<Observation> retryTranscription(String id);
+
   Future<List<Evidence>> evidence(String inspectionId);
   Future<Evidence> addEvidence({
     required String inspectionId,

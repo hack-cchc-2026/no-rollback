@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:obravision_mobile/app/repository_providers.dart';
+import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/features/incidents/models/incident.dart';
 import 'package:obravision_mobile/features/inspection/models/evidence.dart';
+import 'package:obravision_mobile/features/inspection/providers/live_providers.dart';
 
 enum IncidentFilter {
   all('Todas'),
@@ -44,9 +48,28 @@ class IncidentSummary {
   final int resolved;
 }
 
-final incidentsProvider = FutureProvider<List<Incident>>(
-  (ref) => ref.watch(incidentRepositoryProvider).list(),
+/// How often the list is reloaded while an inspection runs against the API.
+final incidentPollIntervalProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 8),
 );
+
+/// With API data the vision worker adds incidents on its own, so the list is
+/// reloaded periodically while an inspection is running.
+final incidentsProvider = FutureProvider<List<Incident>>((ref) async {
+  if (!ref.watch(appConfigProvider).isMock) {
+    final active = await ref
+        .watch(activeInspectionProvider.future)
+        .then<Object?>((i) => i, onError: (_) => null);
+    if (active != null) {
+      final timer = Timer(
+        ref.watch(incidentPollIntervalProvider),
+        ref.invalidateSelf,
+      );
+      ref.onDispose(timer.cancel);
+    }
+  }
+  return ref.watch(incidentRepositoryProvider).list();
+});
 
 final incidentProvider = FutureProvider.family<Incident?, String>(
   (ref, id) => ref.watch(incidentRepositoryProvider).get(id),
@@ -94,6 +117,11 @@ class IncidentActions {
 
   Future<void> resolve(String id, {String? note}) async {
     await _ref.read(incidentRepositoryProvider).resolve(id, note: note);
+    _refresh(id);
+  }
+
+  Future<void> dismiss(String id) async {
+    await _ref.read(incidentRepositoryProvider).dismiss(id);
     _refresh(id);
   }
 

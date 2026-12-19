@@ -249,6 +249,20 @@ abstract final class MockSeed {
             'descarga notificada sobre uso de chaleco.',
         createdAt: at(0, 8, 50),
       ),
+      // Example voice note: there is no audio file behind it, so the player
+      // says it is a sample.
+      Observation(
+        id: 'OBS-0002',
+        inspectionId: 'INS-0042',
+        text:
+            'En Sector B acopio se observan cuatro operarios sin chaleco '
+            'reflectante tras el almuerzo y un ingreso sin casco en Nivel 3. '
+            'Como nota adicional, falta despejar el pasillo de acceso.',
+        createdAt: at(0, 8, 58),
+        audioPath: 'seed/obs-0002.m4a',
+        audioDuration: const Duration(seconds: 42),
+        transcriptSimulated: true,
+      ),
     ];
 
     final actions = [
@@ -396,7 +410,7 @@ abstract final class MockSeed {
           ),
         ],
       ),
-      counters: {'INS': 43, 'INC': 105, 'EVD': 5, 'OBS': 1, 'ACT': 2},
+      counters: {'INS': 43, 'INC': 105, 'EVD': 5, 'OBS': 2, 'ACT': 2},
     );
   }
 }
