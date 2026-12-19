@@ -2,6 +2,7 @@ from enum import Enum
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
@@ -29,6 +30,10 @@ class Settings(BaseSettings):
     vision_port: int = 8001
     frame_source: FrameSourceKind = FrameSourceKind.USB
     camera_url: str = ""
+    usb_camera_index: int = 0
+    video_file: Path | None = None
+    frame_max_side: int = 960
+    stream_max_fps: float = Field(default=30, gt=0)
     vision_config: Path = Path("configs/vision/buildvision.yaml")
     recording_mode: RecordingMode = RecordingMode.PROTECTED
     storage_root: Path = Path("./storage")
