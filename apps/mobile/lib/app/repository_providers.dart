@@ -4,6 +4,7 @@ import 'package:obravision_mobile/core/errors/app_failure.dart';
 import 'package:obravision_mobile/core/network/api_client.dart';
 import 'package:obravision_mobile/data_remote/remote_incident_repository.dart';
 import 'package:obravision_mobile/data_remote/remote_inspection_repository.dart';
+import 'package:obravision_mobile/data_remote/remote_report_repository.dart';
 import 'package:obravision_mobile/core/utils/clock.dart';
 import 'package:obravision_mobile/data_mock/mock_database.dart';
 import 'package:obravision_mobile/data_mock/mock_device_repository.dart';
@@ -31,19 +32,6 @@ final mockSimulationProvider = Provider<MockSimulation>(
       ? MockSimulation()
       : MockSimulation.instant(),
 );
-
-Never _remoteNotAvailable() => throw UnsupportedError(
-  'Remote repositories are not implemented: the backend contract does not '
-  'define these endpoints yet.',
-);
-
-/// The only place that picks an implementation from [AppConfig.dataSource].
-T _select<T>(Ref ref, T Function() mock) {
-  return switch (ref.watch(appConfigProvider).dataSource) {
-    DataSourceMode.mock => mock(),
-    DataSourceMode.remote => _remoteNotAvailable(),
-  };
-}
 
 /// Kit, profile and assistant have no endpoint: they stay local in both modes.
 T _localOnly<T>(T Function() make) => make();
@@ -98,16 +86,24 @@ final incidentRepositoryProvider = Provider<IncidentRepository>((ref) {
   };
 });
 
-final reportRepositoryProvider = Provider<ReportRepository>(
-  (ref) => _select(
-    ref,
-    () => MockReportRepository(
+final reportRepositoryProvider = Provider<ReportRepository>((ref) {
+  final local = MockReportRepository(
+    ref.watch(mockDatabaseProvider),
+    ref.watch(mockSimulationProvider),
+    ref.watch(clockProvider),
+  );
+  return switch (ref.watch(appConfigProvider).dataSource) {
+    DataSourceMode.mock => local,
+    DataSourceMode.remote => RemoteReportRepository(
+      ref.watch(apiClientProvider),
       ref.watch(mockDatabaseProvider),
-      ref.watch(mockSimulationProvider),
+      local,
+      ref.watch(incidentRepositoryProvider),
+      ref.watch(inspectionRepositoryProvider),
       ref.watch(clockProvider),
     ),
-  ),
-);
+  };
+});
 
 final deviceRepositoryProvider = Provider<DeviceRepository>(
   (ref) => _localOnly(
