@@ -98,6 +98,33 @@ def test_people_have_separate_incidents(monitor):
     assert len(monitor.finish()) == 2
 
 
+def both(helmet_since, vest_since):
+    ppe = {n: StablePPE(n, ABSENT, s, 1, 5) for n, s in (("helmet", helmet_since), ("vest", vest_since)) if s is not None}
+    return FrameResult(FrameDetections(1, NOW, ()), None, (StablePerson(1, BOX, 0.0, 0.0, ppe),))
+
+
+def run_both(*steps):
+    monitor = IncidentMonitor(IncidentConfig(min_duration_s=3, close_after_s=5), ["helmet", "vest"])
+    return [e for t, *since in steps for e in monitor.update(both(*since), t)] + monitor.finish()
+
+
+def test_person_without_helmet_and_vest_is_one_incident():
+    events = run_both((3, 0, 0.5), (3.5, 0, 0.5), (6, 0, 0.5))
+    assert [(e.type, e.ppe_types, e.at) for e in events] == [
+        (DETECTED, ("helmet", "vest"), 3.5), (ENDED, ("helmet", "vest"), 6)
+    ]
+
+
+def test_item_missing_later_joins_the_open_incident():
+    events = run_both((3, 0, None), (5, 0, 5), (8, 0, 5))
+    assert [(e.type, e.ppe_types) for e in events] == [(DETECTED, ("helmet",)), (ENDED, ("helmet", "vest"))]
+
+
+def test_waits_only_a_moment_for_the_second_item():
+    events = run_both((3, 0, 2.5), (4, 0, 2.5))
+    assert [(e.type, e.ppe_types, e.at) for e in events][0] == (DETECTED, ("helmet",), 4)
+
+
 def test_ppe_time_counts_stale_as_unknown():
     counter = PpeTimeCounter(["helmet"])
     steps = [(0, PRESENT, False), (0.5, PRESENT, False), (1.0, ABSENT, False), (1.2, ABSENT, True)]

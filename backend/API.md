@@ -108,7 +108,10 @@ Respuesta de todos, salvo el video y `sync`:
 }
 ```
 
-- `type` es `POSSIBLE_MISSING_HELMET` o `POSSIBLE_MISSING_VEST`. `endedMs` es `null` mientras sigue abierta.
+- `type` es `POSSIBLE_MISSING_HELMET`, `POSSIBLE_MISSING_VEST` o `POSSIBLE_MISSING_HELMET_AND_VEST`. Para el título, usar
+  `typeName`: así se muestran bien los tipos que se agreguen después.
+- Hay una incidencia por persona. Puede pasar de un elemento a ambos si luego falta el otro; si ya se revisó, no cambia.
+- `endedMs` es `null` mientras sigue abierta.
 - `photoUrls` trae primero el recorte de la persona y luego la escena completa con solo ella marcada. Después van las del
   teléfono. Puede venir vacía: mostrar un aviso y dejar que el supervisor decida con el video.
 - `trackId` es un seguimiento temporal: no mostrarlo ni usarlo para contar personas.
@@ -124,7 +127,7 @@ Respuesta de todos, salvo el video y `sync`:
 | `POST /api/inspections/{id}/observations` | Crear, como `multipart/form-data` |
 | `GET /api/inspections/{id}/observations` | Listar |
 | `PATCH /api/observations/{id}` | Corregir el texto: `{"text": "…"}` |
-| `POST /api/observations/{id}/transcription` | Reintentar una transcripción `FAILED` (202) |
+| `POST /api/observations/{id}/transcription` | Transcribir un audio que quedó `FAILED` o sin transcribir (202) |
 | `GET /api/audio/{id}` | Escuchar el audio |
 
 Campos del `POST`: `text` (hasta 5000 caracteres), `audio` (`.m4a`) y `durationMs`. Enviar `text`, `audio` o ambos.
@@ -146,12 +149,13 @@ final response = await http.Response.fromStream(await request.send());
 
 | `transcription` | `text` | Qué mostrar |
 |---|---|---|
-| `null` | Lo que escribió el supervisor | El texto |
-| `PENDING`, `RUNNING` | `null` | "Transcribiendo". Espera a que no haya una inspección activa |
-| `DONE` | Texto, o `null` si no se oyó voz | El texto, editable |
-| `FAILED` | `null` | `transcriptionError` (en español) y un botón para reintentar |
+| `null` | Lo que escribió el supervisor | El texto. No hay audio |
+| `PENDING`, `RUNNING` | Lo escrito, o `null` | El texto y "Transcribiendo". Espera a que no haya una inspección activa |
+| `DONE` | Lo escrito más la transcripción | El texto, editable. Es `null` si no escribió nada y no se oyó voz |
+| `FAILED` | Lo escrito, o `null` | El texto, `transcriptionError` (en español) y un botón para reintentar |
 
-El texto que escribe el supervisor nunca se reemplaza.
+El audio siempre se transcribe. Si también hay texto escrito, se conserva y la transcripción se agrega al final, en otro
+párrafo: `Transcripción del audio: …`.
 
 ## Fotos del teléfono
 
@@ -236,7 +240,8 @@ GET /api/patterns?project=Edificio%20A&from=2026-11-21&to=2026-12-18
 ```
 
 Parámetros comunes: `project` (obligatorio, el nombre exacto) y los filtros opcionales `sector` y `ppe` (`HELMET` o
-`VEST`). Todo se calcula con la hora de Chile, sin IA, y excluye las incidencias descartadas.
+`VEST`). Todo se calcula con la hora de Chile, sin IA, y excluye las incidencias descartadas. Una
+incidencia de casco y chaleco cuenta una vez en cada uno; en `review` cuenta una sola vez.
 
 ### `GET /api/summaries`
 

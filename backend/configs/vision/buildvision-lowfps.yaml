@@ -4,6 +4,9 @@ detector:
   imgsz: 640
   conf: 0.40
 
+tracker:
+  track_buffer: 50
+
 association:
   display_ppe: [helmet, vest]
   required_ppe: [helmet, vest]

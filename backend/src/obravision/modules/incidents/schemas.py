@@ -13,7 +13,7 @@ FileId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,64}$")]
 
 
 class IncidentData(ApiModel):
-    type: Literal["POSSIBLE_MISSING_HELMET", "POSSIBLE_MISSING_VEST"]
+    type: Literal["POSSIBLE_MISSING_HELMET", "POSSIBLE_MISSING_VEST", "POSSIBLE_MISSING_HELMET_AND_VEST"]
     confidence: float = Field(ge=0, le=1)
     duration_ms: int = Field(ge=0)
     requires_human_review: Literal[True]

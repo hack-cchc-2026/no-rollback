@@ -10,7 +10,7 @@ from obravision.computer_vision.core.contracts.types import Detection, FrameDete
 
 
 class _Boxes:
-    """Subset of the Ultralytics `Boxes` interface that BYTETracker reads."""
+    """Subset of the Ultralytics `Boxes` interface that BOTSORT reads."""
 
     def __init__(self, xywh: np.ndarray, conf: np.ndarray, cls: np.ndarray) -> None:
         self.xywh, self.conf, self.cls = xywh, conf, cls
@@ -20,6 +20,11 @@ class _Boxes:
 
     def __getitem__(self, index) -> _Boxes:
         return _Boxes(self.xywh[index], self.conf[index], self.cls[index])
+
+    @property
+    def xyxy(self) -> np.ndarray:
+        centers, half = self.xywh[:, :2], self.xywh[:, 2:] / 2
+        return np.concatenate([centers - half, centers + half], axis=1)
 
     @classmethod
     def from_detections(cls, detections: list[Detection]) -> _Boxes:
@@ -31,21 +36,24 @@ class _Boxes:
         )
 
 
-class ByteTrackTracker:
+class BotSortTracker:
+    """Uses position and camera movement only, never the appearance of people."""
+
     def __init__(self, config: TrackerConfig) -> None:
-        from ultralytics.trackers.byte_tracker import BYTETracker
+        from ultralytics.trackers.bot_sort import BOTSORT
 
         self._classes = frozenset(config.track_classes)
-        self._tracker = BYTETracker(SimpleNamespace(tracker_type="bytetrack", **asdict(config)))
+        args = {"with_reid": False, "proximity_thresh": 0.5, "appearance_thresh": 0.8}
+        self._tracker = BOTSORT(SimpleNamespace(tracker_type="botsort", **asdict(config), **args))
 
     def reset(self) -> None:
         self._tracker.reset()
 
-    def update(self, detections: FrameDetections) -> FrameDetections:
+    def update(self, detections: FrameDetections, image: np.ndarray) -> FrameDetections:
         items = list(detections.detections)
         tracked = [i for i, d in enumerate(items) if d.class_name in self._classes]
         # Must run on empty frames too, so lost tracks expire.
-        rows = self._tracker.update(_Boxes.from_detections([items[i] for i in tracked]))
+        rows = self._tracker.update(_Boxes.from_detections([items[i] for i in tracked]), image)
         for row in rows:
             track_id, source = int(row[4]), int(row[-1])
             if 0 <= source < len(tracked):

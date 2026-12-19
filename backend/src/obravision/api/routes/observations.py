@@ -34,7 +34,7 @@ def add(
     audio: Annotated[UploadFile | None, File(description=".m4a, up to 25 MB.")] = None,
     duration_ms: Annotated[int | None, Form(alias="durationMs", ge=0, le=24 * 3600 * 1000)] = None,
 ) -> ObservationOut:
-    """Send `text`, `audio` or both. Audio without text is transcribed once no inspection is running."""
+    """Send `text`, `audio` or both. Audio is always transcribed, once no inspection is running."""
     text = (text or "").strip() or None
     if text is None and audio is None:
         raise HTTPException(422, "Send text, audio or both")
@@ -72,7 +72,7 @@ def retry_transcription(
     transcribe: Annotated[Callable[[Session], None], Depends(transcribe_later)],
     request: Request,
 ) -> ObservationOut:
-    """Try again after `transcription` is FAILED. It also waits until no inspection is running."""
+    """Transcribe an audio that FAILED or was never transcribed. It also waits until no inspection is running."""
     try:
         service.retry_transcription(db, observation_id)
     except NotFound as exc:
