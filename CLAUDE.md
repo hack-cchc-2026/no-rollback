@@ -81,6 +81,7 @@ feat(contracts)!: rename elapsedMs to elapsedTimeMs
 - Un commit contiene un solo cambio lógico y deja el proyecto funcionando.
 - `!` marca un cambio incompatible: explicar en el cuerpo qué deben ajustar los demás.
 - Sin emojis.
+- Sin atribución a herramientas de IA en commits ni PR: nada de `Co-Authored-By: Claude`, "Generated with" o similares.
 - Agregar archivos por nombre y revisar `git diff --staged`. Evitar `git add .`.
 
 ## Lotes pequeños
@@ -89,14 +90,16 @@ feat(contracts)!: rename elapsedMs to elapsedTimeMs
   sin contar archivos generados.
 - Integrar aunque la función no esté completa, siempre que no rompa `develop` y lo pendiente quede indicado.
 - El PR dice qué cambia, cómo se probó y qué falta.
-- Integrar con merge commit y borrar la rama al terminar.
+- Por ahora, solo Leandro aprueba e integra los PR. Se usa merge commit y se borra la rama al terminar.
 
 ### Qué debe hacer el agente
 
 - Al empezar, revisar la rama y `git status`. Si está en `main` o `develop`, proponer una rama antes de editar.
 - Proponer el lote más pequeño que sirva y avisar si la tarea crece más allá de él.
 - Cuando un lote funciona y está probado, **sugerir cerrarlo**: commit, PR e integración, antes de seguir con otro.
-- Pedir confirmación antes de hacer commit, push, abrir o integrar un PR, salvo que ya se lo hayan pedido.
+- Dejar el PR listo para integrar: rama al día con `develop`, conflictos resueltos, pruebas en verde, base `develop`
+  y descripción completa. Avisar si conviene integrar otro PR antes.
+- Pedir una sola confirmación por lote para commit, push y PR. No integrar PR.
 - No borrar ni sobrescribir cambios que no hizo.
 - Informar qué probó y qué no. No presentar datos simulados como reales.
 
