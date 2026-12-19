@@ -87,11 +87,13 @@ class _SheetFrame extends StatelessWidget {
           top: Radius.circular(AppRadius.lg),
         ),
         fill: theme.colorScheme.surfaceContainer.withValues(alpha: 0.92),
-        padding: const EdgeInsets.fromLTRB(
+        // The sheet draws under the system navigation bar, so it leaves
+        // room for it.
+        padding: EdgeInsets.fromLTRB(
           AppSpacing.pageMargin,
           AppSpacing.sm,
           AppSpacing.pageMargin,
-          AppSpacing.lg,
+          AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
         ),
         child: SingleChildScrollView(
           child: Column(

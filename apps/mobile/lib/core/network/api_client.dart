@@ -34,8 +34,21 @@ class ApiClient {
       _send('GET', path, query: query);
 
   /// [conflictMessage] replaces the generic text for a 409 of this call.
-  Future<Object?> post(String path, {Object? body, String? conflictMessage}) =>
-      _send('POST', path, body: body, conflictMessage: conflictMessage);
+  ///
+  /// [wait] replaces the default time limit for calls the server answers
+  /// slowly, such as closing an inspection.
+  Future<Object?> post(
+    String path, {
+    Object? body,
+    String? conflictMessage,
+    Duration? wait,
+  }) => _send(
+    'POST',
+    path,
+    body: body,
+    conflictMessage: conflictMessage,
+    wait: wait,
+  );
 
   Future<Object?> patch(String path, {Object? body}) =>
       _send('PATCH', path, body: body);
@@ -65,13 +78,14 @@ class ApiClient {
     Map<String, String>? query,
     Object? body,
     String? conflictMessage,
+    Duration? wait,
   }) async {
     final request = http.Request(method, uri(path, query));
     if (body != null) {
       request.headers['content-type'] = 'application/json';
       request.body = jsonEncode(body);
     }
-    return _transmit(request, timeout, conflictMessage);
+    return _transmit(request, wait ?? timeout, conflictMessage);
   }
 
   Future<Object?> _transmit(

@@ -368,8 +368,8 @@ class _StatusRow extends ConsumerWidget {
       tone: StatusTone.info,
     ),
     VideoStatus.stalled => const StatusChip(
-      label: 'Sin señal',
-      tone: StatusTone.warning,
+      label: 'Conectando',
+      tone: StatusTone.info,
     ),
     VideoStatus.disconnected => const StatusChip(
       label: 'Detenido',
