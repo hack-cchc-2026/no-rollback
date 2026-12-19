@@ -2,7 +2,7 @@ from enum import Enum
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
@@ -38,7 +38,11 @@ class Settings(BaseSettings):
     camera_device_id: str = "CAM-001"
     vision_config: Path = Path("configs/vision/buildvision.yaml")
     recording_mode: RecordingMode = RecordingMode.PROTECTED
+    whisper_model: Path = Path("models/ggml-small-q8_0.bin")
     storage_root: Path = Path("./storage")
+    # Optional: without it the SDK looks for credentials in the environment.
+    anthropic_api_key: SecretStr | None = None
+    report_model: str = "claude-haiku-5-5"
 
     @property
     def storage_path(self) -> Path:

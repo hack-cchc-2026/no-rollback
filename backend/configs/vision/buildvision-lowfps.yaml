@@ -1,0 +1,14 @@
+# For cameras that deliver 3 to 10 FPS: gathers the PPE evidence over a longer window.
+detector:
+  model_path: models/buildvision-hazards-v0.3.pt
+  imgsz: 640
+  conf: 0.40
+
+association:
+  display_ppe: [helmet, vest]
+  required_ppe: [helmet, vest]
+
+temporal:
+  window_s: 2.0
+  min_votes: 4
+  min_seen_frames: 4

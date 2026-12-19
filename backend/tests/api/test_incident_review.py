@@ -87,13 +87,13 @@ def test_review_can_be_changed_and_undone(client, session, storage, inspection_i
     assert client.patch(url, json={"reviewStatus": "OTHER"}).status_code == 422
 
 
-def test_only_protected_photos_are_served(client, session, storage, inspection_id):
+def test_photos_without_protection_are_not_served(client, session, storage, inspection_id):
     storage.save("raw.jpg", b"raw")
     media = Media(
         inspection_id=uuid.UUID(inspection_id),
         type="PHOTO",
         source="APP",
-        status="READY",
+        status="PENDING",
         storage_key="raw.jpg",
         content_type="image/jpeg",
     )

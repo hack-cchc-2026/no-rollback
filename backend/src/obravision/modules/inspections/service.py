@@ -103,6 +103,13 @@ def get(session: Session, inspection_id: uuid.UUID) -> Row:
     return row
 
 
+def elapsed_ms(inspection: Row) -> int | None:
+    """Time on the video clock, or None when the inspection is not running."""
+    if inspection.status not in RUNNING or inspection.started_at is None:
+        return None
+    return max(0, round((_now() - inspection.started_at).total_seconds() * 1000))
+
+
 def list_recent(session: Session, limit: int, offset: int) -> Sequence[Row]:
     query = _details().order_by(Inspection.created_at.desc(), Inspection.id)
     return session.execute(query.limit(limit).offset(offset)).all()
