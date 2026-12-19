@@ -57,7 +57,18 @@ class RemoteReportRepository implements ReportRepository {
     // A report the server already has is opened, never generated again.
     final saved = await forInspection(inspectionId);
     if (saved != null) return saved;
+    return _generate(inspectionId);
+  }
 
+  @override
+  Future<Report> regenerate(String inspectionId) async {
+    await _db.mutate(
+      (data) => data.reports.removeWhere((r) => r.inspectionId == inspectionId),
+    );
+    return _generate(inspectionId);
+  }
+
+  Future<Report> _generate(String inspectionId) async {
     var state = await _api.post('/api/inspections/$inspectionId/report');
     var waited = Duration.zero;
     while (true) {
@@ -215,10 +226,6 @@ class RemoteReportRepository implements ReportRepository {
         for (final a in await _inspections.actions(inspectionId))
           if (a.confirmed) a,
       ],
-      supervisorNotes: [
-        for (final o in await _inspections.observations(inspectionId))
-          if (o.text.isNotEmpty) o.text,
-      ].join('\n\n'),
     );
     await _db.mutate((data) => data.reports.add(report));
     return report;
@@ -277,7 +284,6 @@ Report reportFromApi(
   required DateTime generatedAt,
   required Map<String, Incident> incidents,
   required List<CorrectiveAction> confirmedActions,
-  required String supervisorNotes,
 }) {
   final items = [
     for (final item in json['items'] as List<dynamic>)
@@ -291,7 +297,9 @@ Report reportFromApi(
         ? ReportStatus.approved
         : ReportStatus.draft,
     summary: json['summary'] as String,
-    supervisorNotes: supervisorNotes,
+    // Observations already arrive as findings; this is only what the
+    // supervisor writes in the report.
+    supervisorNotes: (json['supervisorNotes'] as String?) ?? '',
     findings: [
       for (final item in items)
         if (item['incidentId'] != null)

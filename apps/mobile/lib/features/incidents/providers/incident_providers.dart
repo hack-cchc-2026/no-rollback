@@ -120,6 +120,11 @@ class IncidentActions {
     _refresh(id);
   }
 
+  Future<void> dismiss(String id) async {
+    await _ref.read(incidentRepositoryProvider).dismiss(id);
+    _refresh(id);
+  }
+
   Future<void> setStatus(String id, IncidentStatus status) async {
     await _ref.read(incidentRepositoryProvider).setStatus(id, status);
     _refresh(id);

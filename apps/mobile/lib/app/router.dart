@@ -145,8 +145,16 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
       GoRoute(
         path: AppRoutes.videoPlayer,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            VideoPlayerScreen(evidence: state.extra! as Evidence),
+        builder: (context, state) {
+          final extra = state.extra!;
+          if (extra is VideoPlayerArgs) {
+            return VideoPlayerScreen(
+              evidence: extra.evidence,
+              startAt: extra.startAt,
+            );
+          }
+          return VideoPlayerScreen(evidence: extra as Evidence);
+        },
       ),
       GoRoute(
         path: AppRoutes.incidentDetail,

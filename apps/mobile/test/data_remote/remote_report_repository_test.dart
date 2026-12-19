@@ -189,6 +189,19 @@ void main() {
     },
   );
 
+  test('regenerating asks the server for a new report', () async {
+    final s = await _setup([_state('DONE')]);
+    await s.repo.generateDraft(_ins);
+
+    final report = await s.repo.regenerate(_ins);
+
+    expect(report.id, 'rep-1');
+    expect(
+      s.calls.where((c) => c.startsWith('POST') && c.endsWith('/report')),
+      hasLength(1),
+    );
+  });
+
   test('a failed generation surfaces the server message', () async {
     final s = await _setup([_state('FAILED', error: 'Sin crédito')]);
     await expectLater(

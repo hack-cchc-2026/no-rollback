@@ -3,6 +3,7 @@ import 'package:obravision_mobile/app/routes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
 import 'package:obravision_mobile/core/theme/app_dimens.dart';
 import 'package:obravision_mobile/core/utils/clock.dart';
@@ -19,11 +20,13 @@ import 'package:obravision_mobile/core/widgets/status_chip.dart';
 import 'package:obravision_mobile/features/incidents/models/incident.dart';
 import 'package:obravision_mobile/features/incidents/providers/incident_providers.dart';
 import 'package:obravision_mobile/features/incidents/widgets/incident_card.dart';
-import 'package:obravision_mobile/features/inspection/models/inspection.dart';
 import 'package:obravision_mobile/features/inspection/models/evidence.dart';
+import 'package:obravision_mobile/features/inspection/models/inspection.dart';
+import 'package:obravision_mobile/features/inspection/models/recorded_video.dart';
 import 'package:obravision_mobile/features/inspection/providers/inspection_providers.dart';
 import 'package:obravision_mobile/features/inspection/widgets/evidence_strip.dart';
 import 'package:obravision_mobile/features/reports/models/report.dart';
+import 'package:obravision_mobile/features/reports/models/report_staleness.dart';
 import 'package:obravision_mobile/features/reports/providers/report_providers.dart';
 import 'package:obravision_mobile/features/reports/widgets/report_text_sheet.dart';
 
@@ -71,7 +74,15 @@ class ReportScreen extends ConsumerWidget {
         );
       }
       final current = report.requireValue;
-      if (current == null) return _NoReport(inspection: found);
+      if (current == null) {
+        return _NoReport(
+          inspection: found,
+          incidents: [
+            for (final i in incidents.requireValue)
+              if (i.inspectionId == found.id) i,
+          ],
+        );
+      }
       return _ReportBody(
         report: current,
         inspection: found,
@@ -87,9 +98,10 @@ class ReportScreen extends ConsumerWidget {
 }
 
 class _NoReport extends ConsumerStatefulWidget {
-  const _NoReport({required this.inspection});
+  const _NoReport({required this.inspection, required this.incidents});
 
   final Inspection inspection;
+  final List<Incident> incidents;
 
   @override
   ConsumerState<_NoReport> createState() => _NoReportState();
@@ -116,6 +128,10 @@ class _NoReportState extends ConsumerState<_NoReport> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final now = ref.watch(clockProvider)();
+    final toReview = widget.incidents.where((i) => i.needsReview).length;
+    // The server writes the report from the reviews, so they come first.
+    final mustReview = !ref.watch(appConfigProvider).isMock && toReview > 0;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.pageMargin),
@@ -135,8 +151,9 @@ class _NoReportState extends ConsumerState<_NoReport> {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Genera un borrador a partir de ${widget.inspection.name}. '
-              'Una persona debe revisarlo antes de aprobarlo.',
+              'Primero revisa las incidencias de ${widget.inspection.name}: '
+              'confirma o descarta cada una. Después genera el borrador, que '
+              'una persona debe revisar antes de aprobarlo.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -152,12 +169,37 @@ class _NoReportState extends ConsumerState<_NoReport> {
                 textAlign: TextAlign.center,
               ),
             ],
-            const SizedBox(height: AppSpacing.lg),
+            if (widget.incidents.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              for (final incident in widget.incidents)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: IncidentCard(
+                    incident: incident,
+                    now: now,
+                    onTap: () => context.push(AppRoutes.incident(incident.id)),
+                  ),
+                ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            if (mustReview)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text(
+                  toReview == 1
+                      ? 'Falta revisar 1 incidencia.'
+                      : 'Faltan por revisar $toReview incidencias.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
             ObraButton.primary(
               label: 'Generar borrador',
               icon: LucideIcons.sparkles,
               loading: _generating,
-              onPressed: _generating ? null : _generate,
+              onPressed: _generating || mustReview ? null : _generate,
             ),
           ],
         ),
@@ -238,6 +280,22 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
         ),
   );
 
+  Future<void> _regenerate() async {
+    final confirmed = await showObraConfirmDialog(
+      context,
+      title: 'Generar el informe de nuevo',
+      message:
+          'Se crea un informe nuevo con tus revisiones actuales. Se borran '
+          'las correcciones que hiciste a este borrador (resumen, notas y '
+          'textos de los hallazgos).',
+      confirmLabel: 'Generar de nuevo',
+    );
+    if (!confirmed) return;
+    await _run(
+      () => ref.read(reportActionsProvider).regenerate(report.inspectionId),
+    );
+  }
+
   Future<void> _approve() async {
     final confirmed = await showObraConfirmDialog(
       context,
@@ -282,6 +340,10 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
         AppSpacing.xl,
       ),
       children: [
+        if (reportIsOutdated(report, incidents)) ...[
+          _OutdatedBanner(busy: _busy, onRegenerate: _regenerate),
+          const SizedBox(height: AppSpacing.md),
+        ],
         Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.xs,
@@ -375,14 +437,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           ObraCard(
             onTap: () => context.push(
               AppRoutes.videoPlayer,
-              extra: Evidence(
-                id: 'VID-${inspection.id}',
-                inspectionId: inspection.id,
-                kind: EvidenceKind.video,
-                storage: EvidenceStorage.network,
-                path: inspection.videoUrl!,
-                capturedAt: inspection.startedAt,
-              ),
+              extra: recordedVideoOf(inspection),
             ),
             child: Row(
               children: [
@@ -594,6 +649,52 @@ class _FindingTile extends StatelessWidget {
               ],
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Warns that incident reviews changed after the report was written.
+class _OutdatedBanner extends StatelessWidget {
+  const _OutdatedBanner({required this.busy, required this.onRegenerate});
+
+  final bool busy;
+  final VoidCallback onRegenerate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ObraCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.triangleAlert, color: theme.colorScheme.error),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'El informe quedó desactualizado',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Cambiaste la revisión de alguna incidencia después de generarlo. '
+            'Si lo generas de nuevo se borran las correcciones que hiciste.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ObraButton.secondary(
+            label: 'Generar de nuevo',
+            icon: LucideIcons.refreshCw,
+            onPressed: busy ? null : onRegenerate,
+          ),
         ],
       ),
     );

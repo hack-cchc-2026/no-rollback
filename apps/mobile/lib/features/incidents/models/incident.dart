@@ -39,6 +39,8 @@ class Incident {
     this.correctiveAction,
     this.resolvedAt,
     this.resolutionNote,
+    this.photoUrls = const [],
+    this.startedMs,
   });
 
   factory Incident.fromJson(Map<String, dynamic> json) => Incident(
@@ -60,6 +62,8 @@ class Incident {
         ? null
         : DateTime.parse(json['resolvedAt'] as String),
     resolutionNote: json['resolutionNote'] as String?,
+    photoUrls: (json['photoUrls'] as List<dynamic>? ?? const []).cast<String>(),
+    startedMs: json['startedMs'] as int?,
   );
 
   final String id;
@@ -80,6 +84,14 @@ class Incident {
   final DateTime? resolvedAt;
   final String? resolutionNote;
 
+  /// Photos the server holds for this incident, in the order it sends them
+  /// (the person's crop first, then the whole frame).
+  final List<String> photoUrls;
+
+  /// Milliseconds since the inspection began, where the incident starts in
+  /// the recorded video.
+  final int? startedMs;
+
   /// The same incident after a review decision. Going back to pending clears
   /// the resolution.
   Incident withReview(IncidentStatus next, {String? note, DateTime? at}) =>
@@ -99,12 +111,20 @@ class Incident {
         correctiveAction: correctiveAction,
         resolvedAt: next == IncidentStatus.resolved ? at : null,
         resolutionNote: next == IncidentStatus.resolved ? note : null,
+        photoUrls: photoUrls,
+        startedMs: startedMs,
       );
 
   String get category => type.category;
   bool get isResolved => status == IncidentStatus.resolved;
   bool get isOpen => !isResolved;
   bool get isVision => source == IncidentSource.vision;
+
+  /// A vision incident the supervisor reviewed and threw out.
+  bool get isDismissed => isResolved && resolutionNote == dismissedNote;
+
+  /// A vision incident nobody has reviewed yet.
+  bool get needsReview => isVision && status == IncidentStatus.pending;
 
   /// Vision detections are never final: a person must review them.
   bool get requiresHumanReview => isVision;
@@ -144,6 +164,8 @@ class Incident {
       resolutionNote: clearResolution
           ? null
           : (resolutionNote ?? this.resolutionNote),
+      photoUrls: photoUrls,
+      startedMs: startedMs,
     );
   }
 
@@ -163,5 +185,7 @@ class Incident {
     'correctiveAction': correctiveAction,
     'resolvedAt': resolvedAt?.toIso8601String(),
     'resolutionNote': resolutionNote,
+    'photoUrls': photoUrls,
+    'startedMs': startedMs,
   };
 }

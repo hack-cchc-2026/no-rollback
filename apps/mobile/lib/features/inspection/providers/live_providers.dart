@@ -148,10 +148,14 @@ class InspectionActions {
     _refresh(id);
   }
 
-  /// Closes the inspection and prepares its simulated report draft.
+  /// Closes the inspection. With the real backend the report waits until the
+  /// supervisor has reviewed every incident; the simulated one prepares its
+  /// draft right away.
   Future<void> finish(String id) async {
     await _repo.finish(id);
-    await _ref.read(reportActionsProvider).generateDraft(id);
+    if (_ref.read(appConfigProvider).isMock) {
+      await _ref.read(reportActionsProvider).generateDraft(id);
+    }
     _refresh(id);
   }
 

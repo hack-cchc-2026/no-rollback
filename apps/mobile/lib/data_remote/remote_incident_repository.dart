@@ -68,6 +68,13 @@ class RemoteIncidentRepository implements IncidentRepository {
     return _local.resolve(id, note: note);
   }
 
+  @override
+  Future<Incident> dismiss(String id) async {
+    final current = await _requireVision(id);
+    if (current != null) await _review(id, 'DISMISSED');
+    return _local.dismiss(id);
+  }
+
   /// The mirrored incident when it came from vision, null when it is manual.
   Future<Incident?> _requireVision(String id) async {
     final incident = await _local.get(id);
@@ -128,6 +135,8 @@ Incident mergeIncident({required Incident local, required Incident remote}) {
     correctiveAction: local.correctiveAction,
     resolvedAt: base.resolvedAt,
     resolutionNote: base.resolutionNote,
+    photoUrls: remote.photoUrls,
+    startedMs: remote.startedMs,
   );
 }
 
@@ -167,5 +176,10 @@ Incident incidentFromApi(Map<String, dynamic> json, Inspection inspection) {
         ? DateTime.parse(reviewedAt).toLocal()
         : null,
     resolutionNote: dismissed ? dismissedNote : null,
+    photoUrls: [
+      for (final url in json['photoUrls'] as List<dynamic>? ?? const [])
+        url as String,
+    ],
+    startedMs: json['startedMs'] as int,
   );
 }

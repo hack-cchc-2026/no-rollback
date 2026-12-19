@@ -521,3 +521,18 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
 - **Consecuencias:** el modo simulado no cambia. Siguen siendo locales, sin endpoint: el perfil del supervisor, la lista
   de proyectos que se usa al crear una inspección, las preferencias y las acciones correctivas.
 
+
+## D-046 — Con el servidor real, primero se revisa y después se genera el informe
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (acordada con quien mantiene el backend)
+- **Decisión:** al finalizar una inspección con `DATA_SOURCE=remote` ya no se pide el informe. La pantalla del informe
+  lista las incidencias para confirmarlas o descartarlas (detalle de la incidencia) y solo permite generar el borrador
+  cuando no queda ninguna pendiente. Si después se cambia una revisión, el informe avisa que quedó desactualizado y
+  ofrece generarlo de nuevo, advirtiendo que se pierden las correcciones (`POST /report` otra vez). El modo simulado
+  sigue preparando el borrador al finalizar.
+- **Otros cambios:** el detalle de la incidencia muestra todas las `photoUrls` (recorte y fotograma completo) con zoom
+  y deslizamiento, y "Ver en el video" abre `videoUrl` 3 segundos antes de `startedMs`. Las observaciones ya no se copian
+  en `supervisorNotes`: llegan como hallazgos y ese campo queda para lo que escribe el supervisor. La transcripción se
+  corrige desde el detalle de la grabación (`PATCH /api/observations/{id}`), antes de generar el informe.
+- **Consecuencias:** los informes guardados antes de este cambio pueden traer observaciones en las notas; se arreglan
+  generándolos de nuevo. `trackId` no se usa ni se muestra.

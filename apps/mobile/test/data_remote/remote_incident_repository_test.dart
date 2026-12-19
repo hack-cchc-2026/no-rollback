@@ -44,7 +44,10 @@ Map<String, dynamic> _incident({
   'confidence': 0.91,
   'reviewStatus': review,
   'reviewedAt': null,
-  'photoUrls': <String>[],
+  'photoUrls': [
+    'http://host:8000/api/photos/a',
+    'http://host:8000/api/photos/b',
+  ],
 };
 
 class _Setup {
@@ -108,6 +111,28 @@ void main() {
     expect(incident.confidence, 0.91);
     expect(incident.detectedAt.toUtc(), DateTime.utc(2026, 12, 19, 10, 1, 30));
     expect(incident.location, 'Piso 2');
+  });
+
+  test('keeps the photos and the moment in the video', () async {
+    final s = await _setup();
+
+    final incident = (await s.repo.list(inspectionId: _ins)).single;
+
+    expect(incident.photoUrls, [
+      'http://host:8000/api/photos/a',
+      'http://host:8000/api/photos/b',
+    ]);
+    expect(incident.startedMs, 90000);
+  });
+
+  test('dismissing sends DISMISSED and marks it as dismissed', () async {
+    final s = await _setup();
+    await s.repo.list(inspectionId: _ins);
+
+    final updated = await s.repo.dismiss(_inc);
+
+    expect(s.review, ['DISMISSED']);
+    expect(updated.isDismissed, isTrue);
   });
 
   test('a missing vest is a warning', () {

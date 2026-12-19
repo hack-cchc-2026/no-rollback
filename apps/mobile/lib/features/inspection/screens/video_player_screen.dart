@@ -11,9 +11,16 @@ import 'package:video_player/video_player.dart';
 /// Plays a video evidence: a local one never leaves the phone, a server one
 /// already has the faces covered.
 class VideoPlayerScreen extends StatefulWidget {
-  const VideoPlayerScreen({required this.evidence, super.key});
+  const VideoPlayerScreen({
+    required this.evidence,
+    this.startAt = Duration.zero,
+    super.key,
+  });
 
   final Evidence evidence;
+
+  /// Where playback begins; anything but zero also starts playing.
+  final Duration startAt;
 
   @override
   State<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
@@ -40,7 +47,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         Uri.parse(evidence.path),
       ),
     };
-    _initialization = _controller.initialize();
+    _initialization = _controller.initialize().then((_) async {
+      if (widget.startAt == Duration.zero) return;
+      await _controller.seekTo(widget.startAt);
+      await _controller.play();
+    });
   }
 
   Future<void> _retry() async {
@@ -179,4 +190,12 @@ class _Player extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Route argument to open the player at a given moment.
+class VideoPlayerArgs {
+  const VideoPlayerArgs(this.evidence, {this.startAt = Duration.zero});
+
+  final Evidence evidence;
+  final Duration startAt;
 }
