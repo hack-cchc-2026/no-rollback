@@ -307,3 +307,22 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
 - **Android:** se declara `INTERNET` y `usesCleartextTraffic`, porque el worker y las placas se sirven por `http://` en la
   red local y Android 9+ lo bloquea por defecto. Es un riesgo aceptado para el MVP: no usar redes no confiables.
 
+## D-030 — Funciones nativas: asistente, evidencia y permisos
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA · **Aplica D-020 y D-021**
+- **Servicios:** permisos, cámara, grabadora, reproductor y almacenamiento van detrás de interfaces
+  (`core/native`) y se sustituyen en las pruebas. Los archivos quedan en `Documentos/obravision/inspections/<id>/media/`,
+  fuera de git y sin subirse.
+- **Permisos:** se piden al usar la función, no al abrir la app. Si el sistema ya no vuelve a preguntar, el diálogo lleva
+  a los ajustes del teléfono. El micrófono es opcional para video: sin permiso, se graba sin audio y se avisa.
+- **Asistente:** la grabación de voz es real; la transcripción que aparece en el cuadro de texto es un texto de
+  ejemplo marcado "Transcripción simulada", editable (al editarlo la marca desaparece) y desactivable con la preferencia
+  de transcripción automática. La respuesta del agente son reglas por palabras clave, marcada "Simulado".
+- **Confirmación humana:** el agente solo propone. "Confirmar" crea un hallazgo manual (nunca de visión) y una acción
+  correctiva confirmada, ligados entre sí, que entran al informe. Las fotos adjuntas quedan ligadas al hallazgo.
+- **Fotos y rostros:** las fotos no llevan la marca de rostros (son imágenes fijas de riesgos); el video sí y nunca va al
+  informe. Si el equipo decide que las fotos de personas también deben marcarse, es un cambio de una línea.
+- **Compilación:** `permission_handler_android` exige compilar contra la API 37, por eso `compileSdk = 37`.
+- **Límite conocido:** las respuestas del agente de esta pantalla no se guardan; al salir quedan solo la observación y lo
+  que se haya confirmado.
+

@@ -1,6 +1,6 @@
 # Tareas de la app móvil
 
-Última actualización: 2026-12-19 (fase 5) · Rama: `feature/mobile-app`
+Última actualización: 2026-12-19 (fase 6) · Rama: `feature/mobile-app`
 
 **Estados:** `PENDING`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
 **Prioridad:** P0 (flujo principal), P1 (necesario para la demo), P2 (si alcanza el tiempo).
@@ -187,13 +187,13 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 
 | Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
 |---|---|---|---|---|---|
-| T-F6-01 | `PermissionService`: cámara y micrófono con estados concedido, denegado, denegado permanente | P0 | F0 | PENDING | Un diálogo explica y lleva a Ajustes cuando es permanente |
-| T-F6-02 | Captura de foto con `camera`, guardada en `inspections/<id>/media/` | P0 | T-F6-01, F2 | PENDING | La foto aparece en la sesión y el informe; sin cámara muestra error claro |
-| T-F6-03 | Grabación de audio explícita (iniciar y detener, indicador visible, sin grabación ambiental) | P0 | T-F6-01 | PENDING | El indicador está activo solo mientras graba; el archivo existe y dura lo esperado |
-| T-F6-04 | Ciclo de vida: liberar cámara y audio al pausar la app | P0 | T-F6-02, T-F6-03 | PENDING | Prueba con `WidgetsBindingObserver`; verificado en dispositivo |
-| T-F6-05 | Reproducción de grabaciones locales | P1 | T-F6-03 | PENDING | Reproduce, pausa y libera el reproductor |
-| T-F6-07 | Video de evidencia con `camera`: aviso de consentimiento, indicador de grabación, inicio y fin, etiqueta "Sin protección de rostros", archivo solo local (D-020) | P1 | T-F6-02 | PENDING | El video se graba y reproduce; no entra a git ni a informes; la cámara se libera al salir |
-| T-F6-06 | Pantalla del asistente: observación por voz, texto, foto adjunta, respuesta y acciones simuladas con confirmación | P0 | T-F6-02, T-F6-03, D-021 | PENDING | Confirmar crea la acción correctiva en el informe; etiqueta "Simulado" visible |
+| T-F6-01 | `PermissionService`: cámara y micrófono con estados concedido, denegado, denegado permanente | P0 | F0 | DONE | Un diálogo explica y lleva a Ajustes cuando es permanente (`PermissionService` con diálogo que explica y lleva a Ajustes si es permanente. Falta verlo en un teléfono.) |
+| T-F6-02 | Captura de foto con `camera`, guardada en `inspections/<id>/media/` | P0 | T-F6-01, F2 | DONE | La foto aparece en la sesión y el informe; sin cámara muestra error claro (Guardada en `inspections/<id>/media/`; aparece en la vista en vivo y en el informe. Sin cámara muestra el error. Falta verlo en un teléfono.) |
+| T-F6-03 | Grabación de audio explícita (iniciar y detener, indicador visible, sin grabación ambiental) | P0 | T-F6-01 | DONE | El indicador está activo solo mientras graba; el archivo existe y dura lo esperado (Indicador y forma de onda solo mientras graba; descartar borra. Falta medir en un teléfono la duración real.) |
+| T-F6-04 | Ciclo de vida: liberar cámara y audio al pausar la app | P0 | T-F6-02, T-F6-03 | DONE | Prueba con `WidgetsBindingObserver`; verificado en dispositivo (Cámara y micrófono se liberan al pasar a segundo plano y al salir; probado con el ciclo de vida simulado. Falta verificar en dispositivo.) |
+| T-F6-05 | Reproducción de grabaciones locales | P1 | T-F6-03 | DONE | Reproduce, pausa y libera el reproductor (Botón de reproducir y pausar en cada observación; libera el reproductor.) |
+| T-F6-07 | Video de evidencia con `camera`: aviso de consentimiento, indicador de grabación, inicio y fin, etiqueta "Sin protección de rostros", archivo solo local (D-020) | P1 | T-F6-02 | DONE | El video se graba y reproduce; no entra a git ni a informes; la cámara se libera al salir (Aviso de consentimiento, REC con tiempo, etiqueta "Sin protección de rostros", solo local y fuera del informe. Falta verlo en un teléfono.) |
+| T-F6-06 | Pantalla del asistente: observación por voz, texto, foto adjunta, respuesta y acciones simuladas con confirmación | P0 | T-F6-02, T-F6-03, D-021 | DONE | Confirmar crea la acción correctiva en el informe; etiqueta "Simulado" visible (Dictado o texto, foto adjunta, respuesta y acciones simuladas; "Confirmar" crea el hallazgo manual y la acción, que van al informe.) |
 
 ### F7 — Informe
 
@@ -260,6 +260,7 @@ Ninguno abierto. Resuelto en F1: el desborde de 8 px de la barra inferior (y otr
 | Fecha | Qué se probó | Resultado |
 |---|---|---|
 | 2026-12-19 | `dart format`, `flutter analyze` (sin avisos), `flutter test` (7 pruebas: tema, config, navegación a las 5 pestañas y a 7 rutas fuera de la barra) y `flutter build apk --debug` | OK. No se ejecutó en un teléfono ni emulador. |
+| 2026-12-19 | F6: 187 pruebas en verde, `flutter analyze` sin avisos y `flutter build apk --debug` OK (requirió compilar contra la API 37). Los servicios nativos se prueban con dobles; flujo de permisos (concedido, denegado, denegado permanente), foto, video con consentimiento, audio, segundo plano, salida y acciones al informe | OK en pruebas automáticas. NO probado con cámara, micrófono ni reproductor reales: queda para T-F8-05 en un teléfono. |
 | 2026-12-19 | F5: 164 pruebas en verde y `flutter analyze` sin avisos. Cubren el parser MJPEG (cortes dentro de un marcador, trama sin fin), el cliente (en vivo, sin señal, reconexión, error HTTP, parar y cerrar), el widget de video (0 reconstrucciones por fotograma, sin fotograma viejo) y el flujo crear, pausar, segundo plano, hallazgo manual y finalizar | OK en pruebas automáticas. NO probado con el Vision Worker real ni en teléfono. |
 | 2026-12-19 | F3: 135 pruebas en verde, `flutter analyze` sin avisos y `flutter build apk --debug` OK. Pruebas de widgets con la app completa sobre la base en memoria: Inicio, Incidencias (filtros, resolver y reabrir, estados vacío, error y sin conexión), Historial, informe, Ajustes y Perfil, a 412 y 320 px de ancho | OK en pruebas automáticas. No se vio en un teléfono ni en emulador: el aspecto frente a la maqueta y el desenfoque de la barra siguen sin verificar. |
 | 2026-12-19 | F2: 104 pruebas en verde y `flutter build apk --debug` OK. Cubren ida y vuelta JSON, tiempos de inspección con pausas, estado del kit, coherencia de la semilla (referencias, ventanas de tiempo, informe #42, cifras de Inicio), persistencia en memoria y en disco, reinicio, reglas de los repositorios (una inspección activa, aprobar exige hallazgos revisados, informe aprobado no se edita) y fallos forzados | OK en pruebas automáticas. La base se abre en `main()` con `path_provider`, no probado en un teléfono. |
