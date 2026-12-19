@@ -25,10 +25,14 @@ final activeInspectionProvider = FutureProvider<Inspection?>(
   (ref) => ref.watch(inspectionRepositoryProvider).findActive(),
 );
 
-/// Preference set in Settings wins over the build-time `STREAM_URL`.
+/// With the real backend the active session brings its own video URL. Then
+/// the preference set in Settings, then the build-time `STREAM_URL`.
 final streamUrlProvider = FutureProvider<String?>((ref) async {
   final preferences = await ref.watch(preferencesProvider.future);
-  return preferences.streamUrl ?? ref.watch(appConfigProvider).streamUrl;
+  final active = await ref.watch(activeInspectionProvider.future);
+  return active?.streamUrl ??
+      preferences.streamUrl ??
+      ref.watch(appConfigProvider).streamUrl;
 });
 
 /// Without a configured URL the app falls back to the simulated source.

@@ -17,6 +17,7 @@ class Inspection {
     this.pausedAt,
     this.pausedTotal = Duration.zero,
     this.ppeChecks = 0,
+    this.streamUrl,
   });
 
   factory Inspection.fromJson(Map<String, dynamic> json) => Inspection(
@@ -33,6 +34,7 @@ class Inspection {
     pausedAt: _date(json['pausedAt']),
     pausedTotal: Duration(milliseconds: json['pausedTotalMs'] as int? ?? 0),
     ppeChecks: json['ppeChecks'] as int? ?? 0,
+    streamUrl: json['streamUrl'] as String?,
   );
 
   final String id;
@@ -51,6 +53,9 @@ class Inspection {
   /// PPE detections evaluated during the session (denominator for the
   /// "detections without finding" metric).
   final int ppeChecks;
+
+  /// Processed video of this session, as the server reports it.
+  final String? streamUrl;
 
   bool get isFinished => status == InspectionStatus.finished;
 
@@ -121,6 +126,7 @@ class Inspection {
       pausedAt: clearPausedAt ? null : (pausedAt ?? this.pausedAt),
       pausedTotal: pausedTotal ?? this.pausedTotal,
       ppeChecks: ppeChecks ?? this.ppeChecks,
+      streamUrl: streamUrl,
     );
   }
 
@@ -138,6 +144,7 @@ class Inspection {
     'pausedAt': pausedAt?.toIso8601String(),
     'pausedTotalMs': pausedTotal.inMilliseconds,
     'ppeChecks': ppeChecks,
+    'streamUrl': streamUrl,
   };
 }
 

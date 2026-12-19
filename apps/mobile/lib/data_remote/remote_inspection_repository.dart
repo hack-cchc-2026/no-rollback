@@ -368,5 +368,6 @@ Inspection inspectionFromApi(Map<String, dynamic> json) {
     status: status,
     startedAt: startedAt,
     endedAt: endedAt == null ? null : DateTime.parse(endedAt).toLocal(),
+    streamUrl: json['streamUrl'] as String?,
   );
 }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:obravision_mobile/app/repository_providers.dart';
 import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
+import 'package:obravision_mobile/data_remote/remote_inspection_repository.dart';
 import 'package:obravision_mobile/features/inspection/models/camera_source.dart';
 import 'package:obravision_mobile/features/inspection/models/inspection.dart';
 import 'package:obravision_mobile/features/recommendations/models/recommendation.dart';
@@ -51,12 +52,32 @@ void main() {
     expect(reply.simulated, isFalse);
   });
 
+  streamUrlTests();
+
   test('simulated data stays available in mock mode', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     expect(
       await container.read(recommendationRepositoryProvider).list(),
       isNotEmpty,
+    );
+  });
+}
+
+void streamUrlTests() {
+  test('the inspection keeps the video URL the server reports', () {
+    final inspection = inspectionFromApi({
+      'id': 'abc',
+      'project': 'Obra',
+      'sector': 'A',
+      'status': 'ACTIVE',
+      'createdAt': '2026-12-19T17:33:53-03:00',
+      'streamUrl': 'http://10.0.0.1:8001/streams/abc/processed',
+    });
+    expect(inspection.streamUrl, 'http://10.0.0.1:8001/streams/abc/processed');
+    expect(
+      Inspection.fromJson(inspection.toJson()).streamUrl,
+      inspection.streamUrl,
     );
   });
 }
