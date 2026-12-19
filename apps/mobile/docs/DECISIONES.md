@@ -394,3 +394,44 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
 - **Consecuencias:** la aprobación del informe **no llega al servidor** y no se debe presentar como tal. El kit se
   toma de `KIT_ID` hasta tener el QR. Probado solo con un servidor falso; falta una prueba contra el servidor real.
 
+
+## D-036 — Reportes por período y patrones: por hora, sector y tipo de EPP, nunca por persona
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (plan aprobado por Luis) · **Aplica D-035**
+- **Contexto:** la maqueta agrega Reporte diario, Reporte semanal y Patrones de seguridad. `develop` ya expone
+  `GET /api/summaries` y `GET /api/patterns` (`backend/API.md`), calculados sin IA.
+- **Decisión:** los modelos de la app (`features/analytics`) tienen la misma forma que esas respuestas. Los
+  agrupan hora, día, sector y tipo de EPP; ningún modelo, pantalla ni texto agrupa o clasifica por persona
+  (`trackId` no se usa). El cumplimiento solo se muestra si llega `ppeTime`; `unknownMs` se muestra aparte como
+  "sin evidencia" y nunca suma como cumplimiento. La semana va de lunes a domingo, igual que el backend.
+- **Modo simulado:** `MockAnalyticsRepository` calcula resumen y patrones con las mismas reglas del backend (mínimo
+  5 casos, 3 días y ventana de 90 minutos) sobre una lista de casos de ejemplo. Con `DATA_SOURCE=remote` se usará
+  la API (fase siguiente).
+- **Alternativas:** cifras fijas escritas a mano para cada pantalla (no se mantienen coherentes entre diario,
+  semanal y patrones y no respetan los filtros).
+
+## D-037 — Recomendaciones con IA y extracción de observaciones: las genera el backend
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (plan aprobado por Luis)
+- **Contexto:** la maqueta muestra recomendaciones por día y semana, un detalle editable con fuentes y una
+  transcripción de la que se extraen observaciones. No hay endpoint (`docs/propuesta-endpoints-backend.md`).
+- **Decisión:** Flutter nunca llama a Claude ni a GPT y no guarda claves. La app define contratos tipados
+  (`Recommendation` con `sources`: inspección, incidencia, foto, momento de video, fragmento de transcripción y
+  patrón; extracción de observaciones) y los implementa con datos de ejemplo marcados "Simulado" hasta que backend
+  acuerde la forma. Una recomendación se edita, valida o descarta en el teléfono y nunca se aplica sola. Lo
+  extraído del audio es una observación del supervisor, nunca una detección de YOLO.
+- **Consecuencias:** cuando backend publique los endpoints se agrega la implementación remota sin tocar pantallas.
+  La parte de D-021 sobre la transcripción simulada se reemplazará al integrar las observaciones por API.
+
+## D-038 — Datos de ejemplo de los reportes: coherentes y corregidos respecto de la maqueta
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Contexto:** la maqueta se hizo sin cruzar cifras. La semana "12–18 DIC" era de sábado a viernes con un gráfico
+  de lunes a sábado; "‑14%" no coincidía con 24 casos contra 26; el diario decía "12 inspecciones" y listaba 2.
+- **Decisión:** una sola lista de casos de ejemplo alimenta las tres pantallas. Conserva las cifras de la maqueta
+  (día: 2 sin casco y 4 sin chaleco en 12 inspecciones y 4 h 12 min; semana: 17 sin chaleco y 7 sin casco contra 15
+  y 11, 48 inspecciones y 16 h 40 min; foco de chaleco en Sector B · Acopio de 14:00 a 15:30 con 9 casos y 53%;
+  casco en Nivel 3 de 9:30 a 11:00). Se corrige la semana (lunes a viernes) y la variación total, que se calcula
+  (‑8%). Las fechas se ubican respecto del último viernes anterior a hoy.
+- **Consecuencias:** los datos de ejemplo no incluyen el proyecto "Obra Demo" del servidor ni se mezclan con la
+  semilla de inspecciones; se unirán cuando las recomendaciones apunten a inspecciones reales (fase 4).
