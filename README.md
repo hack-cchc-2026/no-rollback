@@ -42,7 +42,12 @@ PostgreSQL 15 o superior, instalado en la máquina. La primera vez:
 ```bash
 psql -d postgres -c "CREATE ROLE obravision LOGIN" -c "CREATE DATABASE obravision OWNER obravision"
 uv run alembic upgrade head
+uv run python -m obravision.database.seed
 ```
+
+El último comando carga `seeds/default.json`: kits, dispositivos, proyectos con sectores y supervisores. Se puede
+repetir: agrega o actualiza, nunca borra. Para otros datos, pasar la ruta de un archivo con el mismo formato. No
+versionar nombres de personas reales.
 
 Si tu PostgreSQL exige clave, agrégala en `DATABASE_URL`. Los modelos están en `modules/*/models.py`. Al cambiarlos,
 generar la migración y revisarla antes de aplicarla:
