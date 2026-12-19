@@ -12,7 +12,7 @@ from random import Random
 from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, model_validator
-from sqlalchemy import delete, select
+from sqlalchemy import ColumnElement, String, cast, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -66,7 +66,7 @@ class InspectionSeed(SeedModel):
 
 class DemoData(SeedModel):
     project: Name
-    # Everything recorded with this kit is replaced, so it can never be a real one.
+    # The app can also record with this kit: only the simulated inspections are replaced.
     kit: Annotated[str, StringConstraints(pattern=r"^DEMO-[A-Z0-9-]{1,50}$")]
     supervisor: Name
     last_day: date | None = Field(default=None, description="Yesterday when empty.")
@@ -138,7 +138,8 @@ def load(session: Session, data: DemoData, today: date) -> None:
 
 def clear(session: Session, kit: str) -> None:
     _drop_unused(session, _clear_inspections(session, kit))
-    session.execute(delete(HardwareKit).where(HardwareKit.code == kit))
+    used = select(Inspection.id).where(Inspection.kit_id == HardwareKit.id).exists()
+    session.execute(delete(HardwareKit).where(HardwareKit.code == kit, ~used))
     session.commit()
 
 
@@ -282,9 +283,9 @@ def _add_report(
 
 def _clear_inspections(session: Session, kit: str) -> set[uuid.UUID]:
     """Incidents, observations, metrics and reports go with their inspection."""
-    owned = Inspection.kit_id.in_(select(HardwareKit.id).where(HardwareKit.code == kit))
-    sectors = set(session.scalars(select(Inspection.sector_id).where(owned)))
-    session.execute(delete(Inspection).where(owned))
+    simulated = _simulated(kit)
+    sectors = set(session.scalars(select(Inspection.sector_id).where(simulated)))
+    session.execute(delete(Inspection).where(simulated))
     session.expire_all()
     return sectors
 
@@ -298,6 +299,12 @@ def _drop_unused(session: Session, sector_ids: set[uuid.UUID]) -> None:
     session.execute(delete(Project).where(Project.id.in_(projects), ~has_sectors))
 
 
+def _simulated(kit: str) -> ColumnElement[bool]:
+    """Simulated ids are UUID version 5 (see `_id`); the ones of the API are version 4."""
+    owned = Inspection.kit_id.in_(select(HardwareKit.id).where(HardwareKit.code == kit))
+    return owned & (func.substr(cast(Inspection.id, String), 15, 1) == "5")
+
+
 def _id(key: str) -> uuid.UUID:
     return uuid.uuid5(uuid.NAMESPACE_URL, f"obravision-demo:{key}")
 
@@ -308,9 +315,7 @@ def _clock(ms: int) -> str:
 
 def overview(session: Session, kit: str) -> str:
     """What the screens will show, to adjust the file without opening the app."""
-    inspections = session.scalars(
-        select(Inspection).join(HardwareKit, Inspection.kit_id == HardwareKit.id).where(HardwareKit.code == kit)
-    ).all()
+    inspections = session.scalars(select(Inspection).where(_simulated(kit))).all()
     weeks: dict[date, Counter[str]] = defaultdict(Counter)
     hours: Counter[tuple[str, str, int]] = Counter()
     for inspection in inspections:
