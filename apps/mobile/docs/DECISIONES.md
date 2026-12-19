@@ -536,3 +536,12 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   corrige desde el detalle de la grabación (`PATCH /api/observations/{id}`), antes de generar el informe.
 - **Consecuencias:** los informes guardados antes de este cambio pueden traer observaciones en las notas; se arreglan
   generándolos de nuevo. `trackId` no se usa ni se muestra.
+
+## D-047 — La app no cuenta personas, solo posibles faltas
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (sigue el contrato de `backend/API.md`)
+- **Decisión:** el panel de detección de la inspección en vivo ya no muestra "Personas" ni "Sin hallazgo": solo
+  "Posibles faltas". `trackId` no se lee. Una incidencia de visión sin fotos avisa que no las tiene y deja decidir con el
+  video. `photoUrls` se muestra en el orden del servidor: primero el recorte de la persona y luego la escena completa.
+- **Consecuencias:** el video en vivo ya usaba el `streamUrl` de `/start` (D-045). Una falta repetida en menos de 30 s
+  llega como una sola incidencia; la app no la agrupa por su cuenta.

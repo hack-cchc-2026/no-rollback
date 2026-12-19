@@ -429,9 +429,7 @@ class _DetectionPanel extends ConsumerWidget {
           else ...[
             Row(
               children: [
-                stat('Personas', '${detections.people}'),
-                stat('Sin hallazgo', '${detections.withoutFinding}'),
-                stat('Posible falta', '${detections.possibleViolations}'),
+                stat('Posibles faltas', '${detections.possibleViolations}'),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),

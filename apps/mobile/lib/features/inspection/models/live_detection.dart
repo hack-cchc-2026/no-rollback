@@ -28,7 +28,5 @@ class LiveDetections {
   final bool available;
   final bool simulated;
 
-  int get people => boxes.length;
   int get possibleViolations => boxes.where((b) => b.isViolation).length;
-  int get withoutFinding => people - possibleViolations;
 }

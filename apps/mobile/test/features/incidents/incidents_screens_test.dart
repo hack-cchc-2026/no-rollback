@@ -81,6 +81,27 @@ void main() {
     expect(find.text('91 %'), findsOneWidget);
   });
 
+  testWidgets('a vision incident without photos says so', (tester) async {
+    final app = await TestApp.pump(
+      tester,
+      initialLocation: AppRoutes.incident('INC-0103'),
+    );
+    final incident = app.db.data.incidents.firstWhere(
+      (i) => i.id == 'INC-0103',
+    );
+    final hasPhoto =
+        incident.photoUrls.isNotEmpty ||
+        app.db.data.evidence.any(
+          (e) =>
+              e.incidentId == incident.id ||
+              incident.evidenceIds.contains(e.id),
+        );
+    expect(
+      find.textContaining('no tiene fotos'),
+      hasPhoto ? findsNothing : findsOneWidget,
+    );
+  });
+
   testWidgets('shows a friendly state for an unknown id', (tester) async {
     await TestApp.pump(tester, initialLocation: AppRoutes.incident('INC-9999'));
     expect(find.text('Incidencia no encontrada'), findsOneWidget);

@@ -149,6 +149,27 @@ class _BodyState extends ConsumerState<_Body> {
           _PhotoGallery(photos: photos),
           const SizedBox(height: AppSpacing.md),
         ],
+        if (photos.isEmpty && incident.isVision) ...[
+          ObraCard(
+            child: Row(
+              children: [
+                Icon(LucideIcons.imageOff, color: muted),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    video == null
+                        ? 'Esta incidencia no tiene fotos. Cuando termine la '
+                              'inspección podrás decidir con el video.'
+                        : 'Esta incidencia no tiene fotos. Decide con el '
+                              'video.',
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         if (video != null && incident.startedMs != null) ...[
           ObraButton.secondary(
             label: 'Ver en el video',
