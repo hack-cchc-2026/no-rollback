@@ -1,3 +1,3 @@
 # Infraestructura
 
-Aquí irá `docker-compose.yml` con PostgreSQL y Mosquitto cuando la API los use.
+Los servicios corren directo en la máquina, sin Docker. Aquí irá la configuración de Mosquitto cuando se use.

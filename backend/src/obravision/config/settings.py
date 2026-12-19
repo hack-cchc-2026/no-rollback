@@ -28,6 +28,7 @@ class Settings(BaseSettings):
 
     api_port: int = 8000
     vision_port: int = 8001
+    database_url: str = "postgresql+psycopg://obravision@localhost:5432/obravision"
     frame_source: FrameSourceKind = FrameSourceKind.USB
     camera_url: str = ""
     usb_camera_index: int = 0

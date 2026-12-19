@@ -35,6 +35,25 @@ uv run uvicorn obravision.api.main:app --port 8000
 uv run python -m obravision.computer_vision
 ```
 
+### Base de datos
+
+PostgreSQL 15 o superior, instalado en la máquina. La primera vez:
+
+```bash
+psql -d postgres -c "CREATE ROLE obravision LOGIN" -c "CREATE DATABASE obravision OWNER obravision"
+uv run alembic upgrade head
+```
+
+Si tu PostgreSQL exige clave, agrégala en `DATABASE_URL`. Los modelos están en `modules/*/models.py`. Al cambiarlos,
+generar la migración y revisarla antes de aplicarla:
+
+```bash
+uv run alembic revision --autogenerate -m "describe change"
+uv run alembic upgrade head
+```
+
+Una migración ya integrada no se edita: se crea otra.
+
 ### Probar el video
 
 Descargar antes los pesos (`backend/models/README.md`). En `.env`, `FRAME_SOURCE` acepta por ahora `usb` (webcam)
