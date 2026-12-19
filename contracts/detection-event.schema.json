@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IncidentDetectedEvent",
+  "description": "Vision Worker -> API. Draft v1.",
+  "type": "object",
+  "required": ["schemaVersion", "eventId", "eventType", "sessionId", "deviceId", "elapsedMs", "frameId", "trackId", "incident", "evidenceIds"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "eventId": { "type": "string", "description": "Idempotency key." },
+    "eventType": { "const": "INCIDENT_DETECTED" },
+    "sessionId": { "type": "string" },
+    "deviceId": { "type": "string" },
+    "elapsedMs": { "type": "integer", "minimum": 0 },
+    "frameId": { "type": "integer", "minimum": 0 },
+    "trackId": { "type": "integer", "description": "Session-scoped; does not identify a person." },
+    "incident": {
+      "type": "object",
+      "required": ["type", "confidence", "durationMs", "requiresHumanReview"],
+      "properties": {
+        "type": { "enum": ["POSSIBLE_MISSING_HELMET", "POSSIBLE_MISSING_VEST"] },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "durationMs": { "type": "integer", "minimum": 0 },
+        "requiresHumanReview": { "const": true }
+      }
+    },
+    "evidenceIds": { "type": "array", "items": { "type": "string" } }
+  }
+}
