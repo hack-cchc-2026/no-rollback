@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide ConnectionState;
+import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/theme/app_dimens.dart';
 import 'package:obravision_mobile/core/theme/obra_colors.dart';
@@ -131,7 +132,8 @@ class _HomeBody extends ConsumerWidget {
           firstName == null ? _greeting(now) : '${_greeting(now)}, $firstName',
           style: theme.textTheme.headlineSmall,
         ),
-        if (project != null) ...[
+        // The project has no endpoint: only shown with simulated data.
+        if (project != null && ref.watch(appConfigProvider).isMock) ...[
           const SizedBox(height: AppSpacing.xs),
           Text(
             '${project.name} — ${project.location}',
@@ -141,8 +143,11 @@ class _HomeBody extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        _KitCard(kit: kit),
-        const SizedBox(height: AppSpacing.md),
+        // The kit status has no endpoint: only shown with simulated data.
+        if (ref.watch(appConfigProvider).isMock) ...[
+          _KitCard(kit: kit),
+          const SizedBox(height: AppSpacing.md),
+        ],
         _InspectionCta(active: active, now: now),
         const SizedBox(height: AppSpacing.lg),
         SectionHeader(title: 'Resumen de hoy', monoTrailing: formatDate(now)),

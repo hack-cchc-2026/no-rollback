@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/app/native_providers.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
@@ -80,7 +81,7 @@ class _Turn {
   _Turn({required this.observation, required this.reply});
 
   final Observation observation;
-  final AssistantReply reply;
+  final AssistantReply? reply;
   final List<String> evidenceIds = [];
   final confirmed = <int>{};
 }
@@ -187,7 +188,9 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
       _recording = false;
       if (audio != null) {
         _audio = audio;
-        if (autoTranscription && _text.text.trim().isEmpty) {
+        if (autoTranscription &&
+            ref.read(appConfigProvider).isMock &&
+            _text.text.trim().isEmpty) {
           _text.text = simulatedTranscript;
           _transcriptSimulated = true;
         }
@@ -204,7 +207,11 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
 
   Future<void> _send() async {
     final text = _text.text.trim();
-    if (text.isEmpty) {
+    // With the real backend a recording alone is enough: the server
+    // transcribes it.
+    final voiceOnly =
+        text.isEmpty && _audio != null && !ref.read(appConfigProvider).isMock;
+    if (text.isEmpty && !voiceOnly) {
       setState(() => _error = 'Escribe o dicta la observación primero');
       return;
     }
@@ -222,7 +229,9 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
         audioDuration: audio?.duration,
         transcriptSimulated: _transcriptSimulated,
       );
-      final reply = await actions.analyze(text, widget.inspection);
+      final reply = ref.read(appConfigProvider).isMock
+          ? await actions.analyze(text, widget.inspection)
+          : null;
       if (!mounted) return;
       setState(() {
         _turns.insert(
@@ -247,7 +256,7 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
       await ref
           .read(assistantActionsProvider)
           .confirm(
-            turn.reply.suggestions[index],
+            turn.reply!.suggestions[index],
             widget.inspection,
             observationText: turn.observation.text,
             evidenceIds: turn.evidenceIds,
@@ -299,7 +308,8 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
               for (final turn in _turns) ...[
                 _ObservationCard(observation: turn.observation, now: now),
                 const SizedBox(height: AppSpacing.sm),
-                _ReplyCard(turn: turn, onConfirm: (i) => _confirm(turn, i)),
+                if (turn.reply != null)
+                  _ReplyCard(turn: turn, onConfirm: (i) => _confirm(turn, i)),
                 const SizedBox(height: AppSpacing.lg),
               ],
               ...previous.maybeWhen(
@@ -413,7 +423,7 @@ class _ReplyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = context.obraColors;
-    final reply = turn.reply;
+    final reply = turn.reply!;
     return ObraCard(
       elevated: true,
       child: Column(

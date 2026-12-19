@@ -511,3 +511,13 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   bloqueando HTTP hasta que se decida: permitirlo solo para direcciones privadas con una configuración de red
   (`network_security_config`) o poner HTTPS en el servidor.
 
+## D-045 — Con el servidor real no se muestra nada simulado
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** con `DATA_SOURCE=remote` la app solo muestra lo que viene de la API. Sin endpoint, la función queda
+  vacía u oculta: recomendaciones (repositorio vacío), sugerencias del agente, extracción de observaciones desde el
+  audio, estado del kit y dispositivos, proyecto activo en el inicio, y el video simulado (aparece "Video detenido").
+  La transcripción de relleno del teléfono tampoco se genera: un audio se sube solo y el servidor lo transcribe.
+- **Consecuencias:** el modo simulado no cambia. Siguen siendo locales, sin endpoint: el perfil del supervisor, la lista
+  de proyectos que se usa al crear una inspección, las preferencias y las acciones correctivas.
+

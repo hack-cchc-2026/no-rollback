@@ -4,6 +4,8 @@ import 'package:obravision_mobile/core/errors/app_failure.dart';
 import 'package:obravision_mobile/core/network/api_client.dart';
 import 'package:obravision_mobile/data_mock/mock_analytics_data.dart';
 import 'package:obravision_mobile/data_mock/mock_analytics_repository.dart';
+import 'package:obravision_mobile/data_remote/no_assistant_service.dart';
+import 'package:obravision_mobile/data_remote/no_recommendation_repository.dart';
 import 'package:obravision_mobile/data_remote/remote_analytics_repository.dart';
 import 'package:obravision_mobile/data_remote/remote_incident_repository.dart';
 import 'package:obravision_mobile/data_remote/remote_inspection_repository.dart';
@@ -42,13 +44,16 @@ final mockSimulationProvider = Provider<MockSimulation>(
 /// Kit, profile and assistant have no endpoint: they stay local in both modes.
 T _localOnly<T>(T Function() make) => make();
 
-/// Recommendations have no endpoint yet (D-037): simulated in both modes and
-/// kept in memory for the life of the app.
+/// Recommendations have no endpoint yet (D-037): simulated in memory in mock
+/// mode and empty with the real backend.
 final recommendationRepositoryProvider = Provider<RecommendationRepository>(
-  (ref) => MockRecommendationRepository(
-    ref.watch(mockSimulationProvider),
-    ref.watch(clockProvider)(),
-  ),
+  (ref) => switch (ref.watch(appConfigProvider).dataSource) {
+    DataSourceMode.mock => MockRecommendationRepository(
+      ref.watch(mockSimulationProvider),
+      ref.watch(clockProvider)(),
+    ),
+    DataSourceMode.remote => const NoRecommendationRepository(),
+  },
 );
 
 final apiClientProvider = Provider<ApiClient>((ref) {
@@ -148,9 +153,12 @@ final demoDataServiceProvider = Provider<DemoDataService?>(
 );
 
 final assistantServiceProvider = Provider<AssistantService>(
-  (ref) => _localOnly(
-    () => SimulatedAssistantService(ref.watch(mockSimulationProvider)),
-  ),
+  (ref) => switch (ref.watch(appConfigProvider).dataSource) {
+    DataSourceMode.mock => SimulatedAssistantService(
+      ref.watch(mockSimulationProvider),
+    ),
+    DataSourceMode.remote => const NoAssistantService(),
+  },
 );
 
 /// Reports by period and patterns. The simulated ones are computed with the

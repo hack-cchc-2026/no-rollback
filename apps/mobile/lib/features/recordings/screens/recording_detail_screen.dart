@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obravision_mobile/app/repository_providers.dart';
+import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
 import 'package:obravision_mobile/features/inspection/models/observation.dart';
 import 'package:obravision_mobile/app/routes.dart';
@@ -184,19 +185,22 @@ class _BodyState extends ConsumerState<_Body> {
         ),
         const SizedBox(height: AppSpacing.lg),
         _transcriptCard(theme),
-        const SizedBox(height: AppSpacing.lg),
-        const SectionHeader(title: 'Observaciones extraídas'),
-        const SizedBox(height: AppSpacing.sm),
-        AsyncValueView<ObservationInsights>(
-          value: insights,
-          onRetry: () => ref.invalidate(insightsProvider),
-          data: (data) => _Extracted(insights: data),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        if (found.actions.isNotEmpty)
-          _actions(theme, found, recommendation?.id)
-        else if (recommendation != null)
-          _recommendationLink(recommendation.id),
+        // Extraction has no endpoint: only the simulated one is shown.
+        if (ref.watch(appConfigProvider).isMock) ...[
+          const SizedBox(height: AppSpacing.lg),
+          const SectionHeader(title: 'Observaciones extraídas'),
+          const SizedBox(height: AppSpacing.sm),
+          AsyncValueView<ObservationInsights>(
+            value: insights,
+            onRetry: () => ref.invalidate(insightsProvider),
+            data: (data) => _Extracted(insights: data),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (found.actions.isNotEmpty)
+            _actions(theme, found, recommendation?.id)
+          else if (recommendation != null)
+            _recommendationLink(recommendation.id),
+        ],
       ],
     );
   }
