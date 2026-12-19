@@ -42,12 +42,14 @@ class VisionEngine:
         source_factory: Callable[[], FrameSource],
         observers_factory: Callable[[str, float], Sequence[FrameObserver]],
         stream_max_fps: float = 30,
+        photo_protector: Callable[[bytes], bytes] | None = None,
     ) -> None:
         self._pipeline = pipeline
         self._renderer = renderer
         self._source_factory = source_factory
         self._observers_factory = observers_factory
         self._stream_max_fps = stream_max_fps
+        self.protect_photo = photo_protector
         self._lock = threading.Lock()
         self._session: _Session | None = None
 

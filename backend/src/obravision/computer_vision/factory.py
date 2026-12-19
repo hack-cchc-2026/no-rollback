@@ -25,8 +25,13 @@ from obravision.computer_vision.core.pipeline import Pipeline
 from obravision.computer_vision.engine import VisionEngine
 from obravision.computer_vision.processors.frame_renderer import PpeRenderer
 from obravision.computer_vision.processors.incident_processor import IncidentProcessor
+from obravision.computer_vision.processors.photo_protector import PhotoProtector
 from obravision.config.settings import BACKEND_ROOT, FrameSourceKind, RecordingMode, Settings
 from obravision.integrations.storage.local import LocalStorage, recording_key
+
+# Photos favor finding every face over speed.
+PHOTO_IMGSZ = 1280
+PHOTO_CONF = 0.15
 
 
 def build_source(settings: Settings) -> FrameSource:
@@ -86,4 +91,8 @@ def build_engine(settings: Settings) -> VisionEngine:
         lambda: build_source(Settings()),
         build_observers,
         settings.stream_max_fps,
+        PhotoProtector(
+            lambda frame: detector.detect(frame, imgsz=PHOTO_IMGSZ, conf=PHOTO_CONF),
+            lambda image: pose.infer(image, imgsz=PHOTO_IMGSZ, conf=PHOTO_CONF),
+        ).protect,
     )

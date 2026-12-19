@@ -4,7 +4,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, Path, Request
+from fastapi import Body, FastAPI, HTTPException, Path, Request, Response
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -59,6 +59,18 @@ def create_app(engine_factory: Callable[[], Any] = _default_engine) -> FastAPI:
         if not request.app.state.engine.stop(body.sessionId):
             raise HTTPException(404, "Session is not active")
         return {"sessionId": body.sessionId, "status": "STOPPED"}
+
+    @app.post("/internal/photos/protect")
+    def protect_photo(
+        body: Annotated[bytes, Body(media_type="image/jpeg")], request: Request
+    ) -> Response:
+        from obravision.computer_vision.processors.photo_protector import InvalidImage
+
+        try:
+            protected = request.app.state.engine.protect_photo(body)
+        except InvalidImage as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return Response(protected, media_type="image/jpeg")
 
     @app.get("/internal/processing/status")
     def status(request: Request) -> dict[str, Any]:

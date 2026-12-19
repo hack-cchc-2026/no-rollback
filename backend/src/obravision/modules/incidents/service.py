@@ -15,15 +15,9 @@ from obravision.modules.incidents.models import Incident, IncidentMedia, Inciden
 from obravision.modules.incidents.schemas import IncidentEventIn
 from obravision.modules.inspections.models import Inspection
 from obravision.modules.media.models import Media, MediaSource, MediaStatus, MediaType
+from obravision.modules.media.service import READY_PHOTO
 
 log = logging.getLogger(__name__)
-
-# Only Vision Worker photos: their faces are already covered.
-_READY_PHOTO = (
-    Media.type == MediaType.PHOTO,
-    Media.source == MediaSource.VISION,
-    Media.status == MediaStatus.READY,
-)
 
 
 class NotFound(LookupError):
@@ -126,7 +120,7 @@ def photo_ids(session: Session, incident_ids: Sequence[uuid.UUID]) -> dict[uuid.
     query = (
         select(IncidentMedia.incident_id, Media.id)
         .join(Media, IncidentMedia.media_id == Media.id)
-        .where(IncidentMedia.incident_id.in_(incident_ids), *_READY_PHOTO)
+        .where(IncidentMedia.incident_id.in_(incident_ids), *READY_PHOTO)
         .order_by(Media.captured_ms, Media.id)
     )
     photos: dict[uuid.UUID, list[uuid.UUID]] = {}
@@ -136,7 +130,7 @@ def photo_ids(session: Session, incident_ids: Sequence[uuid.UUID]) -> dict[uuid.
 
 
 def photo_path(session: Session, storage: LocalStorage, media_id: uuid.UUID) -> Path:
-    key = session.scalar(select(Media.storage_key).where(Media.id == media_id, *_READY_PHOTO))
+    key = session.scalar(select(Media.storage_key).where(Media.id == media_id, *READY_PHOTO))
     if key is None or not (path := storage.path(key)).is_file():
         raise NotFound("Photo not found")
     return path

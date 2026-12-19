@@ -1,12 +1,18 @@
 from __future__ import annotations
 
+import threading
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
 from obravision.computer_vision.core.config import ConfigError, DetectorConfig, PoseConfig
 from obravision.computer_vision.core.contracts.types import BBox, Detection, Frame, FrameDetections, Pose
+
+
+# Photos and live video share the loaded models, which are not thread-safe.
+_INFERENCE = threading.Lock()
 
 
 def resolve_device(requested: str) -> str:
@@ -48,8 +54,9 @@ class YoloDetector:
             self._options["classes"] = config.classes
         self.names = map_names(self._model.names, config.class_map)
 
-    def detect(self, frame: Frame) -> FrameDetections:
-        result = self._model.predict(frame.image, **self._options)[0]
+    def detect(self, frame: Frame, **overrides: Any) -> FrameDetections:
+        with _INFERENCE:
+            result = self._model.predict(frame.image, **self._options | overrides)[0]
         boxes = result.boxes.cpu().numpy()
         detections = tuple(
             Detection(int(c), self.names[int(c)], float(s), BBox(*map(float, box)))
@@ -78,12 +85,13 @@ class YoloPoseEstimator:
 
     def estimate(self, frame: Frame) -> tuple[Pose, ...]:
         if self._count % self._every_n == 0:
-            self._last = self._infer(frame.image)
+            self._last = self.infer(frame.image)
         self._count += 1
         return self._last
 
-    def _infer(self, image: np.ndarray) -> tuple[Pose, ...]:
-        result = self._model.predict(image, **self._options)[0]
+    def infer(self, image: np.ndarray, **overrides: Any) -> tuple[Pose, ...]:
+        with _INFERENCE:
+            result = self._model.predict(image, **self._options | overrides)[0]
         if result.keypoints is None or not len(result.boxes):
             return ()
         boxes = result.boxes.cpu().numpy()
