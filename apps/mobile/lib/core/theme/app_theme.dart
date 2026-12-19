@@ -55,6 +55,22 @@ abstract final class AppTheme {
           side: BorderSide(color: scheme.outline),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: colors.surfaceElevated,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: scheme.outline),
+        ),
+        titleTextStyle: buildTextTheme(
+          scheme.onSurface,
+          scheme.onSurfaceVariant,
+        ).titleMedium,
+        contentTextStyle: buildTextTheme(
+          scheme.onSurface,
+          scheme.onSurfaceVariant,
+        ).bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, AppSpacing.touchTarget),
