@@ -82,11 +82,112 @@ class RemoteReportRepository implements ReportRepository {
     }
   }
 
-  @override
-  Future<Report> save(Report report) => _local.save(report);
+  static const _changed =
+      'El informe cambió en el servidor. Ábrelo de nuevo para ver la '
+      'última versión';
 
   @override
-  Future<Report> approve(String id) => _local.approve(id);
+  Future<Report> save(Report report) async {
+    if (report.remote == null) return _local.save(report);
+    if (report.isApproved) return _local.save(report);
+    return _sync(report);
+  }
+
+  @override
+  Future<Report> approve(String id) async {
+    final current = await _local.get(id);
+    if (current == null) throw const AppFailure('Informe no encontrado');
+    if (current.remote == null || current.isApproved) {
+      return _local.approve(id);
+    }
+    if (current.findings.any((f) => f.decision == FindingDecision.pending)) {
+      throw const AppFailure(
+        'Confirma o descarta todos los hallazgos antes de aprobar',
+      );
+    }
+    // Sending the corrections first leaves the server with the reviews and
+    // the version it will check.
+    final saved = await _sync(current);
+    final json = await _api.post(
+      '/api/inspections/${saved.inspectionId}/report/approve',
+      body: {'version': saved.remote!.version},
+      conflictMessage:
+          'El servidor no aprobó el informe: revisa que no queden '
+          'hallazgos sin revisar y que tengan gravedad',
+    );
+    final report = _applyState(saved, json! as Map<String, dynamic>);
+    await _local.save(report);
+    return report;
+  }
+
+  /// Sends the reviews of each finding, then the corrected report.
+  Future<Report> _sync(Report report) async {
+    final incidents = {
+      for (final i in await _incidents.list(inspectionId: report.inspectionId))
+        i.id: i,
+    };
+    for (final finding in report.findings) {
+      final incident = incidents[finding.incidentId];
+      if (incident == null || !incident.isVision) continue;
+      final wanted = switch (finding.decision) {
+        FindingDecision.pending => 'PENDING',
+        FindingDecision.confirmed => 'CONFIRMED',
+        FindingDecision.discarded => 'DISMISSED',
+      };
+      if (_review(incident) == wanted) continue;
+      await _api.patch(
+        '/api/incidents/${incident.id}',
+        body: {'reviewStatus': wanted},
+      );
+      await _mirrorReview(incident, finding.decision);
+    }
+    final json = await _api.put(
+      '/api/inspections/${report.inspectionId}/report',
+      body: reportBody(report, incidents),
+      conflictMessage: _changed,
+    );
+    final saved = _applyState(report, json! as Map<String, dynamic>);
+    await _local.save(saved);
+    return saved;
+  }
+
+  String _review(Incident incident) => switch (incident.status) {
+    IncidentStatus.pending => 'PENDING',
+    IncidentStatus.resolved when incident.resolutionNote == dismissedNote =>
+      'DISMISSED',
+    _ => 'CONFIRMED',
+  };
+
+  Future<void> _mirrorReview(Incident incident, FindingDecision decision) =>
+      _db.mutate((data) {
+        final index = data.incidents.indexWhere((i) => i.id == incident.id);
+        if (index < 0) return;
+        final current = data.incidents[index];
+        data.incidents[index] = switch (decision) {
+          FindingDecision.pending => current.withReview(IncidentStatus.pending),
+          FindingDecision.confirmed => current.withReview(
+            IncidentStatus.inProgress,
+          ),
+          FindingDecision.discarded => current.withReview(
+            IncidentStatus.resolved,
+            note: dismissedNote,
+            at: _now(),
+          ),
+        };
+      });
+
+  /// Keeps the phone's decisions and takes the server's version and status.
+  Report _applyState(Report local, Map<String, dynamic> state) {
+    final json = state['report'] as Map<String, dynamic>;
+    final approvedAt = json['approvedAt'] as String?;
+    return local.copyWith(
+      status: json['status'] == 'APPROVED'
+          ? ReportStatus.approved
+          : ReportStatus.draft,
+      approvedAt: approvedAt == null ? null : DateTime.parse(approvedAt),
+      remote: RemoteReport.fromJson(json),
+    );
+  }
 
   Future<Map<String, dynamic>?> _state(String inspectionId) async {
     try {
@@ -121,6 +222,50 @@ class RemoteReportRepository implements ReportRepository {
     await _db.mutate((data) => data.reports.add(report));
     return report;
   }
+}
+
+/// Body of `PUT /report`: the full list of findings, in order. Discarded
+/// findings are left out, so the server drops them. Severity follows the
+/// app's rule (no helmet is critical, no vest a warning).
+Map<String, dynamic> reportBody(
+  Report report,
+  Map<String, Incident> incidents,
+) {
+  final remote = report.remote!;
+  final notes = report.supervisorNotes.trim();
+  return {
+    'version': remote.version,
+    'title': remote.title,
+    'summary': report.summary,
+    'supervisorNotes': notes.isEmpty ? null : notes,
+    'items': [
+      for (final item in remote.items)
+        if (!_discarded(report, item))
+          {
+            'id': item.id,
+            'description': item.description,
+            'recommendation': _recommendation(report, item),
+            'severity':
+                incidents[item.incidentId]?.severity ==
+                    IncidentSeverity.critical
+                ? 'CRITICAL'
+                : 'WARNING',
+          },
+    ],
+  };
+}
+
+bool _discarded(Report report, RemoteReportItem item) => report.findings.any(
+  (f) =>
+      f.incidentId == item.incidentId &&
+      f.decision == FindingDecision.discarded,
+);
+
+String? _recommendation(Report report, RemoteReportItem item) {
+  for (final action in report.actions) {
+    if (action.id == 'ACT-${item.id}') return action.title;
+  }
+  return null;
 }
 
 /// Maps `ReportOut`. Each item with an incident becomes a finding to review;
@@ -169,5 +314,6 @@ Report reportFromApi(
     generatedAt: generatedAt,
     approvedAt: approvedAt == null ? null : DateTime.parse(approvedAt),
     simulated: false,
+    remote: RemoteReport.fromJson(json),
   );
 }

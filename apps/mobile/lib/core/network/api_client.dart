@@ -33,14 +33,15 @@ class ApiClient {
   Future<Object?> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
 
-  Future<Object?> post(String path, {Object? body}) =>
-      _send('POST', path, body: body);
+  /// [conflictMessage] replaces the generic text for a 409 of this call.
+  Future<Object?> post(String path, {Object? body, String? conflictMessage}) =>
+      _send('POST', path, body: body, conflictMessage: conflictMessage);
 
   Future<Object?> patch(String path, {Object? body}) =>
       _send('PATCH', path, body: body);
 
-  Future<Object?> put(String path, {Object? body}) =>
-      _send('PUT', path, body: body);
+  Future<Object?> put(String path, {Object? body, String? conflictMessage}) =>
+      _send('PUT', path, body: body, conflictMessage: conflictMessage);
 
   /// `multipart/form-data` upload: text [fields] plus local [files].
   Future<Object?> postMultipart(
@@ -63,16 +64,21 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
     Object? body,
+    String? conflictMessage,
   }) async {
     final request = http.Request(method, uri(path, query));
     if (body != null) {
       request.headers['content-type'] = 'application/json';
       request.body = jsonEncode(body);
     }
-    return _transmit(request, timeout);
+    return _transmit(request, timeout, conflictMessage);
   }
 
-  Future<Object?> _transmit(http.BaseRequest request, Duration limit) async {
+  Future<Object?> _transmit(
+    http.BaseRequest request,
+    Duration limit, [
+    String? conflictMessage,
+  ]) async {
     final http.Response response;
     try {
       response = await http.Response.fromStream(
@@ -83,10 +89,10 @@ class ApiClient {
     } on http.ClientException {
       throw const AppFailure.offline();
     }
-    return _decode(response);
+    return _decode(response, conflictMessage);
   }
 
-  Object? _decode(http.Response response) {
+  Object? _decode(http.Response response, [String? conflictMessage]) {
     final code = response.statusCode;
     if (code >= 200 && code < 300) {
       if (response.bodyBytes.isEmpty) return null;
@@ -97,9 +103,10 @@ class ApiClient {
         'No se encontró lo que se pidió',
         kind: FailureKind.notFound,
       ),
-      409 => const AppFailure(
-        'La acción no es posible ahora: el kit ya tiene una inspección '
-        'en curso o el estado no lo permite',
+      409 => AppFailure(
+        conflictMessage ??
+            'La acción no es posible ahora: el kit ya tiene una inspección '
+                'en curso o el estado no lo permite',
       ),
       503 => const AppFailure(
         'El servidor de visión no está disponible',

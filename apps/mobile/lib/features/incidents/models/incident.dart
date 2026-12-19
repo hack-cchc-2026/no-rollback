@@ -19,6 +19,9 @@ enum IncidentType {
   final String category;
 }
 
+/// Note of an incident the supervisor discarded during the review.
+const dismissedNote = 'Descartada en la revisión';
+
 class Incident {
   const Incident({
     required this.id,
@@ -76,6 +79,27 @@ class Incident {
   final String? correctiveAction;
   final DateTime? resolvedAt;
   final String? resolutionNote;
+
+  /// The same incident after a review decision. Going back to pending clears
+  /// the resolution.
+  Incident withReview(IncidentStatus next, {String? note, DateTime? at}) =>
+      Incident(
+        id: id,
+        inspectionId: inspectionId,
+        type: type,
+        title: title,
+        description: description,
+        severity: severity,
+        status: next,
+        source: source,
+        detectedAt: detectedAt,
+        location: location,
+        confidence: confidence,
+        evidenceIds: evidenceIds,
+        correctiveAction: correctiveAction,
+        resolvedAt: next == IncidentStatus.resolved ? at : null,
+        resolutionNote: next == IncidentStatus.resolved ? note : null,
+      );
 
   String get category => type.category;
   bool get isResolved => status == IncidentStatus.resolved;

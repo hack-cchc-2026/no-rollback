@@ -166,6 +166,6 @@ Incident incidentFromApi(Map<String, dynamic> json, Inspection inspection) {
     resolvedAt: dismissed && reviewedAt != null
         ? DateTime.parse(reviewedAt).toLocal()
         : null,
-    resolutionNote: dismissed ? 'Descartada en la revisión' : null,
+    resolutionNote: dismissed ? dismissedNote : null,
   );
 }
