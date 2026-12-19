@@ -1,6 +1,6 @@
 # Tareas de la app móvil
 
-Última actualización: 2026-12-19 (fase 6) · Rama: `feature/mobile-app`
+Última actualización: 2026-12-19 (fase 7) · Rama: `feature/mobile-app`
 
 **Estados:** `PENDING`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
 **Prioridad:** P0 (flujo principal), P1 (necesario para la demo), P2 (si alcanza el tiempo).
@@ -199,11 +199,11 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 
 | Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
 |---|---|---|---|---|---|
-| T-F7-01 | Máquina de estado `ReportGeneration` y procesamiento simulado | P0 | F2 | PENDING | Procesando, borrador y error alcanzables; independiente de la inspección |
-| T-F7-02 | Borrador generado a partir de incidencias, observaciones y fotos | P0 | T-F7-01 | PENDING | Marcado "Borrador generado por IA (simulado)"; "Requiere revisión humana" |
-| T-F7-03 | Edición del resumen y observaciones; confirmar o descartar hallazgos | P0 | T-F7-02 | PENDING | Los hallazgos descartados no cuentan en las cifras |
-| T-F7-04 | Aprobar el informe (con confirmación) y bloquear edición | P0 | T-F7-03 | PENDING | Aparece en el Historial como aprobado |
-| T-F7-05 | Pantalla de informe con la maqueta (tarjetas, evidencia, acciones) | P0 | T-F7-02 | PENDING | Coincide con la maqueta a 360 px |
+| T-F7-01 | Máquina de estado `ReportGeneration` y procesamiento simulado | P0 | F2 | DONE | Procesando, borrador y error alcanzables; independiente de la inspección (Procesamiento simulado con indicador de carga y error con reintento al generar; la generación es independiente de la inspección.) |
+| T-F7-02 | Borrador generado a partir de incidencias, observaciones y fotos | P0 | T-F7-01 | DONE | Marcado "Borrador generado por IA (simulado)"; "Requiere revisión humana" (Borrador con incidencias, observaciones y acciones confirmadas; chips "Resumen simulado" y "Requiere revisión humana".) |
+| T-F7-03 | Edición del resumen y observaciones; confirmar o descartar hallazgos | P0 | T-F7-02 | DONE | Los hallazgos descartados no cuentan en las cifras (Hoja "Editar" para resumen y observaciones; confirmar, descartar y deshacer por hallazgo; los descartados salen de las cifras. Al reescribir el resumen se quita "Resumen simulado".) |
+| T-F7-04 | Aprobar el informe (con confirmación) y bloquear edición | P0 | T-F7-03 | DONE | Aparece en el Historial como aprobado (Diálogo de confirmación; con hallazgos por revisar el botón queda deshabilitado y explica por qué; aprobado queda bloqueado; el Historial dice "Informe aprobado" o "Informe en borrador".) |
+| T-F7-05 | Pantalla de informe con la maqueta (tarjetas, evidencia, acciones) | P0 | T-F7-02 | DONE | Coincide con la maqueta a 360 px (Tarjetas, evidencia fotográfica y acciones; falta la comparación visual a 360 px, que va en T-F8-03.) |
 | T-F7-06 | Exportar PDF y compartir (los botones se ocultan hasta entonces, D-022) | P2 | T-F7-04 | PENDING | PDF local abre y se comparte |
 
 ### F8 — Calidad y cierre
@@ -260,6 +260,7 @@ Ninguno abierto. Resuelto en F1: el desborde de 8 px de la barra inferior (y otr
 | Fecha | Qué se probó | Resultado |
 |---|---|---|
 | 2026-12-19 | `dart format`, `flutter analyze` (sin avisos), `flutter test` (7 pruebas: tema, config, navegación a las 5 pestañas y a 7 rutas fuera de la barra) y `flutter build apk --debug` | OK. No se ejecutó en un teléfono ni emulador. |
+| 2026-12-19 | F7: 195 pruebas en verde y `flutter analyze` sin avisos. Borrador, edición, confirmar/descartar/deshacer, aprobar con confirmación, bloqueo, error de guardado y estado en el Historial | OK en pruebas automáticas. T-F7-06 (PDF) sigue pendiente por D-022. |
 | 2026-12-19 | F6: 187 pruebas en verde, `flutter analyze` sin avisos y `flutter build apk --debug` OK (requirió compilar contra la API 37). Los servicios nativos se prueban con dobles; flujo de permisos (concedido, denegado, denegado permanente), foto, video con consentimiento, audio, segundo plano, salida y acciones al informe | OK en pruebas automáticas. NO probado con cámara, micrófono ni reproductor reales: queda para T-F8-05 en un teléfono. |
 | 2026-12-19 | F5: 164 pruebas en verde y `flutter analyze` sin avisos. Cubren el parser MJPEG (cortes dentro de un marcador, trama sin fin), el cliente (en vivo, sin señal, reconexión, error HTTP, parar y cerrar), el widget de video (0 reconstrucciones por fotograma, sin fotograma viejo) y el flujo crear, pausar, segundo plano, hallazgo manual y finalizar | OK en pruebas automáticas. NO probado con el Vision Worker real ni en teléfono. |
 | 2026-12-19 | F3: 135 pruebas en verde, `flutter analyze` sin avisos y `flutter build apk --debug` OK. Pruebas de widgets con la app completa sobre la base en memoria: Inicio, Incidencias (filtros, resolver y reabrir, estados vacío, error y sin conexión), Historial, informe, Ajustes y Perfil, a 412 y 320 px de ancho | OK en pruebas automáticas. No se vio en un teléfono ni en emulador: el aspecto frente a la maqueta y el desenfoque de la barra siguen sin verificar. |

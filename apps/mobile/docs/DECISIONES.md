@@ -326,3 +326,15 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
 - **Límite conocido:** las respuestas del agente de esta pantalla no se guardan; al salir quedan solo la observación y lo
   que se haya confirmado.
 
+## D-031 — Revisión y aprobación del informe
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA · **Aplica D-022**
+- **Revisión obligatoria:** no se puede aprobar mientras haya hallazgos "Por revisar". El botón queda deshabilitado y la
+  pantalla dice cuántos faltan. Toda incidencia requiere decisión humana.
+- **Descartar:** un hallazgo descartado se tacha y deja de contar en las cifras del informe, pero no se borra del
+  historial de incidencias. Se puede deshacer mientras el informe sea borrador.
+- **Texto:** al editar el resumen desaparece la etiqueta "Resumen simulado", porque ya lo escribió una persona.
+- **Aprobar:** pide confirmación, es irreversible y deja el informe de solo lectura. El Historial muestra "Informe
+  aprobado" o "Informe en borrador".
+- **Pendiente:** exportar y compartir PDF siguen ocultos (D-022).
+
