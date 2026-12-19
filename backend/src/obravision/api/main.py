@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
-from obravision.api.routes import health
+from obravision.api.routes import health, inspections
 
 app = FastAPI(title="ObraVision API", version="0.1.0")
 app.include_router(health.router)
+app.include_router(inspections.router)
