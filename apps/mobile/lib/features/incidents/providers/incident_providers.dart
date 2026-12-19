@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:obravision_mobile/app/repository_providers.dart';
 import 'package:obravision_mobile/features/incidents/models/incident.dart';
 import 'package:obravision_mobile/features/inspection/models/evidence.dart';
-import 'package:obravision_mobile/features/inspection/models/inspection.dart';
 
 enum IncidentFilter {
   all('Todas'),
@@ -71,11 +70,6 @@ final filteredIncidentsProvider = Provider<AsyncValue<List<Incident>>>((ref) {
       .watch(incidentsProvider)
       .whenData((list) => list.where(filter.matches).toList());
 });
-
-final incidentInspectionProvider = FutureProvider.family<Inspection?, String>(
-  (ref, inspectionId) =>
-      ref.watch(inspectionRepositoryProvider).get(inspectionId),
-);
 
 final incidentEvidenceProvider = FutureProvider.family<List<Evidence>, String>((
   ref,
