@@ -39,7 +39,7 @@ def picked(*steps, started=0.0):
     image = np.zeros((100, 100, 3), np.uint8)
     for t, value in steps:
         picker.update(value, image, t)
-    event = IncidentEvent(IncidentEventType.DETECTED, "a", 1, "helmet", started, t, 0.9)
+    event = IncidentEvent(IncidentEventType.DETECTED, "a", 1, ("helmet",), started, t, 0.9)
     return picker.pick(event, value, image).t
 
 

@@ -14,7 +14,7 @@ from obravision.computer_vision.adapters.sources.opencv_source import (
     UsbCameraSource,
     VideoFileSource,
 )
-from obravision.computer_vision.adapters.trackers.bytetrack import ByteTrackTracker
+from obravision.computer_vision.adapters.trackers.botsort import BotSortTracker
 from obravision.computer_vision.core.analysis.association import PPEAssociator, specs_for
 from obravision.computer_vision.core.analysis.incidents import IncidentMonitor, PpeTimeCounter
 from obravision.computer_vision.core.analysis.temporal import PPEStabilizer
@@ -56,7 +56,7 @@ def build_engine(settings: Settings) -> VisionEngine:
     pipeline = Pipeline(
         detector,
         pose,
-        ByteTrackTracker(config.tracker),
+        BotSortTracker(config.tracker),
         PPEAssociator(config.association, specs_for(detector.names.values())),
         PPEStabilizer(config.temporal),
     )

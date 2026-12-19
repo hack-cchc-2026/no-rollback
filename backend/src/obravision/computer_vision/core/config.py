@@ -30,9 +30,10 @@ class TrackerConfig:
     track_high_thresh: float = 0.25
     track_low_thresh: float = 0.1
     new_track_thresh: float = 0.25
-    track_buffer: int = 30
+    track_buffer: int = 150  # frames that a lost person is remembered: about 5 s at 30 FPS
     match_thresh: float = 0.8
     fuse_score: bool = True
+    gmc_method: str = "sparseOptFlow"  # follows the movement of the camera
 
 
 @dataclass

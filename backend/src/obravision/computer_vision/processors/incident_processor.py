@@ -22,7 +22,11 @@ from obravision.integrations.storage.local import LocalStorage, evidence_key, su
 
 log = logging.getLogger(__name__)
 
-INCIDENT_TYPES = {"helmet": "POSSIBLE_MISSING_HELMET", "vest": "POSSIBLE_MISSING_VEST"}
+INCIDENT_TYPES = {
+    ("helmet",): "POSSIBLE_MISSING_HELMET",
+    ("vest",): "POSSIBLE_MISSING_VEST",
+    ("helmet", "vest"): "POSSIBLE_MISSING_HELMET_AND_VEST",
+}
 
 
 class IncidentProcessor:
@@ -111,7 +115,7 @@ class IncidentProcessor:
             "frameId": self._last_frame_id,
             "trackId": event.track_id,
             "incident": {
-                "type": INCIDENT_TYPES[event.ppe_type],
+                "type": INCIDENT_TYPES[tuple(sorted(event.ppe_types))],
                 "confidence": round(event.confidence, 3),
                 "durationMs": min(elapsed_ms, round((event.at - event.started) * 1000)),
                 "requiresHumanReview": True,

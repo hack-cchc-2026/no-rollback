@@ -122,3 +122,16 @@ def test_publisher_retries_and_reports_failures(monkeypatch):
         answers[:] = sequence
         with pytest.raises(httpx.HTTPError):
             publisher.publish(event("TEST-1"))
+
+
+@pytest.mark.parametrize("reviewed, code", [(False, "POSSIBLE_MISSING_HELMET_AND_VEST"), (True, "POSSIBLE_MISSING_HELMET")])
+def test_second_item_is_added_unless_already_reviewed(client, session, inspection_id, reviewed, code):
+    client.post(URL, json=event(inspection_id))
+    incident = session.scalars(select(Incident)).one()
+    if reviewed:
+        assert client.patch(f"/api/incidents/{incident.id}", json={"reviewStatus": "CONFIRMED"}).status_code == 200
+    ended = event(inspection_id, "ENDED", elapsed=9000, duration=8000)
+    ended["incident"]["type"] = "POSSIBLE_MISSING_HELMET_AND_VEST"
+    assert client.post(URL, json=ended).status_code == 204
+    session.refresh(incident)
+    assert (incident.type_code, incident.ended_ms) == (code, 9000)

@@ -30,7 +30,7 @@ class Pipeline:
     def process(self, frame: Frame) -> FrameResult:
         poses = self._pose.estimate(frame)
         detections = add_missing_people(self._detector.detect(frame), poses)
-        detections = self._tracker.update(detections)
+        detections = self._tracker.update(detections, frame.image)
         association = self._associator.associate(detections)
         stable = self._stabilizer.update(association, frame.t_monotonic)
         return FrameResult(detections, association, stable, poses)

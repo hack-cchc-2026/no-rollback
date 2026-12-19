@@ -166,3 +166,11 @@ def test_ppe_time_is_saved_when_the_inspection_ends(session, tmp_path, record):
     session.expire_all()
     metric = session.get(InspectionPpeMetric, (inspection.id, "HELMET"))
     assert (metric.present_ms, metric.absent_ms, metric.unknown_ms) == (8, 2, 3)
+
+
+def test_incident_of_both_items_counts_once_in_each(client, record):
+    record("2026-12-18T10:00", ("POSSIBLE_MISSING_HELMET_AND_VEST", 5, "CONFIRMED"), (VEST, 6, "PENDING"))
+    day = get(client, "summaries", date="2026-12-18")
+    assert day["incidents"] == {HELMET: 1, VEST: 2}
+    assert day["review"] == {"pending": 1, "confirmed": 1, "dismissed": 0}
+    assert get(client, "summaries", date="2026-12-18", ppe="HELMET")["incidents"] == {HELMET: 1, VEST: 0}

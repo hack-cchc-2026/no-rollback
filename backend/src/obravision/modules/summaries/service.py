@@ -32,6 +32,8 @@ from obravision.modules.summaries.schemas import (
     Thresholds,
 )
 
+# One incident can count for both items.
+BOTH = "POSSIBLE_MISSING_HELMET_AND_VEST"
 CODES = {PpeType.HELMET: "POSSIBLE_MISSING_HELMET", PpeType.VEST: "POSSIBLE_MISSING_VEST"}
 FIELDS = {"POSSIBLE_MISSING_HELMET": "helmet", "POSSIBLE_MISSING_VEST": "vest"}
 
@@ -79,7 +81,7 @@ def summary(
     had_previous = bool(_inspections(session, scope, before, start))
     previous = [c for c in _cases(session, scope, before, start) if c.review != ReviewStatus.DISMISSED]
     by_day = _group(kept, lambda c: c.at.date())
-    reviews = Counter(c.review for c in cases)
+    reviews = Counter({c.id: c.review for c in cases}.values())
     return PeriodSummaryOut(
         period=period,
         from_=start,
@@ -211,17 +213,29 @@ def _inspections(session: Session, scope: _Scope, start: datetime, end: datetime
 def _cases(session: Session, scope: _Scope, start: datetime, end: datetime) -> list[_Case]:
     at = Inspection.started_at + Incident.started_ms * cast(literal("1 millisecond"), Interval)
     query = (
-        select(Incident.id, Incident.inspection_id, Incident.type_code, Sector.name, Incident.review_status, at)
+        select(
+            Incident.id,
+            Incident.inspection_id,
+            Incident.type_code,
+            Sector.name,
+            Incident.review_status,
+            at.label("at"),
+        )
         .join(Inspection, Incident.inspection_id == Inspection.id)
         .join(Sector, Inspection.sector_id == Sector.id)
-        .where(Sector.project_id == scope.project_id, at >= start, at < end, Incident.type_code.in_(FIELDS))
+        .where(Sector.project_id == scope.project_id, at >= start, at < end, Incident.type_code.in_([*FIELDS, BOTH]))
         .order_by(at, Incident.id)
     )
     if scope.sector:
         query = query.where(func.lower(Sector.name) == scope.sector.strip().lower())
     if scope.ppe:
-        query = query.where(Incident.type_code == CODES[scope.ppe])
-    return [_Case(*row[:-1], row[-1].astimezone(TIMEZONE)) for row in session.execute(query)]
+        query = query.where(Incident.type_code.in_([CODES[scope.ppe], BOTH]))
+    wanted = [CODES[scope.ppe]] if scope.ppe else list(FIELDS)
+    return [
+        _Case(row.id, row.inspection_id, code, row.name, row.review_status, row.at.astimezone(TIMEZONE))
+        for row in session.execute(query)
+        for code in (wanted if row.type_code == BOTH else [row.type_code])
+    ]
 
 
 def _ppe_time(session: Session, inspection_ids: list[uuid.UUID], ppe: PpeType | None) -> PeriodPpeTime | None:

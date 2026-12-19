@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import Row, Select, func, select
+from sqlalchemy import Row, Select, case, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -64,6 +64,11 @@ def _save_incident(session: Session, inspection_id: uuid.UUID, event: IncidentEv
         statement = statement.on_conflict_do_update(
             index_elements=[Incident.event_id],
             set_={
+                # A second item may be missing later. After the review the type stays as the supervisor saw it.
+                "type_code": case(
+                    (Incident.review_status == ReviewStatus.PENDING, statement.excluded.type_code),
+                    else_=Incident.type_code,
+                ),
                 "ended_ms": func.greatest(Incident.started_ms, statement.excluded.ended_ms),
                 "confidence": func.greatest(Incident.confidence, statement.excluded.confidence),
                 "updated_at": func.now(),
