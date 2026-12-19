@@ -30,7 +30,7 @@ class PoseEstimator(Protocol):
 
 
 class Tracker(Protocol):
-    def update(self, detections: FrameDetections) -> FrameDetections:
+    def update(self, detections: FrameDetections, image: np.ndarray) -> FrameDetections:
         """Assign track IDs to people and keep every other detection."""
         ...
 

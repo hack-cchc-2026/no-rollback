@@ -58,9 +58,10 @@ class EvidencePicker:
             del self._seen[key], self._best[key]
 
     def pick(self, event: IncidentEvent, result: FrameResult, image: np.ndarray) -> Evidence | None:
-        best = self._best.get((event.track_id, event.ppe_type))
-        if best is not None and best.t >= event.started:
-            return best
+        for ppe_type in event.ppe_types:
+            best = self._best.get((event.track_id, ppe_type))
+            if best is not None and best.t >= event.started:
+                return best
         for person in result.stable or ():
             if person.track_id == event.track_id:
                 return Evidence(image, person.bbox, event.at, (False, 0.0))

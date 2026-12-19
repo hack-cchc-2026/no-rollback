@@ -108,7 +108,10 @@ Respuesta de todos, salvo el video y `sync`:
 }
 ```
 
-- `type` es `POSSIBLE_MISSING_HELMET` o `POSSIBLE_MISSING_VEST`. `endedMs` es `null` mientras sigue abierta.
+- `type` es `POSSIBLE_MISSING_HELMET`, `POSSIBLE_MISSING_VEST` o `POSSIBLE_MISSING_HELMET_AND_VEST`. Para el título, usar
+  `typeName`: así se muestran bien los tipos que se agreguen después.
+- Hay una incidencia por persona. Puede pasar de un elemento a ambos si luego falta el otro; si ya se revisó, no cambia.
+- `endedMs` es `null` mientras sigue abierta.
 - `photoUrls` trae primero el recorte de la persona y luego la escena completa con solo ella marcada. Después van las del
   teléfono. Puede venir vacía: mostrar un aviso y dejar que el supervisor decida con el video.
 - `trackId` es un seguimiento temporal: no mostrarlo ni usarlo para contar personas.
@@ -236,7 +239,8 @@ GET /api/patterns?project=Edificio%20A&from=2026-11-21&to=2026-12-18
 ```
 
 Parámetros comunes: `project` (obligatorio, el nombre exacto) y los filtros opcionales `sector` y `ppe` (`HELMET` o
-`VEST`). Todo se calcula con la hora de Chile, sin IA, y excluye las incidencias descartadas.
+`VEST`). Todo se calcula con la hora de Chile, sin IA, y excluye las incidencias descartadas. Una
+incidencia de casco y chaleco cuenta una vez en cada uno; en `review` cuenta una sola vez.
 
 ### `GET /api/summaries`
 
