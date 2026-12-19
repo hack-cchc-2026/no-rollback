@@ -246,6 +246,7 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 | R-04 | Descarga de la fuente Manrope | Luis | Resuelto: autorizada y descargada |
 | R-05 | Una rama larga contradice la guía de `CLAUDE.md` (horas) | Leandro | Avisar |
 | R-06 | Teléfono físico Android para validar cámara, micrófono y QR | Luis | No confirmado |
+| R-07 | Endpoints de resúmenes, patrones, recomendaciones con IA y extracción de observaciones (`docs/propuesta-endpoints-backend.md`) | API y Agentes | Propuesta enviada; hasta acordarla la app usa datos de ejemplo con las mismas formas |
 
 ## 6. Funcionalidades pendientes
 
@@ -260,6 +261,7 @@ Ninguno abierto. Resuelto en F1: el desborde de 8 px de la barra inferior (y otr
 | Fecha | Qué se probó | Resultado |
 |---|---|---|
 | 2026-12-19 | `dart format`, `flutter analyze` (sin avisos), `flutter test` (7 pruebas: tema, config, navegación a las 5 pestañas y a 7 rutas fuera de la barra) y `flutter build apk --debug` | OK. No se ejecutó en un teléfono ni emulador. |
+| 2026-12-19 | Revisión de las 5 vistas nuevas de Historial (diario, semanal, patrones, recomendación, grabaciones) y de `origin/develop` (observaciones, audio y fotos). Se escribió `docs/propuesta-endpoints-backend.md` para el equipo de backend | Solo documentación; sin código ni pruebas nuevas |
 | 2026-12-19 | Recorrido en el teléfono (Motorola Edge 70) con `DATA_SOURCE=remote` contra un **servidor falso propio** por `adb reverse`: crear e iniciar, ver incidencias (casco crítica, chaleco advertencia), marcar en curso (`PATCH`), finalizar y recibir el borrador del informe tras el sondeo. Se corrigió que Alertas no recargaba al crear la inspección | No es el servidor real. Pendientes: fila "Inspección" del detalle muestra el UUID; video en vivo sigue simulado (sin `streamUrl`); la prueba contra el servidor real escribe datos en esa base y requiere confirmación. |
 | 2026-12-19 | Integración con la API (`DATA_SOURCE=remote`): cliente HTTP, inspecciones, incidencias de visión y borrador del informe, con base local separada para lo que no tiene endpoint (D-035). 296 pruebas pasan | Probado con un servidor falso. **No** probado contra el servidor real (no alcanzable) ni en el teléfono. Faltan: fotos de incidencias, video grabado, `streamUrl`, endpoint de aprobar/editar informe. |
 | 2026-12-19 | Revisión del backend: se integró `origin/develop` (PR #12, agente de informes con Claude: `POST` y `GET /api/inspections/{id}/report`) y se listaron los 13 endpoints. Se creó `docs/arquitectura/` con 22 diagramas Mermaid y 8 documentos (visión, capas, navegación, flujos, datos y estados, integración con el backend, seguridad, preguntas frecuentes) y las decisiones D-033 y D-034 | El servidor del compañero (`10.59.186.44`) no respondió: el PC cambió de red. La lista sale del código de `develop`. Los 22 diagramas se escribieron contra el código y se validaron dibujándolos con Mermaid 11.15 (0 errores). |
