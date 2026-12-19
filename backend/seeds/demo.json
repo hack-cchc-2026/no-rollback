@@ -1,0 +1,68 @@
+{
+  "project": "Obra Demo (datos simulados)",
+  "kit": "DEMO-KIT-001",
+  "supervisor": "Supervisor Demo",
+  "last_day": null,
+  "weekly_factor": [1.4, 1.2, 1.0, 0.7],
+  "days_pending_review": 2,
+  "dismissed_rate": 0.12,
+  "observation_rate": 0.6,
+  "incident_seconds": [30, 240],
+  "random_seed": 1,
+  "inspections": [
+    {
+      "sector": "Sector A · Losa nivel 3",
+      "start": "08:15",
+      "minutes": 25,
+      "weekdays": [1, 2, 3, 4, 5, 6],
+      "people": 6,
+      "helmet": 0.9,
+      "vest": 0.3,
+      "observations": [
+        { "text": "Falta una baranda provisoria en el borde norte de la losa.", "severity": "CRITICAL", "recommendation": "Instalar la baranda antes de continuar los trabajos cerca del borde." },
+        { "text": "Quedaron fierros sueltos en el pasillo de circulación.", "severity": "WARNING", "recommendation": "Retirar los fierros y mantener despejada la circulación." }
+      ]
+    },
+    {
+      "sector": "Acceso vehicular",
+      "start": "10:30",
+      "minutes": 20,
+      "weekdays": [1, 3, 5],
+      "people": 4,
+      "helmet": 1.0,
+      "vest": 0.4,
+      "observations": [
+        { "text": "La señalización del cruce peatonal está tapada por material.", "severity": "WARNING", "recommendation": "Mover el material y dejar visible la señalización." }
+      ]
+    },
+    {
+      "sector": "Sector B · Acopio",
+      "start": "14:00",
+      "minutes": 35,
+      "weekdays": [1, 2, 3, 4, 5],
+      "people": 7,
+      "helmet": 0.4,
+      "vest": 2.0,
+      "observations": [
+        { "text": "Varios reingresan de colación sin chaleco reflectante.", "severity": "WARNING", "recommendation": "Verificar el chaleco en el reingreso de las 14:00 y tener repuestos en el acopio." },
+        { "text": "El pasillo de acceso al acopio está obstruido.", "severity": "WARNING", "recommendation": "Despejar el pasillo y marcar la zona de acopio." }
+      ]
+    },
+    {
+      "sector": "Subestación norte",
+      "start": "16:45",
+      "minutes": 20,
+      "weekdays": [2, 4],
+      "people": 3,
+      "helmet": 0.8,
+      "vest": 0.3,
+      "observations": [
+        { "text": "El tablero eléctrico quedó sin tapa al cierre.", "severity": "CRITICAL", "recommendation": "Cerrar y señalizar el tablero antes de terminar la jornada." }
+      ]
+    }
+  ],
+  "recommendations": {
+    "POSSIBLE_MISSING_HELMET": "Verificar el uso de casco al ingresar al sector.",
+    "POSSIBLE_MISSING_VEST": "Verificar el uso de chaleco reflectante al ingresar al sector."
+  }
+}

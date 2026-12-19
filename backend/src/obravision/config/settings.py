@@ -1,12 +1,15 @@
 from enum import Enum
 from functools import lru_cache
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
 REPO_ROOT = BACKEND_ROOT.parent
+# Days, weeks and hours of the reports follow the clock of the site.
+TIMEZONE = ZoneInfo("America/Santiago")
 
 
 class FrameSourceKind(str, Enum):

@@ -46,7 +46,7 @@ def request(session: Session, inspection_id: uuid.UUID) -> uuid.UUID | None:
     if report is not None and report.status == ReportStatus.APPROVED:
         raise inspections.Conflict("The report is already approved")
     new = insert(Job).values(
-        type=JobType.GENERATE_REPORT, inspection_id=inspection_id, idempotency_key=_job_key(inspection_id)
+        type=JobType.GENERATE_REPORT, inspection_id=inspection_id, idempotency_key=report_job_key(inspection_id)
     )
     created = session.scalar(new.on_conflict_do_nothing().returning(Job.id))
     if created is None:
@@ -297,7 +297,7 @@ def _report(session: Session, inspection_id: uuid.UUID, lock: bool = False) -> R
 
 
 def _job(inspection_id: uuid.UUID):
-    return select(Job).where(Job.idempotency_key == _job_key(inspection_id))
+    return select(Job).where(Job.idempotency_key == report_job_key(inspection_id))
 
 
 def _in_progress(job: Job) -> bool:
@@ -308,7 +308,7 @@ def _items(report_id: uuid.UUID):
     return select(ReportItem).where(ReportItem.report_id == report_id).order_by(ReportItem.position)
 
 
-def _job_key(inspection_id: uuid.UUID) -> str:
+def report_job_key(inspection_id: uuid.UUID) -> str:
     return f"report:{inspection_id}"
 
 
