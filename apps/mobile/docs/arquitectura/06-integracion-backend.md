@@ -1,8 +1,43 @@
 # 6. Integración con el backend
 
-> **Estado:** el cliente HTTP **todavía no está escrito**. Con `DATA_SOURCE=remote` la app lanza `UnsupportedError`
-> a propósito (ver `app/repository_providers.dart`). Este documento deja claro qué endpoints existen, cuáles cubren
-> cada función de la app y qué falta decidir antes de conectar.
+> **Estado (2026-12-19):** con `DATA_SOURCE=remote` la app ya usa la API para **inspecciones**, **incidencias de
+> visión** y el **borrador del informe**. Está probado con un servidor falso (`MockClient`) y **no contra el servidor
+> real**, que no estaba alcanzable. Lo que no tiene endpoint sigue en el teléfono. Pendiente: fotos de incidencias,
+> video grabado y usar `streamUrl`.
+
+## Cómo está conectado
+
+```mermaid
+flowchart LR
+    UI["Pantallas"] --> Prov["repository_providers.dart"]
+    Prov --> RI["RemoteInspectionRepository"]
+    Prov --> RN["RemoteIncidentRepository"]
+    Prov --> RR["RemoteReportRepository"]
+    RI & RN & RR --> Api["ApiClient<br/>(http, errores en español)"]
+    Api --> Srv["API FastAPI :8000"]
+    RI & RN & RR --> Loc["Base local<br/>(local_db, sin datos de demo)"]
+    Loc --> Mix["Observaciones, evidencia, acciones,<br/>hallazgos manuales, resolución,<br/>decisiones del informe y aprobación"]
+```
+
+| Pieza | Qué hace | Qué guarda en el teléfono |
+|---|---|---|
+| `RemoteInspectionRepository` | Crea (`POST` + `start`), lista, detalla y finaliza (`stop`) | Observaciones, evidencia y acciones; copia de cada inspección leída |
+| `RemoteIncidentRepository` | Lista por inspección y global (las 10 más recientes); la revisión humana va por `PATCH` | Resolución, nota, acción correctiva, hallazgos manuales |
+| `RemoteReportRepository` | `POST` y sondeo de `GET` cada 2 s hasta `DONE` o `FAILED` (límite de 120 s) | Decisión por hallazgo, resumen editado, aprobación |
+
+**Reglas de mapeo (D-035):** casco falta = crítica y chaleco = advertencia; `CONFIRMED` = "en curso", `DISMISSED` =
+resuelta, `PENDING` = pendiente; "Resolver" confirma en el servidor y marca resuelta en el teléfono; la hora de una
+incidencia es el inicio de la inspección más `startedMs`; el nombre de la inspección es "proyecto · sector"; el
+`kitId` sale de `KIT_ID` (por defecto `OV-KIT-001`) hasta que exista el QR. La pausa no existe en el servidor y la app
+avisa con un mensaje.
+
+Cómo probar contra un servidor real:
+
+```bash
+flutter run --dart-define=DATA_SOURCE=remote --dart-define=API_BASE_URL=http://<ip>:8000 --dart-define=KIT_ID=<kit>
+```
+
+Este documento deja claro qué endpoints existen, cuáles cubren cada función de la app y qué falta decidir.
 
 **Fuente de esta lista:** el código de `backend/` en `origin/develop` (commit `413a4ed`, PR #12 integrado) y la
 documentación OpenAPI del servidor local de un compañero, consultada solo con lecturas (`GET`) el 2026-12-19. Cuando

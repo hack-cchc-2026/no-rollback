@@ -31,8 +31,9 @@ el texto del diagrama.
 ## Estado de la app en una línea
 
 La app funciona de punta a punta con **datos simulados** (`DATA_SOURCE=mock`). La cámara, el micrófono, el
-reproductor, las fotos y el video de evidencia son **reales** y están probados en un Motorola Edge 70. El cliente HTTP
-hacia el backend **aún no está escrito**: ver [06-integracion-backend.md](06-integracion-backend.md).
+reproductor, las fotos y el video de evidencia son **reales** y están probados en un Motorola Edge 70. Con `DATA_SOURCE=remote` las
+inspecciones, las incidencias de visión y el borrador del informe vienen de la API (probado con un servidor falso, no
+contra el servidor real): ver [06-integracion-backend.md](06-integracion-backend.md).
 
 ## Cómo mantener esta carpeta
 

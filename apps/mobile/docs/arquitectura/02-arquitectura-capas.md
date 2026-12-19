@@ -69,9 +69,9 @@ Es un único punto de decisión (D-010):
 ```mermaid
 flowchart LR
     Env["--dart-define<br/>DATA_SOURCE, API_BASE_URL, STREAM_URL"] --> Cfg["AppConfig.fromEnvironment"]
-    Cfg --> Sel["repository_providers.dart<br/>_select()"]
+    Cfg --> Sel["repository_providers.dart<br/>(por modo de datos)"]
     Sel -- "mock (por defecto)" --> M["Mock*Repository<br/>MockDatabase + semilla"]
-    Sel -- "remote" --> R["Http*Repository<br/>(hoy lanza UnsupportedError)"]
+    Sel -- "remote" --> R["Remote*Repository<br/>(API + copia local de lo que no tiene endpoint)"]
     M --> Pant["Pantallas"]
     R --> Pant
 ```

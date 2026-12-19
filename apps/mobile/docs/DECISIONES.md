@@ -377,3 +377,20 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   una demostración.
 - **Consecuencias:** las respuestas del agente siguen simuladas y marcadas como tal.
 
+## D-035 — Integración con la API detrás de las interfaces actuales
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (pedida por Luis) · **Aplica D-010**
+- **Contexto:** el backend ya expone inspecciones, incidencias y el borrador del informe, pero no cubre pausa,
+  observaciones, evidencia del teléfono, hallazgos manuales, resolución ni aprobación.
+- **Decisión:** con `DATA_SOURCE=remote` hay repositorios `Remote*` para inspecciones, incidencias e informes. Todo lo
+  que no tiene endpoint sigue en una base local **separada** (`local_db`, sin los datos de demostración), donde se
+  copia cada inspección e incidencia leída de la API para que esos registros se asocien a ella. Perfil, kit y asistente
+  siguen locales en los dos modos. La latencia artificial solo se aplica al modo simulado.
+- **Mapeos acordados (reversibles):** severidad por tipo (sin casco crítica, sin chaleco advertencia); `CONFIRMED` es
+  "en curso" y `DISMISSED` "resuelta"; resolver confirma en el servidor y cierra en el teléfono; el informe del
+  servidor llega sin decisiones, y revisar, editar y aprobar ocurren en el teléfono hasta que haya endpoint.
+- **Alternativas:** modelos distintos para la API (obligaba a cambiar pantallas); cliente sin base local (los
+  registros del teléfono no tendrían dónde colgarse).
+- **Consecuencias:** la aprobación del informe **no llega al servidor** y no se debe presentar como tal. El kit se
+  toma de `KIT_ID` hasta tener el QR. Probado solo con un servidor falso; falta una prueba contra el servidor real.
+
