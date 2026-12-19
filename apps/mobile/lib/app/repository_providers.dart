@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:obravision_mobile/core/config/app_config.dart';
+import 'package:obravision_mobile/core/errors/app_failure.dart';
+import 'package:obravision_mobile/core/network/api_client.dart';
+import 'package:obravision_mobile/data_remote/remote_inspection_repository.dart';
 import 'package:obravision_mobile/core/utils/clock.dart';
 import 'package:obravision_mobile/data_mock/mock_database.dart';
 import 'package:obravision_mobile/data_mock/mock_device_repository.dart';
@@ -38,16 +41,41 @@ T _select<T>(Ref ref, T Function() mock) {
   };
 }
 
-final inspectionRepositoryProvider = Provider<InspectionRepository>(
-  (ref) => _select(
-    ref,
-    () => MockInspectionRepository(
+/// Kit, profile and assistant have no endpoint: they stay local in both modes.
+T _localOnly<T>(T Function() make) => make();
+
+final apiClientProvider = Provider<ApiClient>((ref) {
+  final client = ApiClient(baseUrl: ref.watch(appConfigProvider).apiBaseUrl);
+  ref.onDispose(client.close);
+  return client;
+});
+
+final inspectionRepositoryProvider = Provider<InspectionRepository>((ref) {
+  MockInspectionRepository local() => MockInspectionRepository(
+    ref.watch(mockDatabaseProvider),
+    ref.watch(mockSimulationProvider),
+    ref.watch(clockProvider),
+  );
+  return switch (ref.watch(appConfigProvider).dataSource) {
+    DataSourceMode.mock => local(),
+    DataSourceMode.remote => RemoteInspectionRepository(
+      ref.watch(apiClientProvider),
       ref.watch(mockDatabaseProvider),
-      ref.watch(mockSimulationProvider),
-      ref.watch(clockProvider),
+      local(),
+      (projectId) async {
+        final settings = ref.read(settingsRepositoryProvider);
+        final projects = await settings.projects();
+        final project = projects.where((p) => p.id == projectId);
+        if (project.isEmpty) throw const AppFailure('Proyecto no encontrado');
+        return (
+          kitId: ref.read(appConfigProvider).kitId,
+          supervisor: (await settings.supervisor()).name,
+          projectName: project.first.name,
+        );
+      },
     ),
-  ),
-);
+  };
+});
 
 final incidentRepositoryProvider = Provider<IncidentRepository>(
   (ref) => _select(
@@ -72,8 +100,7 @@ final reportRepositoryProvider = Provider<ReportRepository>(
 );
 
 final deviceRepositoryProvider = Provider<DeviceRepository>(
-  (ref) => _select(
-    ref,
+  (ref) => _localOnly(
     () => MockDeviceRepository(
       ref.watch(mockDatabaseProvider),
       ref.watch(mockSimulationProvider),
@@ -83,8 +110,7 @@ final deviceRepositoryProvider = Provider<DeviceRepository>(
 );
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
-  (ref) => _select(
-    ref,
+  (ref) => _localOnly(
     () => MockSettingsRepository(
       ref.watch(mockDatabaseProvider),
       ref.watch(mockSimulationProvider),
@@ -101,8 +127,7 @@ final demoDataServiceProvider = Provider<DemoDataService?>(
 );
 
 final assistantServiceProvider = Provider<AssistantService>(
-  (ref) => _select(
-    ref,
+  (ref) => _localOnly(
     () => SimulatedAssistantService(ref.watch(mockSimulationProvider)),
   ),
 );

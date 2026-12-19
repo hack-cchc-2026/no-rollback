@@ -9,6 +9,7 @@ class AppConfig {
     this.dataSource = DataSourceMode.mock,
     this.apiBaseUrl = 'http://localhost:8000',
     this.streamUrl,
+    this.kitId = 'OV-KIT-001',
   });
 
   factory AppConfig.fromEnvironment() {
@@ -18,12 +19,14 @@ class AppConfig {
       defaultValue: 'http://localhost:8000',
     );
     const stream = String.fromEnvironment('STREAM_URL');
+    const kit = String.fromEnvironment('KIT_ID', defaultValue: 'OV-KIT-001');
     return AppConfig(
       dataSource: source == 'remote'
           ? DataSourceMode.remote
           : DataSourceMode.mock,
       apiBaseUrl: api,
       streamUrl: stream.isEmpty ? null : stream,
+      kitId: kit,
     );
   }
 
@@ -33,17 +36,22 @@ class AppConfig {
   /// MJPEG URL of the Vision Worker. When null the simulated source is used.
   final String? streamUrl;
 
+  /// Kit code the backend knows. Replaced by the scanned QR once it exists.
+  final String kitId;
+
   bool get isMock => dataSource == DataSourceMode.mock;
 
   AppConfig copyWith({
     DataSourceMode? dataSource,
     String? apiBaseUrl,
     String? streamUrl,
+    String? kitId,
   }) {
     return AppConfig(
       dataSource: dataSource ?? this.dataSource,
       apiBaseUrl: apiBaseUrl ?? this.apiBaseUrl,
       streamUrl: streamUrl ?? this.streamUrl,
+      kitId: kitId ?? this.kitId,
     );
   }
 }
