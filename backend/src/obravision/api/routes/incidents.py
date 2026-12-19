@@ -31,7 +31,7 @@ def list_for_inspection(inspection_id: uuid.UUID, db: Db, request: Request) -> l
 
 @router.post("/inspections/{inspection_id}/sync")
 def synchronize(inspection_id: uuid.UUID, db: Db, storage: Storage) -> SyncOut:
-    """Recover the incidents and the video that did not reach the database. Safe to repeat."""
+    """Recover the incidents, the PPE time and the video that did not reach the database. Safe to repeat."""
     try:
         return sync.recover(db, storage, inspection_id)
     except NotFound as exc:

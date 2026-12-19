@@ -12,6 +12,7 @@ from obravision.modules.incidents.models import Incident
 from obravision.modules.incidents.schemas import IncidentEventIn, SyncOut
 from obravision.modules.incidents.service import record_event
 from obravision.modules.inspections import service as inspections
+from obravision.modules.inspections.metrics import save_ppe_time
 from obravision.modules.media.service import register_recording
 
 log = logging.getLogger(__name__)
@@ -35,6 +36,7 @@ def recover(session: Session, storage: LocalStorage, inspection_id: uuid.UUID) -
     # While the inspection runs, its recording is still being written.
     if inspection.status in inspections.CLOSED:
         register_recording(session, storage, inspection_id)
+        save_ppe_time(session, storage, inspection_id)
         session.commit()
     recovered = _count(session, inspection_id) - before
     if recovered or unreadable:
