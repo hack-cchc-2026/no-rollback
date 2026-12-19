@@ -11,6 +11,8 @@ import 'package:obravision_mobile/features/home/screens/home_screen.dart';
 import 'package:obravision_mobile/features/incidents/screens/incident_detail_screen.dart';
 import 'package:obravision_mobile/features/incidents/screens/incidents_screen.dart';
 import 'package:obravision_mobile/features/reports/screens/report_screen.dart';
+import 'package:obravision_mobile/features/settings/screens/profile_screen.dart';
+import 'package:obravision_mobile/features/settings/screens/settings_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -66,7 +68,12 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
             ],
           ),
           StatefulShellBranch(
-            routes: [_screen(AppRoutes.settings, 'Configuración')],
+            routes: [
+              GoRoute(
+                path: AppRoutes.settings,
+                builder: (context, state) => const SettingsScreen(),
+              ),
+            ],
           ),
         ],
       ),
@@ -86,7 +93,11 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
       ),
       _fullScreen(AppRoutes.devices, 'Dispositivos'),
       _fullScreen(AppRoutes.qrScan, 'Vincular kit'),
-      _fullScreen(AppRoutes.profile, 'Perfil del supervisor'),
+      GoRoute(
+        path: AppRoutes.profile,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ProfileScreen(),
+      ),
       if (kDebugMode)
         GoRoute(
           path: AppRoutes.componentGallery,
