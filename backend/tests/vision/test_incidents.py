@@ -101,7 +101,7 @@ def test_ppe_time_counts_stale_as_unknown():
 def test_processor_stores_valid_events_and_photo(tmp_path, monitor):
     storage = LocalStorage(tmp_path)
     publisher = JsonlEventPublisher(storage, "S1/events.jsonl")
-    processor = IncidentProcessor("S1", "CAM", 100.0, monitor, PpeTimeCounter(["helmet"]), storage, publisher)
+    processor = IncidentProcessor("S1", "CAM", 100.0, monitor, PpeTimeCounter(["helmet"]), storage, [publisher])
     image = np.full((40, 60, 3), 127, np.uint8)
     for t in (101.0, 104.0, 104.5):
         processor.observe(Frame(image, int(t), NOW, t, "test"), result(t, ABSENT, since=101.0), image)

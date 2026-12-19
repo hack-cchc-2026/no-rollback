@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import numpy as np
 
 from obravision.computer_vision.adapters.detectors.yolo import YoloDetector, YoloPoseEstimator
+from obravision.computer_vision.adapters.events.http import HttpEventPublisher
 from obravision.computer_vision.adapters.events.jsonl import JsonlEventPublisher
 from obravision.computer_vision.adapters.sources.opencv_source import (
     SourceError,
@@ -53,6 +54,7 @@ def build_engine(settings: Settings) -> VisionEngine:
     pipeline.process(Frame(blank, 0, datetime.now(timezone.utc), 0.0, "warmup"))
     renderer = PpeRenderer(config.association.display_ppe, config.association.required_ppe)
     storage = LocalStorage(settings.storage_path)
+    api = HttpEventPublisher(f"http://127.0.0.1:{settings.api_port}")
     required = config.association.required_ppe or config.association.display_ppe
 
     def build_observer(session_id: str, started_at: float) -> IncidentProcessor:
@@ -63,7 +65,8 @@ def build_engine(settings: Settings) -> VisionEngine:
             IncidentMonitor(config.incidents, required),
             PpeTimeCounter(required),
             storage,
-            JsonlEventPublisher(storage, f"{session_id}/events.jsonl"),
+            # The local log goes first so an API failure never loses an event.
+            [JsonlEventPublisher(storage, f"{session_id}/events.jsonl"), api],
         )
 
     return VisionEngine(

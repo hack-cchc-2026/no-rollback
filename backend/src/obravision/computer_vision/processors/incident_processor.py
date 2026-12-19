@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from collections.abc import Sequence
 from typing import Any
 
 import cv2
@@ -17,7 +18,7 @@ from obravision.computer_vision.core.analysis.incidents import (
 from obravision.computer_vision.core.contracts.ports import EventPublisher
 from obravision.computer_vision.core.contracts.types import Frame, FrameResult
 from obravision.computer_vision.workers.event_worker import EventWorker
-from obravision.integrations.storage.local import LocalStorage
+from obravision.integrations.storage.local import LocalStorage, evidence_key
 
 log = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ class IncidentProcessor:
         monitor: IncidentMonitor,
         counter: PpeTimeCounter,
         storage: LocalStorage,
-        publisher: EventPublisher,
+        publishers: Sequence[EventPublisher],
     ) -> None:
         self._session_id = session_id
         self._device_id = device_id
@@ -41,7 +42,7 @@ class IncidentProcessor:
         self._monitor = monitor
         self._counter = counter
         self._storage = storage
-        self._publisher = publisher
+        self._publishers = publishers
         self._worker = EventWorker()
         self._worker.start()
         self._last_frame_id = 0
@@ -82,14 +83,15 @@ class IncidentProcessor:
                 payload["evidenceIds"] = [self._save_photo(photo)]
             except Exception:
                 log.exception("Evidence photo failed; publishing the incident without it")
-        self._publisher.publish(payload)
+        for publisher in self._publishers:
+            publisher.publish(payload)
 
     def _save_photo(self, image: np.ndarray) -> str:
         ok, data = cv2.imencode(".jpg", image, [cv2.IMWRITE_JPEG_QUALITY, 90])
         if not ok:
             raise RuntimeError("JPEG encoding failed")
         evidence_id = uuid.uuid4().hex
-        self._storage.save(f"{self._session_id}/evidence/{evidence_id}.jpg", data.tobytes())
+        self._storage.save(evidence_key(self._session_id, evidence_id), data.tobytes())
         return evidence_id
 
     def _payload(self, event: IncidentEvent) -> dict[str, Any]:

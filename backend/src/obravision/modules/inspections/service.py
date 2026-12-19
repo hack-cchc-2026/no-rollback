@@ -125,7 +125,8 @@ def _details() -> Select:
 
 
 def _lock(session: Session, inspection_id: uuid.UUID) -> Inspection:
-    inspection = session.get(Inspection, inspection_id, with_for_update=True)
+    # A plain FOR UPDATE would block the incidents the Vision Worker stores while it is stopping.
+    inspection = session.get(Inspection, inspection_id, with_for_update={"key_share": True})
     if inspection is None:
         raise NotFound("Inspection not found")
     return inspection
