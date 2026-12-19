@@ -254,3 +254,27 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
 - **Consecuencias:** las pruebas de desborde reflejan los anchos reales. Siguen sin reemplazar la revisión en un
   dispositivo (T-F8-05).
 
+## D-026 — Las preferencias se guardan en el `JsonStore`, no en `shared_preferences`
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA · **Reemplaza parcialmente a D-009** (solo la parte de preferencias)
+- **Contexto:** D-009 indicaba `shared_preferences` para los ajustes. Con el `JsonStore` ya existente, una segunda
+  dependencia no aporta nada.
+- **Decisión:** las preferencias son el documento `preferences` del mismo `JsonStore`. "Restablecer datos simulados" no
+  las borra (el tema o la URL del stream no deben perderse al reiniciar la demo).
+- **Consecuencias:** no se agrega `shared_preferences`. El resto de D-009 sigue vigente.
+
+## D-027 — Semilla coherente y cifras derivadas
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA · **Precisa a D-011**
+- **Decisión:** la semilla (`mock_seed.dart`) define 6 inspecciones (4 hoy, 2 ayer), 5 incidencias, 5 evidencias, 1
+  observación, 2 acciones, 5 informes y el kit ESP32-CAM + ESP32-S3. Las fechas son relativas a "ahora". Las cifras de
+  Inicio, Incidencias, Historial, Informe y Perfil se calculan desde estas entidades.
+- **Cambios frente a la maqueta:** las horas de las incidencias se movieron dentro de la ventana de su inspección
+  (la maqueta ponía una incidencia a las 10:42 en una inspección de 08:30 a 08:54). Los números del resumen son los
+  que salen de la semilla (hoy: 4 inspecciones, 4 detectadas, 1 resuelta), no 4, 7 y 5; los contadores de Incidencias
+  (2 críticas, 4 advertencias, 11 resueltas) tampoco se reproducen. El informe #42 sí cuadra: 3 hallazgos, 1 crítico y 2
+  advertencias de EPP. El borrador del #42 queda sin revisar para poder mostrar la edición y la aprobación.
+- **Reglas de datos:** una sola inspección activa a la vez; un informe solo se genera para una inspección finalizada;
+  aprobar exige que ningún hallazgo esté pendiente; un informe aprobado no se edita; la evidencia de video del teléfono
+  lleva `unprotectedFaces`.
+

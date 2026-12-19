@@ -1,6 +1,6 @@
 # Tareas de la app móvil
 
-Última actualización: 2026-12-19 (fase 1) · Rama: `feature/mobile-app`
+Última actualización: 2026-12-19 (fase 2) · Rama: `feature/mobile-app`
 
 **Estados:** `PENDING`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
 **Prioridad:** P0 (flujo principal), P1 (necesario para la demo), P2 (si alcanza el tiempo).
@@ -57,12 +57,12 @@ sin conexión; indicador "Datos simulados"; campo de texto y selector segmentado
 
 | Id | Hallazgo | Tratamiento |
 |---|---|---|
-| M-01 | Incidencias: el chip "Todas (3)" y los contadores 2 / 4 / 11 no coinciden con las 3 tarjetas. Inicio dice "Detectadas 7, Resueltas 5". Perfil: 48 inspecciones y 124 hallazgos al mes; Inicio: 4 inspecciones hoy; Historial: 12 sesiones y 2 hoy. | Una semilla única; las cifras se calculan (D-011). |
-| M-02 | Informe "#042" con "3 hallazgos" (1 crítico, 2 advertencias) pero muestra 2 fotos; la incidencia resuelta del tablero es de otro día. Historial lo llama "#42". | Semilla coherente con 3 hallazgos y evidencia para cada uno. Formato `INS-0042`. |
+| M-01 (resuelto en F2, D-027) | Incidencias: el chip "Todas (3)" y los contadores 2 / 4 / 11 no coinciden con las 3 tarjetas. Inicio dice "Detectadas 7, Resueltas 5". Perfil: 48 inspecciones y 124 hallazgos al mes; Inicio: 4 inspecciones hoy; Historial: 12 sesiones y 2 hoy. | Una semilla única; las cifras se calculan (D-011). |
+| M-02 (resuelto en F2, D-027) | Informe "#042" con "3 hallazgos" (1 crítico, 2 advertencias) pero muestra 2 fotos; la incidencia resuelta del tablero es de otro día. Historial lo llama "#42". | Semilla coherente con 3 hallazgos y evidencia para cada uno. Formato `INS-0042`. |
 | M-03 | Pantalla en vivo muestra "Cámara del casco / celular" pero no hay contrato de cómo entrega video el celular. | D-020 (aceptada). |
 | M-04 | "Andamio sin baranda · IA 96%" y "Tablero eléctrico": el backend solo detecta casco y chaleco. | D-018 (aceptada). |
 | M-05 | "Cumpl. EPP 92%" y "Cumplimiento 94%" contradecían la regla de no certificar cumplimiento. | D-017 (aceptada). |
-| M-06 | Dispositivos muestra solo el casco (ESP32-CAM). El kit pedido incluye ESP32-S3, que según `contracts/telemetry-event.schema.json` entrega `distanceMm`; la maqueta dice "Óptico · Mic · IMU". | El kit tendrá dos dispositivos; los sensores salen del contrato de telemetría (T-F2-03). |
+| M-06 (resuelto en F2) | Dispositivos muestra solo el casco (ESP32-CAM). El kit pedido incluye ESP32-S3, que según `contracts/telemetry-event.schema.json` entrega `distanceMm`; la maqueta dice "Óptico · Mic · IMU". | El kit tendrá dos dispositivos; los sensores salen del contrato de telemetría (T-F2-03). |
 | M-07 | Agente: "Casco XR-04 · Audio activo" (audio desde el casco) frente a la petición de grabar con el micrófono del teléfono. | Se usa el micrófono del teléfono (D-021). |
 | M-08 | Faltan pantallas del flujo: crear inspección, escáner QR, detalle de incidencia, observaciones y fotos, procesamiento del informe, edición del borrador, aprobación, URL de stream. Hay un solo tema visible. | D-019 (aceptada). |
 | M-09 | Informe sin estados (procesando, borrador, aprobado). Solo tiene "Compartir" y "Exportar PDF". | Se diseñan los estados (F7); exportar es D-022 (aceptada: se ocultan). |
@@ -125,7 +125,7 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 | T-F0-03 | Dependencias de la sección 2 y `pubspec.lock` versionado | P0 | T-F0-01 | DONE | `flutter pub get` limpio; ninguna dependencia sin uso (solo las que usa la fase; el resto se agrega en la fase que las necesita, D-024) |
 | T-F0-04 | Fuentes Manrope e IBM Plex Mono en `assets/fonts` | P0 | T-F0-03 | DONE | Se ven en el tema; licencia OFL anotada (Manrope descargada con permiso; falta verificar el peso variable en pantalla en F1) |
 | T-F0-05 | Imágenes simuladas: revisar, convertir y copiar a `assets/mock` | P1 | T-F0-01 | DONE | Menos de 250 KB cada una; sin personas identificables (R-03) (5 imágenes, 33 a 186 KB; criterio de rostros resuelto en D-014) |
-| T-F0-06 | `AppConfig` y providers raíz (origen de datos, URLs) | P0 | T-F0-03 | IN_PROGRESS | Cambiar `dataSource` cambia la implementación sin tocar pantallas (falta la selección de repositorios: llega con F2) |
+| T-F0-06 | `AppConfig` y providers raíz (origen de datos, URLs) | P0 | T-F0-03 | DONE | Cambiar `dataSource` cambia la implementación sin tocar pantallas (falta la selección de repositorios: llega con F2) (`repository_providers.dart` elige Mock o remoto; remoto se rechaza hasta tener contrato) |
 | T-F0-07 | Tema Material 3 con paleta, tipografía, radios y `ThemeExtension` | P0 | T-F0-04 | DONE | Prueba de widget compara colores con el sistema de diseño (con fuente del sistema hasta T-F0-04) |
 | T-F0-08 | GoRouter con las 5 pestañas (`StatefulShellRoute`) y rutas completas vacías | P0 | T-F0-03 | DONE | Prueba de navegación entre las 5 pestañas y a las rutas de fuera de la barra |
 
@@ -144,12 +144,12 @@ Riesgo conocido: `camera` y `mobile_scanner` usan la cámara a la vez; una sola 
 
 | Id | Tarea | Prior. | Depende | Estado | Criterio de aceptación |
 |---|---|---|---|---|---|
-| T-F2-01 | Modelos inmutables: `Project`, `Inspection`, `Incident`, `Evidence`, `Observation`, `Report`, `Finding`, `KitDevice`, `Supervisor` | P0 | F0 | PENDING | Ida y vuelta JSON probada; campos compatibles con `contracts/detection-event` (`INCIDENT_DETECTED`, `confidence`, `requiresHumanReview`) |
-| T-F2-02 | Interfaces de repositorio (inspecciones, incidencias, informes, dispositivos, perfil, ajustes) | P0 | T-F2-01 | PENDING | Las pantallas solo importan interfaces |
-| T-F2-03 | `mock_seed.dart` coherente (resuelve M-01, M-02, M-06) | P0 | T-F2-01 | PENDING | Las cifras de Inicio, Incidencias, Historial, Informe y Perfil se calculan y coinciden |
-| T-F2-04 | `LocalStore` JSON + repositorios Mock con crear, modificar y consultar | P0 | T-F2-02 | PENDING | Un cambio sobrevive al reinicio; pruebas unitarias de cada repositorio |
-| T-F2-05 | Simulación de latencia, error y desconexión inyectable | P1 | T-F2-04 | PENDING | Las pruebas pueden forzar `loading`, `error`, `empty` y `offline` |
-| T-F2-06 | Restablecer datos simulados | P1 | T-F2-04 | PENDING | Vuelve a la semilla con confirmación |
+| T-F2-01 | Modelos inmutables: `Project`, `Inspection`, `Incident`, `Evidence`, `Observation`, `Report`, `Finding`, `KitDevice`, `Supervisor` | P0 | F0 | DONE | Ida y vuelta JSON probada; campos compatibles con `contracts/detection-event` (`INCIDENT_DETECTED`, `confidence`, `requiresHumanReview`) (modelos por funcionalidad en `features/*/models`) |
+| T-F2-02 | Interfaces de repositorio (inspecciones, incidencias, informes, dispositivos, perfil, ajustes) | P0 | T-F2-01 | DONE | Las pantallas solo importan interfaces |
+| T-F2-03 | `mock_seed.dart` coherente (resuelve M-01, M-02, M-06) | P0 | T-F2-01 | DONE | Las cifras de Inicio, Incidencias, Historial, Informe y Perfil se calculan y coinciden (cifras de la semilla distintas a las de la maqueta pero coherentes; ver D-027) |
+| T-F2-04 | `LocalStore` JSON + repositorios Mock con crear, modificar y consultar | P0 | T-F2-02 | DONE | Un cambio sobrevive al reinicio; pruebas unitarias de cada repositorio |
+| T-F2-05 | Simulación de latencia, error y desconexión inyectable | P1 | T-F2-04 | DONE | Las pruebas pueden forzar `loading`, `error`, `empty` y `offline` (`MockSimulation`: latencia, error y sin conexión; aún sin interruptor en la interfaz) |
+| T-F2-06 | Restablecer datos simulados | P1 | T-F2-04 | IN_PROGRESS | Vuelve a la semilla con confirmación (servicio listo y probado; falta el botón con confirmación, T-F3-04) |
 
 ### F3 — Pantallas de lectura
 
@@ -260,6 +260,7 @@ Ninguno abierto. Resuelto en F1: el desborde de 8 px de la barra inferior (y otr
 | Fecha | Qué se probó | Resultado |
 |---|---|---|
 | 2026-12-19 | `dart format`, `flutter analyze` (sin avisos), `flutter test` (7 pruebas: tema, config, navegación a las 5 pestañas y a 7 rutas fuera de la barra) y `flutter build apk --debug` | OK. No se ejecutó en un teléfono ni emulador. |
+| 2026-12-19 | F2: 104 pruebas en verde y `flutter build apk --debug` OK. Cubren ida y vuelta JSON, tiempos de inspección con pausas, estado del kit, coherencia de la semilla (referencias, ventanas de tiempo, informe #42, cifras de Inicio), persistencia en memoria y en disco, reinicio, reglas de los repositorios (una inspección activa, aprobar exige hallazgos revisados, informe aprobado no se edita) y fallos forzados | OK en pruebas automáticas. La base se abre en `main()` con `path_provider`, no probado en un teléfono. |
 | 2026-12-19 | F1: 49 pruebas en verde. Galería sin desbordes en tema oscuro y claro, a 320, 360 y 412 px, con texto a 1x y 1.5x; peso variable de Manrope aplicado; cifras de IBM Plex Mono de ancho fijo; temporizadores de onda y esqueleto se detienen cuando no están activos | OK en pruebas automáticas. Sin revisión visual en pantalla ni en dispositivo. |
 | 2026-12-19 | Fuentes e imágenes en `assets/`; `flutter analyze` y `flutter test` siguen en verde | OK. No se verificó el peso variable de Manrope en pantalla. |
 | 2026-12-19 | `flutter doctor`: Flutter 3.50.3, Android SDK 36, Linux y Chrome | Sin problemas; hay dos binarios de `adb` (advertencia). No hay teléfono ni emulador conectado. |
