@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:obravision_mobile/app/app.dart';
@@ -28,6 +29,7 @@ class TestApp {
     String initialLocation = AppRoutes.home,
     Size size = const Size(412, 900),
     DateTime? now,
+    List<Override> overrides = const [],
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -47,6 +49,7 @@ class TestApp {
           mockDatabaseProvider.overrideWithValue(db),
           mockSimulationProvider.overrideWithValue(simulation),
           clockProvider.overrideWithValue(() => clockNow),
+          ...overrides,
         ],
         child: const ObraVisionApp(),
       ),
