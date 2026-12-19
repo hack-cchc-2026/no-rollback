@@ -15,7 +15,9 @@ import 'package:obravision_mobile/data_mock/mock_incident_repository.dart';
 import 'package:obravision_mobile/data_mock/mock_inspection_repository.dart';
 import 'package:obravision_mobile/data_mock/mock_report_repository.dart';
 import 'package:obravision_mobile/data_mock/mock_settings_repository.dart';
+import 'package:obravision_mobile/data_mock/mock_recommendation_repository.dart';
 import 'package:obravision_mobile/data_mock/mock_simulation.dart';
+import 'package:obravision_mobile/features/recommendations/data/recommendation_repository.dart';
 import 'package:obravision_mobile/data_mock/simulated_assistant_service.dart';
 import 'package:obravision_mobile/features/analytics/data/analytics_repository.dart';
 import 'package:obravision_mobile/features/inspection/data/assistant_service.dart';
@@ -39,6 +41,15 @@ final mockSimulationProvider = Provider<MockSimulation>(
 
 /// Kit, profile and assistant have no endpoint: they stay local in both modes.
 T _localOnly<T>(T Function() make) => make();
+
+/// Recommendations have no endpoint yet (D-037): simulated in both modes and
+/// kept in memory for the life of the app.
+final recommendationRepositoryProvider = Provider<RecommendationRepository>(
+  (ref) => MockRecommendationRepository(
+    ref.watch(mockSimulationProvider),
+    ref.watch(clockProvider)(),
+  ),
+);
 
 final apiClientProvider = Provider<ApiClient>((ref) {
   final client = ApiClient(baseUrl: ref.watch(appConfigProvider).apiBaseUrl);

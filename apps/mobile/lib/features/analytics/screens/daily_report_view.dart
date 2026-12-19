@@ -13,6 +13,7 @@ import 'package:obravision_mobile/features/analytics/widgets/ppe_bar_chart.dart'
 import 'package:obravision_mobile/features/analytics/widgets/report_parts.dart';
 import 'package:obravision_mobile/features/inspection/models/inspection.dart';
 import 'package:obravision_mobile/features/inspection/providers/inspection_providers.dart';
+import 'package:obravision_mobile/features/recommendations/widgets/recommendation_cards.dart';
 
 /// Content of the daily report: totals, PPE by hour and the inspections that
 /// had findings. Used by the "Día" tab and by the full screen.
@@ -47,6 +48,7 @@ class DailyReportView extends StatelessWidget {
                 child: PpeBarChart(groups: _hourGroups(summary.byHour)),
               ),
               _InspectionsWithFindings(summary: summary),
+              DayRecommendations(date: date),
             ],
     );
   }

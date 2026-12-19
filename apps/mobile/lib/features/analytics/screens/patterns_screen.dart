@@ -17,6 +17,7 @@ import 'package:obravision_mobile/features/analytics/models/safety_patterns.dart
 import 'package:obravision_mobile/features/analytics/providers/analytics_providers.dart';
 import 'package:obravision_mobile/features/analytics/widgets/ppe_heatmap.dart';
 import 'package:obravision_mobile/features/analytics/widgets/report_parts.dart';
+import 'package:obravision_mobile/features/recommendations/providers/recommendation_providers.dart';
 
 /// Recurring PPE cases by weekday, hour and sector. Describes places and
 /// times; there is no ranking of people.
@@ -266,16 +267,23 @@ class _ResultsState extends ConsumerState<_Results> {
 }
 
 /// One recurring pattern: kind of PPE, sector, time slot and trend.
-class PatternTile extends StatelessWidget {
+class PatternTile extends ConsumerWidget {
   const PatternTile({required this.pattern, super.key});
 
   final SafetyPattern pattern;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final trend = pattern.trendVsPrevious;
+    final rec = ref
+        .watch(recommendationForPatternProvider(pattern.id))
+        .asData
+        ?.value;
     return ObraCard(
+      onTap: rec == null
+          ? null
+          : () => context.push(AppRoutes.recommendationOf(rec.id)),
       child: Row(
         children: [
           Expanded(
@@ -297,6 +305,15 @@ class PatternTile extends StatelessWidget {
                   '${pattern.cases} casos en ${pattern.days} días · '
                   '${(pattern.shareOfType * 100).round()}% del tipo',
                 ),
+                if (rec != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Ver recomendación ${rec.code}',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

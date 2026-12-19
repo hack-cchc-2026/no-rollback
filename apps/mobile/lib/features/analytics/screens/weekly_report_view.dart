@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/config/app_config.dart';
@@ -12,10 +11,11 @@ import 'package:obravision_mobile/core/widgets/simulated_badge.dart';
 import 'package:obravision_mobile/core/widgets/status_chip.dart';
 import 'package:obravision_mobile/features/analytics/models/period_summary.dart';
 import 'package:obravision_mobile/features/analytics/models/ppe_kind.dart';
-import 'package:obravision_mobile/features/analytics/models/safety_patterns.dart';
 import 'package:obravision_mobile/features/analytics/providers/analytics_providers.dart';
+import 'package:obravision_mobile/features/analytics/screens/patterns_screen.dart';
 import 'package:obravision_mobile/features/analytics/widgets/ppe_bar_chart.dart';
 import 'package:obravision_mobile/features/analytics/widgets/report_parts.dart';
+import 'package:obravision_mobile/features/recommendations/widgets/recommendation_cards.dart';
 
 /// Content of the weekly report (Monday to Sunday): PPE per day, change
 /// against the previous week, compliance, sectors and recurring spots.
@@ -44,6 +44,7 @@ class WeeklyReportView extends StatelessWidget {
               if (summary.ppeTime != null) _ComplianceCard(summary: summary),
               if (summary.bySector.isNotEmpty) _SectorList(summary: summary),
               _RecurringSpots(date: summary.from),
+              WeeklyPlan(weekStart: summary.from),
             ],
     );
   }
@@ -284,60 +285,10 @@ class _RecurringSpots extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         for (final p in patterns) ...[
-          _PatternTile(pattern: p),
+          PatternTile(pattern: p),
           const SizedBox(height: AppSpacing.sm),
         ],
       ],
-    );
-  }
-}
-
-class _PatternTile extends StatelessWidget {
-  const _PatternTile({required this.pattern});
-
-  final SafetyPattern pattern;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tone = pattern.kind == PpeKind.helmet
-        ? StatusTone.info
-        : StatusTone.warning;
-    return ObraCard(
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                MonoCaption(
-                  '${pattern.sector} · ${formatHourOfDay(pattern.fromHour)}'
-                  '–${formatHourOfDay(pattern.toHour)}',
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Posible falta de ${pattern.kind.label.toLowerCase()}',
-                  style: theme.textTheme.labelLarge,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  '${(pattern.shareOfType * 100).round()}% de los casos de '
-                  '${pattern.kind.label.toLowerCase()} en 28 días.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          StatusChip(
-            label: '${pattern.cases} casos',
-            tone: tone,
-            icon: LucideIcons.repeat,
-          ),
-        ],
-      ),
     );
   }
 }

@@ -19,6 +19,7 @@ import 'package:obravision_mobile/features/inspection/screens/capture_screen.dar
 import 'package:obravision_mobile/features/inspection/screens/live_inspection_screen.dart';
 import 'package:obravision_mobile/features/inspection/screens/new_inspection_screen.dart';
 import 'package:obravision_mobile/features/inspection/screens/video_player_screen.dart';
+import 'package:obravision_mobile/features/recommendations/screens/recommendation_detail_screen.dart';
 import 'package:obravision_mobile/features/reports/screens/report_screen.dart';
 import 'package:obravision_mobile/features/settings/screens/profile_screen.dart';
 import 'package:obravision_mobile/features/settings/screens/settings_screen.dart';
@@ -58,6 +59,12 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
                 path: AppRoutes.history,
                 builder: (context, state) => const HistoryScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'recommendations/:id',
+                    builder: (context, state) => RecommendationDetailScreen(
+                      recommendationId: state.pathParameters['id']!,
+                    ),
+                  ),
                   GoRoute(
                     path: 'patterns',
                     builder: (context, state) => const PatternsScreen(),
