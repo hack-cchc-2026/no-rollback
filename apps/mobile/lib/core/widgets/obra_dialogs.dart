@@ -61,6 +61,9 @@ Future<T?> showObraBottomSheet<T>(
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
+    // Tab screens live inside the shell: without the root navigator the
+    // sheet would open underneath the bottom bar.
+    useRootNavigator: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     elevation: 0,
@@ -109,7 +112,9 @@ class _SheetFrame extends StatelessWidget {
                 Text(title!, style: theme.textTheme.titleMedium),
               ],
               const SizedBox(height: AppSpacing.md),
-              child,
+              // The glass panel paints a background; list tiles need their
+              // own Material to draw ink on.
+              Material(type: MaterialType.transparency, child: child),
             ],
           ),
         ),
