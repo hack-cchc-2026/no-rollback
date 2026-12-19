@@ -65,11 +65,11 @@ class _SettingsList extends ConsumerWidget {
     final project = ref.watch(activeProjectProvider).asData?.value;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
         AppSpacing.sm,
         AppSpacing.pageMargin,
-        AppSpacing.bottomBarClearance,
+        AppSpacing.bottomBarSpace(context),
       ),
       children: [
         if (supervisor != null)

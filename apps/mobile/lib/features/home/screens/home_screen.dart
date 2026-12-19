@@ -120,11 +120,11 @@ class _HomeBody extends ConsumerWidget {
     final firstName = supervisor?.name.split(' ').first;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.pageMargin,
         AppSpacing.sm,
         AppSpacing.pageMargin,
-        AppSpacing.bottomBarClearance,
+        AppSpacing.bottomBarSpace(context),
       ),
       children: [
         Text(

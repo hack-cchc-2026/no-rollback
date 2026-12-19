@@ -6,6 +6,7 @@ import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/theme/app_dimens.dart';
 import 'package:obravision_mobile/core/utils/clock.dart';
 import 'package:obravision_mobile/core/utils/formatters.dart';
+import 'package:obravision_mobile/core/widgets/filter_chip_row.dart';
 import 'package:obravision_mobile/core/widgets/async_value_view.dart';
 import 'package:obravision_mobile/core/widgets/obra_button.dart';
 import 'package:obravision_mobile/core/widgets/obra_card.dart';
@@ -60,19 +61,11 @@ class HistoryScreen extends ConsumerWidget {
             ),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  for (final option in HistoryFilter.values)
-                    ChoiceChip(
-                      label: Text(option.label),
-                      selected: option == filter,
-                      onSelected: (_) => ref
-                          .read(historyFilterProvider.notifier)
-                          .select(option),
-                    ),
-                ],
+              child: FilterChipRow<HistoryFilter>(
+                options: HistoryFilter.values,
+                selected: filter,
+                labelOf: (option) => option.label,
+                onSelected: ref.read(historyFilterProvider.notifier).select,
               ),
             ),
           ),
@@ -93,11 +86,11 @@ class HistoryScreen extends ConsumerWidget {
                     ? 'Las inspecciones finalizadas aparecerán aquí.'
                     : 'No hay sesiones con este filtro.',
                 data: (list) => ListView(
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: EdgeInsets.fromLTRB(
                     AppSpacing.pageMargin,
                     0,
                     AppSpacing.pageMargin,
-                    AppSpacing.bottomBarClearance,
+                    AppSpacing.bottomBarSpace(context),
                   ),
                   children: _groupByDay(context, list, now),
                 ),
