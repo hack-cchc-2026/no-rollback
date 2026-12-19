@@ -11,9 +11,11 @@ import 'package:obravision_mobile/features/home/screens/home_screen.dart';
 import 'package:obravision_mobile/features/incidents/screens/incident_detail_screen.dart';
 import 'package:obravision_mobile/features/incidents/screens/incidents_screen.dart';
 import 'package:obravision_mobile/features/inspection/screens/assistant_screen.dart';
+import 'package:obravision_mobile/features/inspection/models/evidence.dart';
 import 'package:obravision_mobile/features/inspection/screens/capture_screen.dart';
 import 'package:obravision_mobile/features/inspection/screens/live_inspection_screen.dart';
 import 'package:obravision_mobile/features/inspection/screens/new_inspection_screen.dart';
+import 'package:obravision_mobile/features/inspection/screens/video_player_screen.dart';
 import 'package:obravision_mobile/features/reports/screens/report_screen.dart';
 import 'package:obravision_mobile/features/settings/screens/profile_screen.dart';
 import 'package:obravision_mobile/features/settings/screens/settings_screen.dart';
@@ -92,6 +94,12 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
         path: AppRoutes.capture,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const CaptureScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.videoPlayer,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            VideoPlayerScreen(evidence: state.extra! as Evidence),
       ),
       GoRoute(
         path: AppRoutes.incidentDetail,
