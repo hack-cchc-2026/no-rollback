@@ -14,13 +14,13 @@ void main() {
     final colors = theme.extension<ObraColors>()!;
     expect(colors.safe, const Color(0xFF22C55E));
     expect(colors.warning, const Color(0xFFF59E0B));
-    expect(colors.danger, const Color(0xFFEF4444));
-    expect(colors.info, const Color(0xFF60A5FA));
+    expect(colors.danger, const Color(0xFFFA8C8C));
+    expect(colors.info, const Color(0xFF7DB8FF));
   });
 
-  test('light theme keeps the same accent', () {
+  test('light theme uses a darker gold so the accent is readable as text', () {
     final theme = AppTheme.light;
-    expect(theme.colorScheme.primary, const Color(0xFFEABF45));
+    expect(theme.colorScheme.primary, const Color(0xFF7A5900));
     expect(theme.colorScheme.surface, const Color(0xFFF4F5F7));
   });
 
