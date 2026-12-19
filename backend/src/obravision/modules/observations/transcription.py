@@ -17,12 +17,13 @@ from obravision.integrations.transcription.whisper import TranscriptionError
 from obravision.modules.inspections.models import Inspection
 from obravision.modules.inspections.service import RUNNING, Conflict
 from obravision.modules.jobs.models import Job, JobStatus, JobType
-from obravision.modules.media.models import Media, Transcription
+from obravision.modules.media.models import Media, MediaType, Transcription
 from obravision.modules.observations.models import Observation, ObservationMedia
 
 log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 2
+LABEL = "Transcripción del audio:"
 
 # One transcription at a time, to keep memory free for the video.
 _worker = threading.Lock()
@@ -40,7 +41,7 @@ def enqueue(session: Session, media_id: uuid.UUID) -> None:
 
 
 def retry(session: Session, observation_id: uuid.UUID) -> None:
-    """Queue a failed transcription again. In any other state there is nothing to repeat."""
+    """Queue a failed or missing transcription. In any other state there is nothing to repeat."""
     job = session.scalar(
         select(Job)
         .join(ObservationMedia, ObservationMedia.media_id == Job.media_id)
@@ -48,8 +49,15 @@ def retry(session: Session, observation_id: uuid.UUID) -> None:
         .with_for_update(of=Job)
     )
     if job is None:
-        raise Conflict("The observation has no audio to transcribe")
-    if job.status == JobStatus.FAILED:
+        media_id = session.scalar(
+            select(Media.id)
+            .join(ObservationMedia, ObservationMedia.media_id == Media.id)
+            .where(ObservationMedia.observation_id == observation_id, Media.type == MediaType.AUDIO)
+        )
+        if media_id is None:
+            raise Conflict("The observation has no audio to transcribe")
+        enqueue(session, media_id)
+    elif job.status == JobStatus.FAILED:
         job.status, job.error, job.attempts = JobStatus.PENDING, None, 0
     session.commit()
 
@@ -105,10 +113,12 @@ def _save(session: Session, media_id: uuid.UUID, text: str, transcriber: Transcr
         .where(ObservationMedia.media_id == media_id)
         .with_for_update(of=Observation)
     )
+    if not text:
+        return
     for observation in session.scalars(query):
-        # The supervisor may have written the text in the meantime.
-        if observation.content is None and text:
-            observation.content = text
+        # What the supervisor wrote always stays.
+        written = observation.content
+        observation.content = f"{written}\n\n{LABEL} {text}" if written else text
 
 
 def _unfinished():

@@ -19,9 +19,9 @@ class ObservationEdit(ApiModel):
 class ObservationOut(ApiModel):
     id: uuid.UUID
     inspection_id: uuid.UUID
-    text: str | None = Field(description="Null while an audio note has no transcription.")
+    text: str | None = Field(description="What was written, followed by the transcription of the audio.")
     transcription: JobStatus | None = Field(
-        description="Null if nothing needs transcribing. DONE without text means no voice was heard."
+        description="Null without audio. DONE adds the transcription to `text`, unless no voice was heard."
     )
     transcription_error: str | None
     created_at: datetime

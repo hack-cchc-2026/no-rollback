@@ -3,11 +3,11 @@ from contextlib import nullcontext
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from obravision.api import uploads
 from obravision.api.main import app
-from obravision.database.models import HardwareKit, Job
+from obravision.database.models import HardwareKit, Job, Observation
 from obravision.database.session import get_session, get_session_factory
 from obravision.integrations.storage.local import LocalStorage, get_storage
 from obravision.integrations.vision_client.client import InvalidPhoto, VisionOffline, get_vision_client
@@ -126,8 +126,9 @@ def test_audio_waits_for_the_inspection_to_end(client, transcriber, inspection_i
 
     client.post(f"/api/inspections/{inspection_id}/stop")
     notes = {n["text"]: n["transcription"] for n in client.get(url).json()}
-    assert notes == {"Falta una baranda": "DONE", "Corregida": "DONE", "Ya escrita": None}
-    assert transcriber.calls == 2
+    said = "Transcripción del audio: Falta una baranda"
+    assert notes == {text: "DONE" for text in ("Falta una baranda", f"Corregida\n\n{said}", f"Ya escrita\n\n{said}")}
+    assert transcriber.calls == 3
 
 
 @pytest.mark.parametrize(
@@ -160,6 +161,17 @@ def test_failed_transcription_can_be_retried(client, transcriber, inspection_id)
     assert transcriber.calls == calls
 
 
+def test_audio_without_transcription_can_be_transcribed(client, session, inspection_id):
+    note = send_audio(client, f"/api/inspections/{inspection_id}/observations", text="Ya escrita")
+    session.execute(delete(Job))
+    session.get_one(Observation, uuid.UUID(note["id"])).content = "Ya escrita"
+    session.flush()
+    for _ in range(2):
+        assert client.post(f"/api/observations/{note['id']}/transcription").status_code == 202
+    (saved,) = client.get(f"/api/inspections/{inspection_id}/observations").json()
+    assert saved["text"] == "Ya escrita\n\nTranscripción del audio: Falta una baranda"
+
+
 def test_retry_needs_an_audio(client, inspection_id):
     typed = client.post(f"/api/inspections/{inspection_id}/observations", data={"text": "Nota"}).json()
     assert client.post(f"/api/observations/{typed['id']}/transcription").status_code == 409
@@ -181,6 +193,8 @@ def test_silence_leaves_the_text_empty(client, transcriber, inspection_id):
     send_audio(client, url)
     note = client.get(url).json()[0]
     assert (note["text"], note["transcription"]) == (None, "DONE")
+    assert send_audio(client, url, text="Ya escrita")["text"] == "Ya escrita"
+    assert {n["text"] for n in client.get(url).json()} == {None, "Ya escrita"}
 
 
 def test_interrupted_transcription_is_retried_once(client, session, transcriber, inspection_id):

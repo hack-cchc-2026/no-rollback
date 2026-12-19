@@ -52,8 +52,7 @@ def add(
         session.add(media)
         session.flush()
         session.add(ObservationMedia(observation_id=observation.id, media_id=media_id))
-        if text is None:
-            transcription.enqueue(session, media_id)
+        transcription.enqueue(session, media_id)
         storage.save(key, audio)
     session.commit()
     return get(session, observation.id)

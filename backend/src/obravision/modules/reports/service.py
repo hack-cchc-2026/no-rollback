@@ -217,7 +217,7 @@ def _elapsed_ms(inspection: Row, at: datetime) -> int | None:
 
 
 def _untranscribed(session: Session, inspection_id: uuid.UUID) -> int:
-    """Notes without text whose audio was not processed. A DONE one has no voice, so nothing is missing."""
+    """Notes whose audio was not processed."""
     return session.scalar(
         select(func.count())
         .select_from(Observation)
@@ -225,7 +225,6 @@ def _untranscribed(session: Session, inspection_id: uuid.UUID) -> int:
         .join(Job, Job.media_id == ObservationMedia.media_id)
         .where(
             Observation.inspection_id == inspection_id,
-            Observation.content.is_(None),
             Job.type == JobType.TRANSCRIBE_AUDIO,
             Job.status != JobStatus.DONE,
         )
