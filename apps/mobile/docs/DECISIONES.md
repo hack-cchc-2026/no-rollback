@@ -459,3 +459,18 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   algo real. Las fechas de la semilla son relativas a hoy y las del reporte al último viernes, por eso difieren hasta
   que ambos conjuntos se unan. Los fragmentos de audio y video llevan a la fase 5.
 
+## D-041 — Grabaciones: reproductor real, extracción de observaciones simulada
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** `features/recordings` lista las observaciones de voz de todas las inspecciones y abre su detalle
+  (reproductor, transcripción editable, observaciones extraídas, acciones sugeridas y enlace a la recomendación que
+  cita ese audio). La reproducción es real (`just_audio`) con búsqueda y velocidad (0.75x a 2.0x). La extracción de
+  hallazgos pasa por `ObservationInsightsService`; hasta que el backend la ofrezca (D-037) la implementa
+  `RuleBasedInsightsService` con reglas simples en español y todo se marca "Extracción simulada". Lo extraído es
+  siempre una observación del supervisor: casco en azul, chaleco en amarillo y el resto como "Nota manual (sin
+  detección YOLO)". Corregir la transcripción vuelve a leer las observaciones. Las acciones sugeridas se marcan solo
+  en pantalla.
+- **Consecuencias:** la semilla suma `OBS-0002` (audio de ejemplo sin archivo: el reproductor lo dice y no falla). Como
+  no se subió `seedVersion`, los teléfonos con datos guardados no la ven hasta borrar los datos de la app. La app no
+  llama a ningún proveedor de IA ni guarda claves. La grabación nueva sigue haciéndose en el agente inteligente.
+
