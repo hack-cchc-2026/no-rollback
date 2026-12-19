@@ -26,6 +26,9 @@ READY_RECORDING = (
     Media.status == MediaStatus.READY,
 )
 
+# Every READY photo already has its faces covered, whatever its source.
+READY_PHOTO = (Media.type == MediaType.PHOTO, Media.status == MediaStatus.READY)
+
 
 def register_recording(session: Session, storage: LocalStorage, inspection_id: uuid.UUID) -> None:
     """Register the path only; the file stays on disk. Call it once the Vision Worker has stopped."""

@@ -1,13 +1,23 @@
 from __future__ import annotations
 
+import logging
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import cv2
 import numpy as np
 
 from obravision.computer_vision.core.contracts.types import Frame
+
+
+log = logging.getLogger(__name__)
+
+# The read timeout stays under the 5 s that CaptureWorker.stop() waits.
+OPEN_TIMEOUT_MS = 4000
+READ_TIMEOUT_MS = 4000
+RECONNECT_DELAY_S = 1.0
 
 
 class SourceError(RuntimeError):
@@ -30,8 +40,11 @@ class _OpenCvSource:
         self._capture: cv2.VideoCapture | None = None
         self._frame_id = 0
 
+    def _open(self) -> cv2.VideoCapture:
+        return cv2.VideoCapture(self._target)
+
     def start(self) -> None:
-        capture = cv2.VideoCapture(self._target)
+        capture = self._open()
         if not capture.isOpened():
             capture.release()
             raise SourceError(f"Cannot open video source: {self._name}")
@@ -81,4 +94,39 @@ class VideoFileSource(_OpenCvSource):
                 return None
         self._due = max(self._due + self._interval, time.monotonic() - self._interval)
         time.sleep(max(0.0, self._due - time.monotonic()))
+        return self._frame(image)
+
+
+class NetworkCameraSource(_OpenCvSource):
+    """Reads an HTTP or RTSP stream and reconnects when it drops."""
+
+    def __init__(self, url: str, max_side: int) -> None:
+        parts = urlsplit(url)
+        if parts.scheme not in ("http", "https", "rtsp") or not parts.hostname:
+            raise SourceError("CAMERA_URL must be an http, https or rtsp URL")
+        # The name reaches logs and API errors, so it leaves out any credentials in the URL.
+        super().__init__(url, parts.netloc.rpartition("@")[2], max_side)
+
+    def _open(self) -> cv2.VideoCapture:
+        timeouts = [
+            cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,
+            OPEN_TIMEOUT_MS,
+            cv2.CAP_PROP_READ_TIMEOUT_MSEC,
+            READ_TIMEOUT_MS,
+        ]
+        return cv2.VideoCapture(self._target, cv2.CAP_FFMPEG, timeouts)
+
+    def read(self, timeout: float) -> Frame | None:
+        if self._capture is None:
+            time.sleep(RECONNECT_DELAY_S)
+            try:
+                self.start()
+            except SourceError:
+                return None
+            log.info("Video source reconnected: %s", self._name)
+        ok, image = self._capture.read()
+        if not ok:
+            log.warning("Video source lost: %s", self._name)
+            self.stop()
+            return None
         return self._frame(image)

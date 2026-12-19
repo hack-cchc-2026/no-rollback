@@ -9,10 +9,12 @@ from fastapi.responses import FileResponse
 from sqlalchemy import Row
 from sqlalchemy.orm import Session
 
+from obravision.api.transcribe import transcribe_later
 from obravision.config.settings import get_settings
 from obravision.database.session import get_session
 from obravision.integrations.storage.local import LocalStorage, get_storage
 from obravision.integrations.vision_client.client import VisionClient, VisionError, get_vision_client
+from obravision.modules.incidents import sync
 from obravision.modules.inspections import service
 from obravision.modules.inspections.schemas import InspectionCreate, InspectionOut
 from obravision.modules.media.service import recording_path
@@ -57,9 +59,17 @@ def start(inspection_id: uuid.UUID, db: Db, vision: Vision, request: Request) ->
 
 @router.post("/{inspection_id}/stop")
 def stop(
-    inspection_id: uuid.UUID, db: Db, vision: Vision, storage: Storage, request: Request
+    inspection_id: uuid.UUID,
+    db: Db,
+    vision: Vision,
+    storage: Storage,
+    transcribe: Annotated[Callable[[Session], None], Depends(transcribe_later)],
+    request: Request,
 ) -> InspectionOut:
-    return _change(lambda: service.stop(db, vision, storage, inspection_id), inspection_id, db, request)
+    output = _change(lambda: service.stop(db, vision, storage, inspection_id), inspection_id, db, request)
+    sync.recover_quietly(db, storage, inspection_id)
+    transcribe(db)
+    return output
 
 
 @router.get("/{inspection_id}/video", response_class=FileResponse)

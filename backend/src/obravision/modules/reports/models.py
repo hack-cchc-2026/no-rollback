@@ -22,6 +22,13 @@ class ItemSource(StrEnum):
     HUMAN = "HUMAN"
 
 
+class Severity(StrEnum):
+    """Set only by the supervisor."""
+
+    CRITICAL = "CRITICAL"
+    WARNING = "WARNING"
+
+
 class Report(IdMixin, CreatedAtMixin, UpdatedAtMixin, Base):
     __tablename__ = "report"
 
@@ -30,6 +37,7 @@ class Report(IdMixin, CreatedAtMixin, UpdatedAtMixin, Base):
     )
     title: Mapped[str] = mapped_column(String(200))
     summary: Mapped[str] = mapped_column(Text)
+    supervisor_notes: Mapped[str | None] = mapped_column(Text)
     status: Mapped[ReportStatus] = mapped_column(
         enum_column(ReportStatus, "status"), default=ReportStatus.DRAFT
     )
@@ -56,4 +64,5 @@ class ReportItem(IdMixin, CreatedAtMixin, UpdatedAtMixin, Base):
     position: Mapped[int]
     description: Mapped[str] = mapped_column(Text)
     recommendation: Mapped[str | None] = mapped_column(Text)
+    severity: Mapped[Severity | None] = mapped_column(enum_column(Severity, "severity"))
     source: Mapped[ItemSource] = mapped_column(enum_column(ItemSource, "source"))

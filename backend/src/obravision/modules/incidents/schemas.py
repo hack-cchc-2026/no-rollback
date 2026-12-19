@@ -34,6 +34,11 @@ class IncidentEventIn(ApiModel):
     evidence_ids: list[FileId]
 
 
+class SyncOut(ApiModel):
+    recovered_incidents: int = Field(description="Incidents that were missing from the database.")
+    unreadable_events: int
+
+
 class IncidentReview(ApiModel):
     review_status: ReviewStatus = Field(description="PENDING undoes a previous review.")
 

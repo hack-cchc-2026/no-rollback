@@ -11,8 +11,9 @@ from sqlalchemy.orm import Session
 
 from obravision.database.session import get_session
 from obravision.integrations.storage.local import LocalStorage, get_storage
-from obravision.modules.incidents import service
-from obravision.modules.incidents.schemas import IncidentOut, IncidentReview
+from obravision.modules.incidents import service, sync
+from obravision.modules.incidents.schemas import IncidentOut, IncidentReview, SyncOut
+from obravision.modules.inspections.service import NotFound
 
 router = APIRouter(prefix="/api", tags=["incidents"])
 
@@ -25,6 +26,15 @@ def list_for_inspection(inspection_id: uuid.UUID, db: Db, request: Request) -> l
     try:
         return _output(service.list_for_inspection(db, inspection_id), db, request)
     except service.NotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.post("/inspections/{inspection_id}/sync")
+def synchronize(inspection_id: uuid.UUID, db: Db, storage: Storage) -> SyncOut:
+    """Recover the incidents, the PPE time and the video that did not reach the database. Safe to repeat."""
+    try:
+        return sync.recover(db, storage, inspection_id)
+    except NotFound as exc:
         raise HTTPException(404, str(exc)) from exc
 
 
