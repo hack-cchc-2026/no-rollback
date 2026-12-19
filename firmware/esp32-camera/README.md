@@ -13,7 +13,9 @@ La arquitectura vigente es **sin UART entre placas** (ver `ARQUITECTURA.md` del 
 
 ## v2, Wi-Fi (`cam_test`)
 
-- `http://<ip>/` panel · `http://<ip>:81/stream` MJPEG · `http://<ip>/jpg` foto · `http://<ip>/pins` estado de pines (JSON).
+- `http://<ip>/` panel · `http://<ip>:81/stream` MJPEG · `http://<ip>/jpg` foto · `http://<ip>/pins` estado de pines (JSON) · `http://<ip>/beep?ms=200&n=2&gap=100` pitido del buzzer.
+- Buzzer activo en `IO13` (`+` a `IO13`, `-` a `GND`; si consume más de 10 mA, usar NPN con 1 kΩ en la base). `ms` 20-2000, `n` 1-10, `gap` 20-2000. Suena dos veces al arrancar.
+- Prueba hasta tres redes (`WIFI1_*`..`WIFI3_*` en `config.h`) y reintenta cada 20 s; si ninguna conecta, crea el AP `CAM-TEST`.
 - El puerto 81 admite un solo cliente: que lo abra solo el script de la PC.
 - Punto de partida estable: XCLK 10 MHz, SVGA o menor, 1 búfer, calidad 12-14.
 - Cada parte del multipart debe incluir `Content-Length`.
