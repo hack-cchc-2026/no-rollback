@@ -489,3 +489,16 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   la versión del servidor, y eso se resuelve en T-F9-07b. No se probó contra el servidor real porque escribir en él
   necesita tu visto bueno.
 
+## D-043 — Informe: corregir y aprobar por la API
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** un informe escrito por la API guarda la versión, el título y los hallazgos del servidor (`Report.remote`).
+  Al guardar, la app primero envía la revisión de cada hallazgo (`PATCH /incidents`: confirmado, descartado o por
+  revisar) y luego el `PUT /report` con la lista completa: los hallazgos descartados no van, así el servidor los quita.
+  Al aprobar, guarda primero y envía `POST /report/approve` con la versión que devolvió el `PUT`. La gravedad sigue la
+  regla de la app (sin casco crítico, sin chaleco advertencia) hasta que la pantalla permita elegirla. Un 409 explica
+  que el informe cambió en el servidor. Los informes sin datos del servidor se siguen guardando solo en el teléfono.
+- **Consecuencias:** quitar una acción sugerida del informe envía esa recomendación en `null`. El texto del informe
+  que escribe el supervisor se envía como `supervisorNotes`. Pendiente: elegir la gravedad por hallazgo en la pantalla
+  y probar todo contra el servidor real, que necesita tu visto bueno porque escribe datos.
+
