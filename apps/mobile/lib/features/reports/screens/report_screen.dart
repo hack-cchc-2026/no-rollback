@@ -885,9 +885,11 @@ class _ObservationsState extends ConsumerState<_Observations> {
       );
       return;
     }
-    final text = await showNoteTextSheet(context, text: note.text);
-    if (text == null || text == note.text || !mounted) return;
     try {
+      final current = await freshNoteText(ref, note);
+      if (!mounted) return;
+      final text = await showNoteTextSheet(context, text: current);
+      if (text == null || text == current || !mounted) return;
       await saveTranscript(ref, note.id, text);
     } on AppFailure catch (failure) {
       if (!mounted) return;
@@ -896,15 +898,19 @@ class _ObservationsState extends ConsumerState<_Observations> {
     }
   }
 
+  /// The note as written, with the state of its transcription after it.
   String _text(Observation note) {
-    if (note.text.isNotEmpty) return note.text;
-    return switch (note.transcription) {
+    final status = switch (note.transcription) {
       TranscriptionStatus.pending ||
       TranscriptionStatus.running => 'Transcribiendo en el servidor…',
       TranscriptionStatus.failed =>
-        'No se pudo transcribir el audio. Ábrelo para reintentar o escribir '
-            'el texto.',
-      _ => 'Sin texto.',
+        note.transcriptionError ?? 'No se pudo transcribir el audio.',
+      _ => null,
     };
+    return [
+      if (note.text.isNotEmpty) note.text,
+      ?status,
+      if (note.text.isEmpty && status == null) 'Sin texto.',
+    ].join('\n\n');
   }
 }

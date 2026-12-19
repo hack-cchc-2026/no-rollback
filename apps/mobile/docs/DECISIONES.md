@@ -559,3 +559,15 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
 - **Pendiente (no hecho todavía):** causa por hallazgo (no quiere, no puede, no sabe), responsable y plazo de cada
   medida, estado de seguimiento y sugerencias de charlas de cinco minutos. Necesitan campos nuevos en la API del informe;
   la decisión de cómo guardarlos es del backend.
+
+## D-049 — Una incidencia por persona y texto escrito más transcripción
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (sigue el contrato de `backend/API.md`)
+- **Decisión:** `POSSIBLE_MISSING_HELMET_AND_VEST` es un tipo nuevo ("Posible falta de casco y chaleco", crítica). El
+  título sale de `typeName` del servidor, así que un tipo futuro se muestra bien. El tipo se actualiza al volver a
+  consultar mientras la incidencia no esté revisada. Con audio, el servidor deja el texto escrito y agrega la
+  transcripción al final; la app muestra el texto escrito también mientras transcribe o si falló.
+- **Seguridad de la edición:** antes de corregir una nota se vuelve a leer del servidor, porque guardar reemplaza todo
+  el texto y podría borrar la transcripción que llegó después.
+- **Otros:** el tiempo de espera de la API sube de 10 a 25 segundos (iniciar y detener pueden tardar). Al salir del
+  asistente con una nota de voz grabada y sin enviar, la app avisa antes de perderla. No avisa si se cambia de pestaña.

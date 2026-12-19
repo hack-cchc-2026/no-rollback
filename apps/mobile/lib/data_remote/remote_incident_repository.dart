@@ -147,6 +147,7 @@ Incident incidentFromApi(Map<String, dynamic> json, Inspection inspection) {
   final type = switch (json['type'] as String) {
     'POSSIBLE_MISSING_HELMET' => IncidentType.missingHelmet,
     'POSSIBLE_MISSING_VEST' => IncidentType.missingVest,
+    'POSSIBLE_MISSING_HELMET_AND_VEST' => IncidentType.missingHelmetAndVest,
     _ => IncidentType.other,
   };
   final review = json['reviewStatus'] as String;
@@ -156,7 +157,7 @@ Incident incidentFromApi(Map<String, dynamic> json, Inspection inspection) {
     id: json['id'] as String,
     inspectionId: json['inspectionId'] as String,
     type: type,
-    title: type.defaultTitle,
+    title: (json['typeName'] as String?) ?? type.defaultTitle,
     description: 'Detectado por visión artificial. Requiere revisión humana.',
     severity: type == IncidentType.missingVest
         ? IncidentSeverity.warning

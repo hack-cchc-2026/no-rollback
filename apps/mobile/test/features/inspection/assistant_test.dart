@@ -271,10 +271,32 @@ void main() {
     await tester.tap(find.byTooltip('Grabar voz'));
     await tester.pump(const Duration(milliseconds: 300));
 
+    // An unsent recording asks before leaving.
     await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Nota de voz sin enviar'), findsOneWidget);
+    await tester.tap(find.text('Salir sin enviar'));
     await tester.pumpAndSettle();
+
     expect(fakes.recorders.single.isRecording, isFalse);
     expect(fakes.recorders.single.disposed, isTrue);
+  });
+
+  testWidgets('can stay on the screen to send the recorded note', (
+    tester,
+  ) async {
+    final fakes = NativeFakes();
+    await _openAssistant(tester, fakes);
+    await tester.tap(find.byTooltip('Grabar voz'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Cancelar'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Nota de voz sin enviar'), findsNothing);
+    expect(fakes.recorders.single.disposed, isFalse);
   });
 
   testWidgets('attaches photos taken from the assistant', (tester) async {

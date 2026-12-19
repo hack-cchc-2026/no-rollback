@@ -18,7 +18,7 @@ class ApiClient {
   ApiClient({
     required String baseUrl,
     http.Client? client,
-    this.timeout = const Duration(seconds: 10),
+    this.timeout = const Duration(seconds: 25),
   }) : _base = Uri.parse(baseUrl.endsWith('/') ? baseUrl : '$baseUrl/'),
        _client = client ?? http.Client();
 

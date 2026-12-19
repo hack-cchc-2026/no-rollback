@@ -104,7 +104,7 @@ void main() {
           Observation(
             id: 'OBS-9002',
             inspectionId: 'INS-0042',
-            text: '',
+            text: 'Info extra',
             createdAt: DateTime(2026, 12, 19, 10, 9),
             audioPath: 'audio2.m4a',
             transcription: TranscriptionStatus.running,
@@ -131,7 +131,8 @@ void main() {
 
     await seen('Observaciones del recorrido');
     await seen('Falta señalética en la escalera norte');
-    await seen('Transcribiendo en el servidor…');
+    // What was typed stays visible while the audio is transcribed.
+    await seen('Info extra\n\nTranscribiendo en el servidor…');
 
     // A note is corrected in a sheet over the report, with no navigation.
     final note = find.text('Falta señalética en la escalera norte');
