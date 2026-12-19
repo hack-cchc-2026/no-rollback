@@ -6,6 +6,8 @@ import 'package:obravision_mobile/app/app_shell.dart';
 import 'package:obravision_mobile/app/placeholder_screen.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/widgets/component_gallery.dart';
+import 'package:obravision_mobile/features/analytics/models/period_summary.dart';
+import 'package:obravision_mobile/features/analytics/screens/period_report_screen.dart';
 import 'package:obravision_mobile/features/history/screens/history_screen.dart';
 import 'package:obravision_mobile/features/home/screens/home_screen.dart';
 import 'package:obravision_mobile/features/incidents/screens/incident_detail_screen.dart';
@@ -30,6 +32,9 @@ GoRoute _fullScreen(String path, String title) {
   );
 }
 
+DateTime _dateParam(GoRouterState state) =>
+    DateTime.tryParse(state.pathParameters['date']!) ?? DateTime.now();
+
 GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -51,6 +56,22 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
               GoRoute(
                 path: AppRoutes.history,
                 builder: (context, state) => const HistoryScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'day/:date',
+                    builder: (context, state) => PeriodReportScreen(
+                      period: SummaryPeriod.day,
+                      date: _dateParam(state),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'week/:date',
+                    builder: (context, state) => PeriodReportScreen(
+                      period: SummaryPeriod.week,
+                      date: _dateParam(state),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

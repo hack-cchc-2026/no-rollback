@@ -16,6 +16,27 @@ enum HistoryFilter {
   final String label;
 }
 
+enum HistoryTab {
+  inspections('Inspecciones'),
+  day('Día'),
+  week('Semana');
+
+  const HistoryTab(this.label);
+
+  final String label;
+}
+
+final historyTabProvider = NotifierProvider<HistoryTabNotifier, HistoryTab>(
+  HistoryTabNotifier.new,
+);
+
+class HistoryTabNotifier extends Notifier<HistoryTab> {
+  @override
+  HistoryTab build() => HistoryTab.inspections;
+
+  void select(HistoryTab value) => state = value;
+}
+
 class HistoryEntry {
   const HistoryEntry({
     required this.inspection,

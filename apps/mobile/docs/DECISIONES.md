@@ -435,3 +435,14 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   (‑8%). Las fechas se ubican respecto del último viernes anterior a hoy.
 - **Consecuencias:** los datos de ejemplo no incluyen el proyecto "Obra Demo" del servidor ni se mezclan con la
   semilla de inspecciones; se unirán cuando las recomendaciones apunten a inspecciones reales (fase 4).
+
+## D-039 — Reportes diario y semanal dentro del Historial
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** Historial pasa a tener tres pestañas (Inspecciones, Día, Semana) y los reportes completos se abren en
+  rutas hijas de `/history`, así la barra inferior sigue visible como en la maqueta. El día de apertura es el último
+  viernes de los datos de ejemplo (modo simulado) u hoy (modo remoto). El nombre del proyecto que se pide al servidor
+  puede fijarse con `--dart-define=ANALYTICS_PROJECT=...` porque el servidor de demostración usa "Obra Demo (datos
+  simulados)" y no el proyecto activo de la app. Los textos de resumen de las pantallas se calculan con los conteos
+  (no son IA). El bloque de recomendaciones y la evidencia con imágenes llegan en la fase 4.
+
