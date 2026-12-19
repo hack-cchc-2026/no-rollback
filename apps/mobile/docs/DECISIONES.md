@@ -446,3 +446,16 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   simulados)" y no el proyecto activo de la app. Los textos de resumen de las pantallas se calculan con los conteos
   (no son IA). El bloque de recomendaciones y la evidencia con imágenes llegan en la fase 4.
 
+## D-040 — Recomendaciones IA: contrato en la app, implementación simulada
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (decisión menor del agente, reversible)
+- **Decisión:** `features/recommendations` define el contrato (`Recommendation`, `SourceRef` con incidencias, fotos,
+  momentos de video, fragmentos de transcripción, patrones e inspecciones) y `RecommendationRepository`. Mientras el
+  backend no publique los endpoints (D-037) se usa `MockRecommendationRepository` en memoria, en modo simulado y remoto,
+  y todo texto se marca "Simulado". La app solo edita, valida o descarta; nunca llama a un proveedor de IA. Editar un
+  texto lo pasa a origen humano y conserva el original. Se reemplaza "Aprobar" de la maqueta por "Validar" (coincide con
+  el estado `VALIDATED` propuesto al backend); el plan semanal se aprueba con el mismo botón.
+- **Consecuencias:** las fuentes de ejemplo apuntan a inspecciones e incidencias de la semilla, así los enlaces abren
+  algo real. Las fechas de la semilla son relativas a hoy y las del reporte al último viernes, por eso difieren hasta
+  que ambos conjuntos se unan. Los fragmentos de audio y video llevan a la fase 5.
+
