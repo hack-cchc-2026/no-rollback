@@ -104,11 +104,13 @@ Respuesta de todos, salvo el video y `sync`:
   "type": "POSSIBLE_MISSING_HELMET", "typeName": "Posible falta de casco",
   "trackId": 1, "startedMs": 174686, "endedMs": 205499, "confidence": 0.79,
   "reviewStatus": "PENDING", "reviewedAt": null,
-  "photoUrls": ["http://<ip>:8000/api/photos/…"]
+  "photoUrls": ["http://<ip>:8000/api/photos/…", "http://<ip>:8000/api/photos/…"]
 }
 ```
 
 - `type` es `POSSIBLE_MISSING_HELMET` o `POSSIBLE_MISSING_VEST`. `endedMs` es `null` mientras sigue abierta.
+- `photoUrls` trae primero el recorte de la persona y luego la escena completa con solo ella marcada. Después van las del
+  teléfono. Puede venir vacía: mostrar un aviso y dejar que el supervisor decida con el video.
 - `trackId` es un seguimiento temporal: no mostrarlo ni usarlo para contar personas.
 - Hablar de "posibles incidencias", nunca de infracciones ni de cantidad de trabajadores.
 - No existe la gravedad en la incidencia: la pone el supervisor en el informe.

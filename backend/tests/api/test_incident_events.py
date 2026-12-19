@@ -11,6 +11,7 @@ from obravision.computer_vision.adapters.events import http as http_events
 from obravision.database.models import HardwareKit, Incident, IncidentMedia, Media
 from obravision.database.session import get_session
 from obravision.integrations.storage.local import LocalStorage, evidence_key
+from obravision.modules.incidents.service import photo_ids
 from obravision.modules.inspections import service
 from obravision.modules.inspections.schemas import InspectionCreate
 
@@ -69,6 +70,16 @@ def test_repeated_events_store_one_incident_and_the_photo_path(client, session, 
     media = session.scalars(select(Media)).one()
     assert (media.storage_key, media.size_bytes, media.status) == (key, 4, "READY")
     assert session.scalars(select(IncidentMedia)).one().media_id == media.id
+
+
+def test_photos_keep_the_order_of_their_names(client, session, storage, inspection_id):
+    names = [f"E1-{number}" for number in range(1, 7)]
+    for name in names:
+        storage.save(evidence_key(inspection_id, name), b"jpeg")
+    assert client.post(URL, json=event(inspection_id, evidence=reversed(names))).status_code == 204
+    incident_id = session.scalars(select(Incident.id)).one()
+    keys = [session.get(Media, media_id).storage_key for media_id in photo_ids(session, [incident_id])[incident_id]]
+    assert keys == [evidence_key(inspection_id, name) for name in names]
 
 
 def test_end_without_detection_still_creates_the_incident(client, session, inspection_id):
