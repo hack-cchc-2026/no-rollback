@@ -2,7 +2,7 @@
 
 Placa Arduino: `ESP32S3 Dev Module`, USB CDC On Boot habilitado, PSRAM OPI, flash 16 MB. Librería: `VL53L1X` (Pololu). El MPU6050 se lee por registros.
 
-Las credenciales Wi-Fi no se versionan: copiar `config.example.h` como `config.h` y completar los datos (`config.h` no se versiona).
+Las credenciales Wi-Fi no se versionan: en `deprecated/`, copiar `config.example.h` como `config.h` y completar los datos (`config.h` no se versiona).
 
 ## Versiones del firmware
 
@@ -10,7 +10,7 @@ La arquitectura vigente es **sin UART entre placas** (ver `ARQUITECTURA.md` del 
 
 | Versión | Archivo | Estado | Descripción |
 |---|---|---|---|
-| v1, UART | [`esp32-sensors.ino`](esp32-sensors.ino) + [`link_protocol.h`](link_protocol.h) | Descartada, solo referencia | Concentrador: lee MPU6050 y VL53L1X, comanda la cámara por UART y expone todo por HTTP (`/data`, `/capture`, `/stream`, `/meta`). |
+| v1, UART | [`deprecated/esp32-sensors.ino`](deprecated/esp32-sensors.ino) + [`deprecated/link_protocol.h`](deprecated/link_protocol.h) | Descartada, solo referencia | Concentrador: lee MPU6050 y VL53L1X, comanda la cámara por UART y expone todo por HTTP (`/data`, `/capture`, `/stream`, `/meta`). |
 | v2, sin UART | pendiente | Por hacer | Sensores y envío de pose y distancia a la PC por Wi-Fi, sin cable a la cámara. |
 
 ## Pines
@@ -23,7 +23,7 @@ La arquitectura vigente es **sin UART entre placas** (ver `ARQUITECTURA.md` del 
 | Pulsador (a `GND`, pull-up interna) | 14 |
 | RGB integrado | 48 (o 38 según versión de placa) |
 
-Los pines `PIN_CAM_RX` y `PIN_CAM_TX` (17/18) de `config.example.h` solo aplican a v1.
+Los pines `PIN_CAM_RX` y `PIN_CAM_TX` (17/18) de `deprecated/config.example.h` solo aplican a v1.
 
 ## Contrato MQTT
 
