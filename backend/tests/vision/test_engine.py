@@ -41,7 +41,7 @@ class FakeObserver:
         self.frames = 0
         self.summary = None
 
-    def observe(self, frame, result, image):
+    def observe(self, frame, result, image, clean):
         self.frames += 1
 
     def status(self):

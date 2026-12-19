@@ -42,7 +42,7 @@ class FfmpegRecorder(threading.Thread):
         self._status = "RECORDING"
         self.start()
 
-    def observe(self, frame: Frame, result: FrameResult, image: np.ndarray) -> None:
+    def observe(self, frame: Frame, result: FrameResult, image: np.ndarray, clean: np.ndarray) -> None:
         now = time.monotonic()
         if self._first_at is None:
             self._first_at = now

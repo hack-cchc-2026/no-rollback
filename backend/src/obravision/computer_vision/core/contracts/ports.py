@@ -56,8 +56,8 @@ class EventPublisher(Protocol):
 
 
 class FrameObserver(Protocol):
-    def observe(self, frame: Frame, result: FrameResult, image: np.ndarray) -> None:
-        """Receive every processed frame. `image` is already protected."""
+    def observe(self, frame: Frame, result: FrameResult, image: np.ndarray, clean: np.ndarray) -> None:
+        """Receive every processed frame. Both images are protected; `clean` has nothing drawn. Do not modify them."""
         ...
 
     def status(self) -> dict[str, Any]: ...

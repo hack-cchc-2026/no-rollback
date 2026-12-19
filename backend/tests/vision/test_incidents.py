@@ -104,7 +104,7 @@ def test_processor_stores_valid_events_and_photo(tmp_path, monitor):
     processor = IncidentProcessor("S1", "CAM", 100.0, monitor, PpeTimeCounter(["helmet"]), storage, [publisher])
     image = np.full((40, 60, 3), 127, np.uint8)
     for t in (101.0, 104.0, 104.5):
-        processor.observe(Frame(image, int(t), NOW, t, "test"), result(t, ABSENT, since=101.0), image)
+        processor.observe(Frame(image, int(t), NOW, t, "test"), result(t, ABSENT, since=101.0), image, image)
     assert processor.status() == {"detectedIncidents": 1, "openIncidents": 1, "failedEvents": 0}
     processor.close({"sessionId": "S1", "openIncidents": 1})
 
@@ -114,8 +114,10 @@ def test_processor_stores_valid_events_and_photo(tmp_path, monitor):
     assert (detected["elapsedMs"], detected["incident"]["durationMs"]) == (4000, 3000)
     assert (ended["eventType"], ended["elapsedMs"], ended["incident"]["durationMs"]) == (ENDED, 4500, 3500)
     assert detected["eventId"] == ended["eventId"]
-    photo = tmp_path / f"S1/evidence/{detected['evidenceIds'][0]}.jpg"
-    assert cv2.imread(str(photo)).shape == image.shape
+    assert detected["evidenceIds"] == [f"{detected['eventId']}-1", f"{detected['eventId']}-2"]
+    crop, scene = (cv2.imread(str(tmp_path / f"S1/evidence/{i}.jpg")) for i in detected["evidenceIds"])
+    assert crop.shape == (148, 52, 3) and scene.shape == (160, 240, 3)
+    assert crop.std() < 2 < scene.std()
     assert json.loads((tmp_path / "S1/summary.json").read_text())["openIncidents"] == 0
 
 
