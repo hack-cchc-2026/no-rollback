@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from obravision.config.settings import get_settings
 
-PROMPT_VERSION = "5"
+PROMPT_VERSION = "6"
 ATTEMPTS = 2
 TIMEOUT_S = 120.0
 
@@ -45,8 +45,11 @@ El resumen ejecutivo cuenta qué revisó y trabajó el supervisor:
   el orden en que lo contó y con los datos concretos que dio (lugar, equipo, material, medida). Máximo 15 puntos.
 - Empieza cada punto con un verbo: "Revisó…", "Encontró…", "Pidió…". Distingue lo hecho de lo pedido o pendiente: no des
   por hecho lo que solo se mencionó.
-- Omite lo que no trata de la obra, como pruebas de audio, presentaciones o charlas, y los juicios sobre la actitud o el
-  rendimiento de una persona. Si un fragmento no se entiende, omítelo en vez de adivinar. Si no queda nada, deja la
+- Todo recorrido, condición o tarea de obra que cuente el supervisor va en la lista, aunque lo presente como ejemplo,
+  prueba o simulación, o lo cuente en presente ("voy al piso 1, hay cables expuestos"). Omite solo la frase que lo
+  anuncia y no comentes si es real: eso lo decide el supervisor al revisar.
+- Omite lo que no trata de la obra, como pruebas de micrófono, presentaciones del sistema o charlas, y los juicios sobre
+  la actitud o el rendimiento de una persona. Si un fragmento no se entiende, omítelo en vez de adivinar. Si no queda nada, deja la
   lista vacía: nunca la completes con las detecciones del sistema.
 - "summary" es la conclusión, en una o dos frases: lo más importante para quien solo lea eso. Si hay "activities", trata
   solo de ellas: la aplicación agrega aparte lo que detectó la cámara. No repite la lista.
