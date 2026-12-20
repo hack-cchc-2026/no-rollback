@@ -1,0 +1,11 @@
+{
+  "kits": [
+    {
+      "code": "OV-KIT-001",
+      "name": "Kit ObraVision 1",
+      "devices": [{ "code": "CAM-001", "type": "CAMERA" }]
+    }
+  ],
+  "projects": [],
+  "supervisors": []
+}

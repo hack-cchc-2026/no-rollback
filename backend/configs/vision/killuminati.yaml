@@ -1,0 +1,22 @@
+detector:
+  model_path: models/killuminati-construction-ppe-v8s.pt
+  imgsz: 640
+  conf: 0.40
+  class_map:
+    Worker: person
+    Hard_hat: hardhat
+    No-Helmet: no-hardhat
+    Vest: safety vest
+    No-Vest: no-safety vest
+    Glass: goggles
+    No-Glass: no-goggles
+    Glove: gloves
+    No-Glove: no-gloves
+    Boots: safety shoes
+    No-Boots: no-safety shoes
+    Mask: mask
+    No-Mask: no-mask
+
+association:
+  display_ppe: [helmet, vest]
+  required_ppe: [helmet, vest]
