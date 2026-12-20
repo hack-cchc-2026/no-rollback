@@ -29,6 +29,7 @@ import 'package:obravision_mobile/features/inspection/models/camera_source.dart'
 import 'package:obravision_mobile/features/inspection/models/inspection.dart';
 import 'package:obravision_mobile/features/inspection/providers/inspection_providers.dart';
 import 'package:obravision_mobile/features/inspection/providers/live_providers.dart';
+import 'package:obravision_mobile/features/inspection/screens/live_video_zoom_screen.dart';
 import 'package:obravision_mobile/features/inspection/widgets/evidence_strip.dart';
 import 'package:obravision_mobile/features/inspection/widgets/detection_overlay.dart';
 import 'package:obravision_mobile/features/inspection/widgets/manual_incident_sheet.dart';
@@ -192,6 +193,7 @@ class _LiveBodyState extends ConsumerState<_LiveBody>
                 unawaited(source.stop().then((_) => source.start()));
               },
               overlay: source.isSimulated ? const _SimulatedBoxes() : null,
+              onExpand: () => LiveVideoZoomScreen.open(context, source),
             );
           },
         ),
