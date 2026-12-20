@@ -188,6 +188,7 @@ class _InspectionFormState extends ConsumerState<_InspectionForm> {
       _creating = true;
       _error = null;
     });
+    var created = false;
     try {
       final level = _level.text.trim();
       final sector = _sector.text.trim();
@@ -204,7 +205,7 @@ class _InspectionFormState extends ConsumerState<_InspectionForm> {
             ),
           );
       _startFailure = null;
-      if (mounted) await context.push(AppRoutes.liveInspection);
+      created = true;
     } on StartFailure catch (failure) {
       _failedProjectId = _project.id;
       _failedSector = _sector.text.trim();
@@ -219,6 +220,10 @@ class _InspectionFormState extends ConsumerState<_InspectionForm> {
     } finally {
       if (mounted) setState(() => _creating = false);
     }
+    // Not awaited: the live view is replaced by the report when the
+    // inspection ends, so that call would never return and the button would
+    // stay blocked.
+    if (created && mounted) unawaited(context.push(AppRoutes.liveInspection));
   }
 
   String? _required(String? value) =>

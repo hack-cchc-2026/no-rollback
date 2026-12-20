@@ -1,6 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obravision_mobile/app/repository_providers.dart';
 import 'package:obravision_mobile/app/routes.dart';
+import 'package:obravision_mobile/core/utils/clock.dart';
+import 'package:obravision_mobile/data_mock/mock_inspection_repository.dart';
+import 'package:obravision_mobile/data_mock/mock_simulation.dart';
 import 'package:obravision_mobile/core/streaming/live_video_source.dart';
 import 'package:obravision_mobile/features/incidents/models/incident.dart';
 import 'package:obravision_mobile/features/inspection/models/camera_source.dart';
@@ -45,6 +51,25 @@ Future<void> _scrollToControls(WidgetTester tester) async {
 
 Finder _inDialog(String text) =>
     find.descendant(of: find.byType(AlertDialog), matching: find.text(text));
+
+/// Answers like the real server: the active inspection takes a moment.
+class _SlowRepository extends MockInspectionRepository {
+  _SlowRepository(super.db, super.simulation, super.clock);
+
+  @override
+  Future<Inspection?> findActive() async {
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    return super.findActive();
+  }
+}
+
+/// Never reports an inspection in progress, so the form is not swapped out.
+class _NeverActiveRepository extends MockInspectionRepository {
+  _NeverActiveRepository(super.db, super.simulation, super.clock);
+
+  @override
+  Future<Inspection?> findActive() async => null;
+}
 
 void main() {
   setUpAll(loadAppFonts);
@@ -224,6 +249,103 @@ void main() {
     expect(find.text('Informe de observación preventiva'), findsOneWidget);
     expect(find.text('Borrador'), findsOneWidget);
     expect(source.disposed, isTrue);
+  });
+
+  testWidgets('a new inspection can be started after finishing one', (
+    tester,
+  ) async {
+    final app = await _pump(tester, FakeVideoSource());
+    await _startInspection(tester);
+    await tester.scrollUntilVisible(find.text('Finalizar'), 200);
+    await tester.ensureVisible(find.text('Finalizar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finalizar'));
+    await tester.pumpAndSettle();
+    await tester.tap(_inDialog('Finalizar'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Informe de observación preventiva'), findsOneWidget);
+
+    app.router.go(AppRoutes.inspection);
+    await tester.pumpAndSettle();
+
+    final start = find.widgetWithText(FilledButton, 'Iniciar inspección');
+    expect(start, findsOneWidget);
+    expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+  });
+
+  testWidgets('starting again works when the server answers slowly', (
+    tester,
+  ) async {
+    final app = await TestApp.pump(
+      tester,
+      initialLocation: AppRoutes.inspection,
+      overrides: [
+        liveVideoSourceProvider.overrideWith((ref) => FakeVideoSource()),
+        inspectionRepositoryProvider.overrideWith(
+          (ref) => _SlowRepository(
+            ref.watch(mockDatabaseProvider),
+            MockSimulation.instant(),
+            ref.watch(clockProvider),
+          ),
+        ),
+      ],
+    );
+    await _startInspection(tester);
+    await tester.scrollUntilVisible(find.text('Finalizar'), 200);
+    await tester.ensureVisible(find.text('Finalizar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finalizar'));
+    await tester.pumpAndSettle();
+    await tester.tap(_inDialog('Finalizar'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Informe de observación preventiva'), findsOneWidget);
+
+    app.router.go(AppRoutes.inspection);
+    await tester.pumpAndSettle();
+
+    final start = find.widgetWithText(FilledButton, 'Iniciar inspección');
+    expect(start, findsOneWidget);
+    expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+  });
+
+  testWidgets('the start button is free again once the live view is replaced', (
+    tester,
+  ) async {
+    // The form stays on screen, as on the phone, while the live view is
+    // opened and later replaced by the report.
+    final app = await TestApp.pump(
+      tester,
+      initialLocation: AppRoutes.inspection,
+      overrides: [
+        liveVideoSourceProvider.overrideWith((ref) => FakeVideoSource()),
+        inspectionRepositoryProvider.overrideWith(
+          (ref) => _NeverActiveRepository(
+            ref.watch(mockDatabaseProvider),
+            MockSimulation.instant(),
+            ref.watch(clockProvider),
+          ),
+        ),
+      ],
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Iniciar inspección'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(app.router.state.uri.path, AppRoutes.liveInspection);
+
+    unawaited(app.router.pushReplacement(AppRoutes.reportOf('INS-0044')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    app.router.go(AppRoutes.inspection);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+
+    final start = find.widgetWithText(FilledButton, 'Iniciar inspección');
+    expect(start, findsOneWidget);
+    expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
   });
 
   testWidgets('both screens fit 320 px without overflow', (tester) async {
