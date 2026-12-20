@@ -14,6 +14,7 @@ from obravision.computer_vision.adapters.sources.opencv_source import (
     UsbCameraSource,
     VideoFileSource,
 )
+from obravision.computer_vision.adapters.sources.push_source import PushSource
 from obravision.computer_vision.adapters.trackers.botsort import BotSortTracker
 from obravision.computer_vision.core.analysis.association import PPEAssociator, specs_for
 from obravision.computer_vision.core.analysis.incidents import IncidentMonitor, PpeTimeCounter
@@ -44,6 +45,8 @@ def build_source(settings: Settings) -> FrameSource:
         return VideoFileSource(settings.video_file, settings.frame_max_side)
     if kind in (FrameSourceKind.ESP32, FrameSourceKind.PHONE):
         return NetworkCameraSource(settings.camera_url, settings.frame_max_side)
+    if kind is FrameSourceKind.PUSH:
+        return PushSource(settings.frame_max_side)
     raise SourceError(f"FRAME_SOURCE={kind.value} is not implemented yet")
 
 

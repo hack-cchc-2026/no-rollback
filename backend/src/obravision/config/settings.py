@@ -15,6 +15,7 @@ TIMEZONE = ZoneInfo("America/Santiago")
 class FrameSourceKind(str, Enum):
     ESP32 = "esp32"
     PHONE = "phone"
+    PUSH = "push"  # a phone sends its images from /camera
     USB = "usb"
     FILE = "file"
     MOCK = "mock"

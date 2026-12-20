@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ObraVision: cámara</title>
+<style>
+  body { margin: 0; background: #111; color: #fff; font: 18px system-ui, sans-serif; }
+  video { width: 100vw; height: 100dvh; object-fit: contain; display: block; }
+  #panel { position: fixed; inset: auto 0 0; padding: 16px; background: #000b; }
+  #status { margin: 0; overflow-wrap: anywhere; }
+  button { width: 100%; margin-top: 12px; padding: 16px; border: 0; border-radius: 8px; background: #f5b301; font: inherit; font-weight: 600; }
+</style>
+</head>
+<body>
+<video id="video" autoplay muted playsinline></video>
+<div id="panel">
+  <p id="status" role="status">Este teléfono enviará su video a ObraVision. Mantén la pantalla encendida.</p>
+  <button id="start">Iniciar cámara</button>
+</div>
+<script>
+const MAX_SIDE = 960;
+const MAX_FPS = 30;
+const JPEG_QUALITY = 0.75;
+const SEND_TIMEOUT_MS = 3000;
+const RETRY_MS = 1000;
+
+const video = document.getElementById("video");
+const statusText = document.getElementById("status");
+const button = document.getElementById("start");
+const canvas = document.createElement("canvas");
+const context = canvas.getContext("2d");
+let running = false;
+
+const show = (text) => { statusText.textContent = text; };
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function keepScreenOn() {
+  try {
+    await navigator.wakeLock?.request("screen");
+  } catch {
+    // Some phones refuse it on low battery; the video still works.
+  }
+}
+
+async function start() {
+  if (!navigator.mediaDevices) {
+    show(`Chrome bloquea la cámara en esta dirección. Abre chrome://flags/#unsafely-treat-insecure-origin-as-secure, agrega ${location.origin}, actívalo y reinicia Chrome.`);
+    return;
+  }
+  button.hidden = true;
+  show("Abriendo la cámara…");
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: MAX_FPS },
+      },
+    });
+    stream.getVideoTracks()[0].addEventListener("ended", () => {
+      running = false;
+      button.hidden = false;
+      show("La cámara se detuvo. Vuelve a iniciarla.");
+    });
+    video.srcObject = stream;
+    await video.play();
+  } catch (error) {
+    button.hidden = false;
+    show(error.name === "NotAllowedError"
+      ? "Falta el permiso de cámara. Actívalo en Chrome e inténtalo otra vez."
+      : "No se pudo abrir la cámara. Cierra otras apps que la usen e inténtalo otra vez.");
+    return;
+  }
+  keepScreenOn();
+  running = true;
+  send();
+}
+
+function capture() {
+  const scale = Math.min(1, MAX_SIDE / Math.max(video.videoWidth, video.videoHeight));
+  const width = Math.round(video.videoWidth * scale);
+  const height = Math.round(video.videoHeight * scale);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  context.drawImage(video, 0, 0, width, height);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY));
+}
+
+// One request at a time: a slow network lowers the frame rate instead of adding delay.
+async function send() {
+  let sent = 0;
+  let since = performance.now();
+  while (running) {
+    const startedAt = performance.now();
+    let delay = RETRY_MS;
+    try {
+      const image = await capture();
+      if (image) {
+        const response = await fetch("/ingest/frame", {
+          method: "POST",
+          headers: { "Content-Type": "image/jpeg" },
+          body: image,
+          signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+        });
+        if (!running) break;
+        if (response.ok) {
+          delay = 1000 / MAX_FPS - (performance.now() - startedAt);
+          sent += 1;
+          const elapsed = performance.now() - since;
+          if (elapsed >= 1000) {
+            show(`Enviando video: ${Math.round((sent * 1000) / elapsed)} FPS`);
+            sent = 0;
+            since = performance.now();
+          }
+        } else if (response.status === 409) {
+          show("Cámara lista. Inicia la inspección en la app.");
+        } else {
+          show(`El servidor rechazó la imagen (error ${response.status}). Reintentando…`);
+        }
+      }
+    } catch {
+      if (running) show("Sin conexión con ObraVision. Reintentando…");
+    }
+    await wait(Math.max(0, delay));
+    if (delay === RETRY_MS) {
+      sent = 0;
+      since = performance.now();
+    }
+  }
+}
+
+button.addEventListener("click", start);
+document.addEventListener("visibilitychange", () => {
+  if (running && document.visibilityState === "visible") keepScreenOn();
+});
+</script>
+</body>
+</html>
