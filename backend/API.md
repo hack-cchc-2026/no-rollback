@@ -238,6 +238,8 @@ Todos responden lo mismo. Después de generar, consultar cada 2 o 3 segundos has
 }
 ```
 
+- `summary` es texto con saltos de línea: una conclusión, la lista "Lo revisado por el supervisor" (sale de sus notas y
+  audios) y los tipos de falta que detectó la cámara. Mostrarlo respetando los saltos.
 - `severity` es `CRITICAL` o `WARNING`. La pone el supervisor; la IA nunca la asigna.
 - Enviar la `version` recién leída. Si alguien cambió el informe antes, responde 409: leerlo de nuevo.
 - Generar otra vez **borra las correcciones** del título, el resumen y los hallazgos: pedir confirmación.

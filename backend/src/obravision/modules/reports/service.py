@@ -150,7 +150,7 @@ def generate(
             session.commit()
         draft = writer.write(data)
         with sessions() as session:
-            _save(session, inspection_id, draft, sources, writer.provider)
+            _save(session, inspection_id, draft, _executive_summary(draft, data), sources, writer.provider)
             _finish(session, job_id, JobStatus.DONE)
     except Exception as exc:
         log.exception("Report generation failed")
@@ -238,8 +238,29 @@ def _ppe_time(storage: LocalStorage, inspection_id: uuid.UUID) -> dict[str, Any]
         return None
 
 
+def _executive_summary(draft: ReportDraft, data: dict[str, Any]) -> str:
+    """Plain text, because the supervisor edits it as a single field."""
+    if draft.activities:
+        work = "\n".join(["Lo revisado por el supervisor:", *(f"• {activity}" for activity in draft.activities)])
+    elif data["observations"]:
+        work = "Las notas del supervisor no describen trabajos ni condiciones de la obra."
+    else:
+        work = "El supervisor no dejó notas en esta inspección."
+    parts = [draft.summary, work]
+    if types := dict.fromkeys(incident["type"] for incident in data["incidents"]):
+        parts.append("\n".join(["Detectado por la cámara:", *(f"• {name}" for name in types)]))
+    if missing := data["untranscribedAudios"]:
+        parts.append(f"Notas de voz sin transcribir: {missing}.")
+    return "\n\n".join(parts)
+
+
 def _save(
-    session: Session, inspection_id: uuid.UUID, draft: ReportDraft, sources: dict[str, uuid.UUID | None], provider: str
+    session: Session,
+    inspection_id: uuid.UUID,
+    draft: ReportDraft,
+    summary: str,
+    sources: dict[str, uuid.UUID | None],
+    provider: str,
 ) -> None:
     report = _report(session, inspection_id, lock=True)
     if report is None:
@@ -248,7 +269,7 @@ def _save(
     elif report.status == ReportStatus.APPROVED:
         raise ReportWriterError("El informe ya está aprobado")
     report.title = draft.title[:200]
-    report.summary = draft.summary
+    report.summary = summary
     report.ai_draft = draft.model_dump()
     report.ai_provider = provider
     report.prompt_version = PROMPT_VERSION

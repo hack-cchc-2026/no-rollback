@@ -20,11 +20,12 @@ from obravision.integrations.transcription.whisper import TranscriptionError, ge
 from obravision.modules.inspections import service as inspections
 from obravision.modules.inspections.schemas import InspectionCreate
 from obravision.modules.observations import service as observations
+from obravision.modules.reports import service
 
 
 def draft(*refs):
     items = [DraftItem(ref=ref, description=f"Hallazgo {ref}", recommendation="Accion") for ref in refs]
-    return ReportDraft(title="Informe", summary="Resumen", items=items)
+    return ReportDraft(title="Informe", summary="Resumen", activities=[], items=items)
 
 
 class FakeWriter:
@@ -305,3 +306,23 @@ def test_writer_explains_api_failures(monkeypatch):
         fake_claude(monkeypatch, [failure])
         with pytest.raises(ReportWriterError, match=message):
             ClaudeReportWriter("test-model").write({"incidents": [], "observations": []})
+
+
+def test_executive_summary_lists_the_work_of_the_supervisor():
+    data = {
+        "incidents": [{"type": "Posible falta de casco"}, {"type": "Posible falta de casco"}],
+        "observations": [{"ref": "O1"}],
+        "untranscribedAudios": 1,
+    }
+    written = draft("O1")
+    written.activities = ["Revisó los andamios.", "Pidió cerrar el paso."]
+    assert service._executive_summary(written, data) == (
+        "Resumen\n\n"
+        "Lo revisado por el supervisor:\n• Revisó los andamios.\n• Pidió cerrar el paso.\n\n"
+        "Detectado por la cámara:\n• Posible falta de casco\n\n"
+        "Notas de voz sin transcribir: 1."
+    )
+    written.activities = []
+    assert "no describen trabajos" in service._executive_summary(written, data)
+    empty = {"incidents": [], "observations": [], "untranscribedAudios": 0}
+    assert service._executive_summary(written, empty) == "Resumen\n\nEl supervisor no dejó notas en esta inspección."
