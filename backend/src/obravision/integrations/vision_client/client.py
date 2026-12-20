@@ -27,9 +27,9 @@ class VisionClient:
     def __init__(self, http: httpx.Client) -> None:
         self._http = http
 
-    def start(self, session_id: str) -> None:
+    def start(self, session_id: str, source: str | None = None) -> None:
         """Safe to repeat: the worker ignores a start for the running session."""
-        response = self._post("start", session_id)
+        response = self._post("start", session_id, source=source)
         if response.is_error:
             raise VisionError(f"Vision Worker answered {response.status_code}: {response.text[:200]}")
 
@@ -51,8 +51,8 @@ class VisionClient:
             raise VisionError(f"Vision Worker answered {response.status_code}: {response.text[:200]}")
         return response.content
 
-    def _post(self, action: str, session_id: str) -> httpx.Response:
-        return self._request(f"/internal/processing/{action}", json={"sessionId": session_id})
+    def _post(self, action: str, session_id: str, **fields: Any) -> httpx.Response:
+        return self._request(f"/internal/processing/{action}", json={"sessionId": session_id, **fields})
 
     def _request(self, path: str, **options: Any) -> httpx.Response:
         try:

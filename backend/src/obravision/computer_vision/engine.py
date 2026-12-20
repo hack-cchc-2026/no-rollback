@@ -14,6 +14,7 @@ from obravision.computer_vision.processors.privacy_processor import FacePixelato
 from obravision.computer_vision.workers.capture_worker import CaptureWorker
 from obravision.computer_vision.workers.inference_worker import InferenceWorker
 from obravision.computer_vision.workers.latest_frame import LatestFrameBuffer
+from obravision.config.settings import FrameSourceKind
 
 SIGNAL_TIMEOUT_S = 2.0
 
@@ -39,14 +40,14 @@ class VisionEngine:
 
     def __init__(
         self,
-        pipeline: Pipeline,
+        pipeline_factory: Callable[[FrameSourceKind | None], Pipeline],
         renderer: FrameRenderer,
-        source_factory: Callable[[], FrameSource],
+        source_factory: Callable[[FrameSourceKind | None], FrameSource],
         observers_factory: Callable[[str, float], Sequence[FrameObserver]],
         stream_max_fps: float = 30,
         photo_protector: Callable[[bytes], bytes] | None = None,
     ) -> None:
-        self._pipeline = pipeline
+        self._pipeline_factory = pipeline_factory
         self._renderer = renderer
         self._source_factory = source_factory
         self._observers_factory = observers_factory
@@ -55,22 +56,24 @@ class VisionEngine:
         self._lock = threading.Lock()
         self._session: _Session | None = None
 
-    def start(self, session_id: str) -> None:
+    def start(self, session_id: str, source_kind: FrameSourceKind | None = None) -> None:
+        """Without `source_kind`, the session uses the camera configured in .env."""
         with self._lock:
             if self._session is not None:
                 if self._session.session_id == session_id:
                     return
                 raise SessionConflict(f"Session {self._session.session_id} is already active")
-            source = self._source_factory()
+            pipeline = self._pipeline_factory(source_kind)
+            pipeline.reset()
+            source = self._source_factory(source_kind)
             source.start()
-            self._pipeline.reset()
             buffer = LatestFrameBuffer()
             streaming = MjpegStreamingProvider(max_fps=self._stream_max_fps)
             started_at = time.monotonic()
             observers = self._observers_factory(session_id, started_at)
             capture = CaptureWorker(source, buffer)
             inference = InferenceWorker(
-                buffer, self._pipeline, FacePixelator(), self._renderer, streaming, observers
+                buffer, pipeline, FacePixelator(), self._renderer, streaming, observers
             )
             self._session = _Session(
                 session_id, started_at, source, buffer, capture, inference, streaming, observers

@@ -59,7 +59,7 @@ class FakeRenderer:
 def test_session_lifecycle():
     source = FakeSource()
     observer = FakeObserver()
-    engine = VisionEngine(FakePipeline(), FakeRenderer(), lambda: source, lambda *_: [observer])
+    engine = VisionEngine(lambda _: FakePipeline(), FakeRenderer(), lambda _: source, lambda *_: [observer])
     engine.start("a")
     engine.start("a")
     with pytest.raises(SessionConflict):

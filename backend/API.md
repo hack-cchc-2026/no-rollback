@@ -52,7 +52,7 @@ validación de un campo. Para el usuario, traducir según el código.
 | `POST /api/inspections` | Crear |
 | `GET /api/inspections?limit=20&offset=0` | Listar, primero las más recientes (`limit` hasta 100) |
 | `GET /api/inspections/{id}` | Ver una |
-| `POST /api/inspections/{id}/start` | Iniciar. Puede tardar varios segundos en abrir la cámara: esperar al menos 25 s |
+| `POST /api/inspections/{id}/start` | Iniciar, con la cámara elegida. Puede tardar varios segundos en abrir la cámara: esperar al menos 25 s |
 | `POST /api/inspections/{id}/stop` | Finalizar. También esperar al menos 25 s |
 | `GET /api/inspections/{id}/video` | Grabación MP4; permite saltar a un momento |
 | `POST /api/inspections/{id}/sync` | Recuperar incidencias, cumplimiento y video que no llegaron a la base. Se puede repetir |
@@ -62,6 +62,21 @@ validación de un campo. Para el usuario, traducir según el código.
 ```
 
 El proyecto, el sector y el supervisor se crean si no existen. `kitId` debe existir.
+
+`start` acepta un cuerpo opcional para elegir la cámara de esa inspección:
+
+```json
+{ "source": "esp32" }
+```
+
+| `source` | Cámara |
+|---|---|
+| `esp32` | La del casco, en la dirección `CAMERA_URL` del servidor |
+| `push` | Otro teléfono con `http://<ip>:8001/camera` abierto en Chrome. La inspección inicia aunque todavía no envíe video |
+| Sin `source` | La configurada en el servidor |
+
+Si la cámara del casco no responde, `start` entrega 503 y la inspección queda `FAILED`: se puede repetir `start` con la
+otra cámara. Con la inspección en curso no se cambia de cámara: hay que finalizarla y crear otra.
 
 Respuesta de todos, salvo el video y `sync`:
 

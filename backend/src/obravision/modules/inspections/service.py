@@ -54,7 +54,9 @@ def create(session: Session, data: InspectionCreate) -> uuid.UUID:
     return inspection.id
 
 
-def start(session: Session, vision: VisionClient, inspection_id: uuid.UUID) -> None:
+def start(
+    session: Session, vision: VisionClient, inspection_id: uuid.UUID, source: str | None = None
+) -> None:
     """The row lock is held during the call, so a repeated request waits for the first one."""
     inspection = _lock(session, inspection_id)
     if inspection.status in RUNNING:
@@ -68,7 +70,7 @@ def start(session: Session, vision: VisionClient, inspection_id: uuid.UUID) -> N
         session.rollback()
         raise Conflict("The kit already has an active inspection") from exc
     try:
-        vision.start(str(inspection_id))
+        vision.start(str(inspection_id), source)
     except VisionError:
         inspection.status = InspectionStatus.FAILED
         session.commit()

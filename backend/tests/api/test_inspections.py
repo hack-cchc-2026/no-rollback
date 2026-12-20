@@ -25,8 +25,9 @@ class FakeVision:
         self.error = None
         self.running = True
 
-    def start(self, session_id):
+    def start(self, session_id, source=None):
         self.calls.append(("start", session_id))
+        self.source = source
         if self.error:
             raise self.error
 
@@ -88,6 +89,16 @@ def test_full_cycle(client, vision):
     assert client.get(f"/api/inspections/{item['id']}").json() == stopped
     assert vision.calls == [("start", item["id"]), ("stop", item["id"])]
     act(client, item, "start", 409)
+
+
+def test_start_chooses_the_camera(client, vision):
+    for body, expected in ((None, None), ({}, None), ({"source": "esp32"}, "esp32"), ({"source": "push"}, "push")):
+        item = create(client)
+        assert client.post(f"/api/inspections/{item['id']}/start", json=body).status_code == 200
+        assert vision.source == expected
+        act(client, item, "stop")
+    item = create(client)
+    assert client.post(f"/api/inspections/{item['id']}/start", json={"source": "file"}).status_code == 422
 
 
 def test_names_are_reused_ignoring_case(client):
