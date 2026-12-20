@@ -112,6 +112,32 @@ void main() {
     expect(find.text('Dirección del servidor actualizada'), findsOneWidget);
   });
 
+  testWidgets('saving rebuilds the client and every repository', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    );
+    final client = container.read(apiClientProvider);
+    final inspections = container.read(inspectionRepositoryProvider);
+    final incidents = container.read(incidentRepositoryProvider);
+    final reports = container.read(reportRepositoryProvider);
+
+    await _openForm(tester);
+    await _save(tester, _next);
+
+    // Providers built on these are recomputed, so no screen keeps data from
+    // the old server.
+    expect(container.read(apiClientProvider), isNot(same(client)));
+    expect(
+      container.read(inspectionRepositoryProvider),
+      isNot(same(inspections)),
+    );
+    expect(container.read(incidentRepositoryProvider), isNot(same(incidents)));
+    expect(container.read(reportRepositoryProvider), isNot(same(reports)));
+  });
+
   testWidgets('a server that does not answer needs a second press', (
     tester,
   ) async {
