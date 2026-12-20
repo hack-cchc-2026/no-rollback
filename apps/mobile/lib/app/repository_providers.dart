@@ -56,8 +56,48 @@ final recommendationRepositoryProvider = Provider<RecommendationRepository>(
   },
 );
 
+/// Server address saved in Settings, read in `main()` before the first
+/// request so the app never starts on an old address.
+final savedServerUrlProvider = Provider<String?>((ref) => null);
+
+/// The address chosen in Settings, or null to use `API_BASE_URL`.
+class ServerUrlNotifier extends Notifier<String?> {
+  @override
+  String? build() => ref.watch(savedServerUrlProvider);
+
+  // A setter cannot take the place of this call.
+  // ignore: use_setters_to_change_properties
+  void change(String? url) => state = url;
+}
+
+final serverUrlProvider = NotifierProvider<ServerUrlNotifier, String?>(
+  ServerUrlNotifier.new,
+);
+
+/// Where the API is. Changing it rebuilds the client and every repository.
+final apiBaseUrlProvider = Provider<String>(
+  (ref) =>
+      ref.watch(serverUrlProvider) ?? ref.watch(appConfigProvider).apiBaseUrl,
+);
+
+/// Asks a server whether it answers, so Settings can warn before saving an
+/// address that does not. Replaced in tests.
+final serverProbeProvider = Provider<Future<bool> Function(String url)>(
+  (ref) => (url) async {
+    final client = ApiClient(baseUrl: url, timeout: const Duration(seconds: 6));
+    try {
+      await client.get('/api/inspections', query: {'limit': '1'});
+      return true;
+    } on AppFailure {
+      return false;
+    } finally {
+      client.close();
+    }
+  },
+);
+
 final apiClientProvider = Provider<ApiClient>((ref) {
-  final client = ApiClient(baseUrl: ref.watch(appConfigProvider).apiBaseUrl);
+  final client = ApiClient(baseUrl: ref.watch(apiBaseUrlProvider));
   ref.onDispose(client.close);
   return client;
 });

@@ -142,6 +142,115 @@ void main() {
     );
   });
 
+  NewInspection draft(CameraSource source, {String? retryOf}) => NewInspection(
+    name: 'Ronda',
+    projectId: 'p1',
+    sector: 'Piso 2',
+    source: source,
+    retryOf: retryOf,
+  );
+
+  test('start tells the server which camera was chosen', () async {
+    for (final (source, expected) in [
+      (CameraSource.helmet, 'esp32'),
+      (CameraSource.phone, 'push'),
+    ]) {
+      final s = await _setup((request) {
+        if (request.url.path.endsWith('/start')) return _json(_out('ACTIVE'));
+        return _json(_out('CREATED'), 201);
+      });
+
+      await s.repo.create(draft(source));
+
+      expect(jsonDecode(s.calls.last.body), {'source': expected});
+    }
+  });
+
+  test('the chosen camera is kept when the inspection is read again', () async {
+    final s = await _setup((request) {
+      if (request.url.path.endsWith('/start')) return _json(_out('ACTIVE'));
+      if (request.method == 'POST') return _json(_out('CREATED'), 201);
+      // The list answers with an array, a single read with one object.
+      return request.url.path == '/api/inspections'
+          ? _json([_out('ACTIVE')])
+          : _json(_out('ACTIVE'));
+    });
+
+    final created = await s.repo.create(draft(CameraSource.phone));
+    final read = await s.repo.get(_id);
+    final listed = await s.repo.list();
+
+    expect(created.source, CameraSource.phone);
+    expect(read!.source, CameraSource.phone);
+    expect(listed.single.source, CameraSource.phone);
+    expect((await s.repo.findActive())!.source, CameraSource.phone);
+  });
+
+  test('a start the server cannot make allows another camera', () async {
+    var phoneStarts = 0;
+    final s = await _setup((request) {
+      if (request.url.path.endsWith('/start')) {
+        final source = jsonDecode(request.body)['source'];
+        if (source == 'esp32') return http.Response('{}', 503);
+        phoneStarts++;
+        return _json(_out('ACTIVE'));
+      }
+      return _json(_out('FAILED', endedAt: null), 201);
+    });
+
+    final failure = await s.repo
+        .create(draft(CameraSource.helmet))
+        .then<StartFailure?>((_) => null, onError: (e) => e as StartFailure);
+
+    expect(failure, isNotNull);
+    expect(failure!.message, 'No se pudo abrir la cámara del casco');
+    expect(failure.inspectionId, _id);
+    expect(failure.source, CameraSource.helmet);
+
+    s.calls.clear();
+    final started = await s.repo.create(
+      draft(CameraSource.phone, retryOf: failure.inspectionId),
+    );
+
+    // The same inspection is started again: nothing new is created.
+    expect(s.calls.map((c) => '${c.method} ${c.url.path}'), [
+      'POST /api/inspections/$_id/start',
+    ]);
+    expect(phoneStarts, 1);
+    expect(started.id, _id);
+    expect(started.status, InspectionStatus.active);
+    expect(started.source, CameraSource.phone);
+  });
+
+  test('a lost connection at start is not blamed on the camera', () async {
+    final s = await _setup((request) {
+      if (request.url.path.endsWith('/start')) {
+        throw http.ClientException('no route');
+      }
+      return _json(_out('CREATED'), 201);
+    });
+
+    await expectLater(
+      s.repo.create(draft(CameraSource.helmet)),
+      throwsA(
+        isA<AppFailure>().having(
+          (e) => e is StartFailure,
+          'is a start failure',
+          false,
+        ),
+      ),
+    );
+  });
+
+  test('the server does not switch cameras during an inspection', () async {
+    final s = await _setup((_) => _json(_out('ACTIVE')));
+
+    await expectLater(
+      s.repo.changeSource(_id, CameraSource.phone),
+      throwsA(isA<AppFailure>()),
+    );
+  });
+
   test('list maps statuses and orders newest first', () async {
     final older = {..._out('FINISHED', endedAt: '2026-12-19T10:30:00Z')}
       ..['id'] = 'old'

@@ -571,3 +571,23 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   el texto y podría borrar la transcripción que llegó después.
 - **Otros:** el tiempo de espera de la API sube de 10 a 25 segundos (iniciar y detener pueden tardar). Al salir del
   asistente con una nota de voz grabada y sin enviar, la app avisa antes de perderla. No avisa si se cambia de pestaña.
+
+## D-050 — Elegir la cámara y el servidor desde la app
+
+- **Fecha:** 2026-12-20 · **Estado:** ACEPTADA (sigue el plan de backend `feature/api-camera-source`, aún por integrar)
+- **Decisión:** al iniciar, la app envía `{"source": "esp32"}` (casco) o `{"source": "push"}` (segundo celular) a
+  `POST /api/inspections/{id}/start`. La API no devuelve la cámara, así que la elegida se guarda al crear y se conserva
+  en cada lectura posterior (también en el listado).
+- **Plan B:** si el inicio falla con el servidor de visión (503), la inspección queda `FAILED` en el servidor y la app
+  ofrece "Usar cámara del celular". Repite `start` con el mismo id (`NewInspection.retryOf`), sin crear otra inspección ni
+  volver a llenar el formulario. Si se cambia el proyecto o el sector antes de reintentar, se descarta ese id. Una caída
+  de la conexión no se culpa a la cámara.
+- **En vivo:** con el servidor real la cámara se muestra como texto, porque el servidor no cambia de cámara con la
+  inspección en curso. Con datos simulados sigue el selector.
+- **Dirección del servidor:** se puede cambiar en Ajustes (solo con datos reales) sin recompilar y se lee en `main()`
+  antes de la primera consulta. Se prueba con `GET /api/inspections?limit=1`; si no responde, se guarda con una segunda
+  pulsación, porque justo después de cambiar de red el servidor suele tardar en aparecer. No se permite con una
+  inspección en curso, salvo que el servidor anterior no responda (el caso normal al cambiar de red). Vacía vuelve a
+  `API_BASE_URL`.
+- **Decisión menor del agente:** reintentar con otra cámara solo se ofrece tras un fallo del casco, y el aviso con la
+  dirección de `/camera` solo aparece con datos reales.

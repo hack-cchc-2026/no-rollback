@@ -11,6 +11,7 @@ class AppPreferences {
     this.criticalAlerts = true,
     this.offlineSync = true,
     this.streamUrl,
+    this.serverUrl,
     this.activeProjectId,
   });
 
@@ -24,6 +25,7 @@ class AppPreferences {
     criticalAlerts: json['criticalAlerts'] as bool? ?? true,
     offlineSync: json['offlineSync'] as bool? ?? true,
     streamUrl: json['streamUrl'] as String?,
+    serverUrl: json['serverUrl'] as String?,
     activeProjectId: json['activeProjectId'] as String?,
   );
 
@@ -36,6 +38,10 @@ class AppPreferences {
 
   /// Overrides `AppConfig.streamUrl` when set from the settings screen.
   final String? streamUrl;
+
+  /// Overrides `API_BASE_URL` so the app can follow the server across
+  /// networks without being built again.
+  final String? serverUrl;
   final String? activeProjectId;
 
   AppPreferences copyWith({
@@ -47,6 +53,8 @@ class AppPreferences {
     bool? offlineSync,
     String? streamUrl,
     bool clearStreamUrl = false,
+    String? serverUrl,
+    bool clearServerUrl = false,
     String? activeProjectId,
   }) {
     return AppPreferences(
@@ -57,6 +65,7 @@ class AppPreferences {
       criticalAlerts: criticalAlerts ?? this.criticalAlerts,
       offlineSync: offlineSync ?? this.offlineSync,
       streamUrl: clearStreamUrl ? null : (streamUrl ?? this.streamUrl),
+      serverUrl: clearServerUrl ? null : (serverUrl ?? this.serverUrl),
       activeProjectId: activeProjectId ?? this.activeProjectId,
     );
   }
@@ -69,6 +78,7 @@ class AppPreferences {
     'criticalAlerts': criticalAlerts,
     'offlineSync': offlineSync,
     'streamUrl': streamUrl,
+    'serverUrl': serverUrl,
     'activeProjectId': activeProjectId,
   };
 }

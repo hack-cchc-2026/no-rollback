@@ -454,6 +454,25 @@ class _SourceSelector extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    // The real server does not switch cameras during an inspection.
+    if (!ref.watch(appConfigProvider).isMock) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Fuente de cámara', style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          Text(inspection.source.label, style: theme.textTheme.bodyLarge),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Para usar otra cámara, finaliza esta inspección y crea una '
+            'nueva.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
