@@ -22,7 +22,7 @@ from obravision.modules.inspections.schemas import InspectionCreate
 
 
 class FakeVision:
-    def start(self, session_id):
+    def start(self, session_id, source=None):
         pass
 
     def stop(self, session_id):

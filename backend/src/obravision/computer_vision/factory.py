@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import Path
 
 import numpy as np
 
@@ -14,6 +15,7 @@ from obravision.computer_vision.adapters.sources.opencv_source import (
     UsbCameraSource,
     VideoFileSource,
 )
+from obravision.computer_vision.adapters.sources.push_source import PushSource
 from obravision.computer_vision.adapters.trackers.botsort import BotSortTracker
 from obravision.computer_vision.core.analysis.association import PPEAssociator, specs_for
 from obravision.computer_vision.core.analysis.incidents import IncidentMonitor, PpeTimeCounter
@@ -33,6 +35,21 @@ from obravision.integrations.storage.local import LocalStorage, events_key, reco
 PHOTO_IMGSZ = 1280
 PHOTO_CONF = 0.15
 
+# The helmet camera delivers few images per second and needs its own tuning.
+SOURCE_CONFIGS = {
+    FrameSourceKind.ESP32: Path("configs/vision/buildvision-lowfps.yaml"),
+    FrameSourceKind.PUSH: Path("configs/vision/buildvision.yaml"),
+}
+
+
+def session_settings(kind: FrameSourceKind | None) -> Settings:
+    """Read .env again, so a new camera address works without reloading the models."""
+    settings = Settings()
+    if kind is None:
+        return settings
+    config = SOURCE_CONFIGS.get(kind, settings.vision_config)
+    return settings.model_copy(update={"frame_source": kind, "vision_config": config})
+
 
 def build_source(settings: Settings) -> FrameSource:
     kind = settings.frame_source
@@ -44,6 +61,8 @@ def build_source(settings: Settings) -> FrameSource:
         return VideoFileSource(settings.video_file, settings.frame_max_side)
     if kind in (FrameSourceKind.ESP32, FrameSourceKind.PHONE):
         return NetworkCameraSource(settings.camera_url, settings.frame_max_side)
+    if kind is FrameSourceKind.PUSH:
+        return PushSource(settings.frame_max_side)
     raise SourceError(f"FRAME_SOURCE={kind.value} is not implemented yet")
 
 
@@ -53,16 +72,21 @@ def build_engine(settings: Settings) -> VisionEngine:
     config = VisionConfig.from_yaml(BACKEND_ROOT / settings.vision_config)
     detector = YoloDetector(config.detector, BACKEND_ROOT)
     pose = YoloPoseEstimator(config.pose, config.detector.device, BACKEND_ROOT)
-    pipeline = Pipeline(
-        detector,
-        pose,
-        BotSortTracker(config.tracker),
-        PPEAssociator(config.association, specs_for(detector.names.values())),
-        PPEStabilizer(config.temporal),
-    )
+
+    def build_pipeline(kind: FrameSourceKind | None) -> Pipeline:
+        """Reuse the loaded models: only tracking and analysis settings change between cameras."""
+        session = VisionConfig.from_yaml(BACKEND_ROOT / session_settings(kind).vision_config)
+        return Pipeline(
+            detector,
+            pose,
+            BotSortTracker(session.tracker),
+            PPEAssociator(session.association, specs_for(detector.names.values())),
+            PPEStabilizer(session.temporal),
+        )
+
     # The first inference is slow; run it before any session starts.
     blank = np.zeros((720, 1280, 3), np.uint8)
-    pipeline.process(Frame(blank, 0, datetime.now(timezone.utc), 0.0, "warmup"))
+    build_pipeline(None).process(Frame(blank, 0, datetime.now(timezone.utc), 0.0, "warmup"))
     renderer = PpeRenderer(config.association.display_ppe, config.association.required_ppe)
     storage = LocalStorage(settings.storage_path)
     api = HttpEventPublisher(f"http://127.0.0.1:{settings.api_port}")
@@ -85,10 +109,9 @@ def build_engine(settings: Settings) -> VisionEngine:
         return [FfmpegRecorder(storage.path(recording_key(session_id)), started_at), incidents]
 
     return VisionEngine(
-        pipeline,
+        build_pipeline,
         renderer,
-        # Read again on every session, so the camera can change in .env without reloading the models.
-        lambda: build_source(Settings()),
+        lambda kind: build_source(session_settings(kind)),
         build_observers,
         settings.stream_max_fps,
         PhotoProtector(

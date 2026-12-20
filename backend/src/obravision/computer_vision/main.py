@@ -2,20 +2,27 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path as FilePath
 from typing import Annotated, Any
 
 from fastapi import Body, FastAPI, HTTPException, Path, Request, Response
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from obravision.config.settings import get_settings
+from obravision.config.settings import FrameSourceKind, get_settings
 
 ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
+CAMERA_PAGE = FilePath(__file__).with_name("camera.html")
+MAX_FRAME_BYTES = 2 * 1024 * 1024
 SessionId = Annotated[str, Path(pattern=ID_PATTERN)]
 
 
 class SessionRequest(BaseModel):
     sessionId: str = Field(pattern=ID_PATTERN)
+
+
+class StartRequest(SessionRequest):
+    source: FrameSourceKind | None = None
 
 
 def _default_engine():
@@ -38,13 +45,13 @@ def create_app(engine_factory: Callable[[], Any] = _default_engine) -> FastAPI:
         return {"service": "vision", "status": "ok"}
 
     @app.post("/internal/processing/start")
-    def start(body: SessionRequest, request: Request) -> dict[str, Any]:
+    def start(body: StartRequest, request: Request) -> dict[str, Any]:
         from obravision.computer_vision.adapters.sources.opencv_source import SourceError
         from obravision.computer_vision.engine import SessionConflict
 
         engine = request.app.state.engine
         try:
-            engine.start(body.sessionId)
+            engine.start(body.sessionId, body.source)
         except SessionConflict as exc:
             raise HTTPException(409, str(exc)) from exc
         except SourceError as exc:
@@ -71,6 +78,25 @@ def create_app(engine_factory: Callable[[], Any] = _default_engine) -> FastAPI:
         except InvalidImage as exc:
             raise HTTPException(422, str(exc)) from exc
         return Response(protected, media_type="image/jpeg")
+
+    @app.get("/camera", response_class=FileResponse)
+    def camera() -> FileResponse:
+        return FileResponse(CAMERA_PAGE, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+    @app.post("/ingest/frame", status_code=204)
+    async def ingest_frame(request: Request) -> None:
+        # Browsers block this content type from other sites, so only /camera can send images.
+        if request.headers.get("content-type") != "image/jpeg":
+            raise HTTPException(415, "Expected image/jpeg")
+        body = bytearray()
+        async for chunk in request.stream():
+            body += chunk
+            if len(body) > MAX_FRAME_BYTES:
+                raise HTTPException(413, "Image is too large")
+        if not body.startswith(b"\xff\xd8"):
+            raise HTTPException(422, "Invalid JPEG image")
+        if not request.app.state.engine.push_frame(bytes(body)):
+            raise HTTPException(409, "No active session is waiting for phone images")
 
     @app.get("/internal/processing/status")
     def status(request: Request) -> dict[str, Any]:

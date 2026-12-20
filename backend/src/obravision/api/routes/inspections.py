@@ -16,7 +16,7 @@ from obravision.integrations.storage.local import LocalStorage, get_storage
 from obravision.integrations.vision_client.client import VisionClient, VisionError, get_vision_client
 from obravision.modules.incidents import sync
 from obravision.modules.inspections import service
-from obravision.modules.inspections.schemas import InspectionCreate, InspectionOut
+from obravision.modules.inspections.schemas import InspectionCreate, InspectionOut, InspectionStart
 from obravision.modules.media.service import recording_path
 
 router = APIRouter(prefix="/api/inspections", tags=["inspections"])
@@ -53,8 +53,11 @@ def detail(inspection_id: uuid.UUID, db: Db, request: Request) -> InspectionOut:
 
 
 @router.post("/{inspection_id}/start")
-def start(inspection_id: uuid.UUID, db: Db, vision: Vision, request: Request) -> InspectionOut:
-    return _change(lambda: service.start(db, vision, inspection_id), inspection_id, db, request)
+def start(
+    inspection_id: uuid.UUID, db: Db, vision: Vision, request: Request, body: InspectionStart | None = None
+) -> InspectionOut:
+    source = body.source if body else None
+    return _change(lambda: service.start(db, vision, inspection_id, source), inspection_id, db, request)
 
 
 @router.post("/{inspection_id}/stop")

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
@@ -21,6 +21,14 @@ class InspectionCreate(ApiModel):
     project: Name = Field(examples=["Edificio A"])
     sector: Name = Field(examples=["Piso 2"])
     supervisor: Name
+
+
+class InspectionStart(ApiModel):
+    source: Literal["esp32", "push"] | None = Field(
+        default=None,
+        description="`esp32`: helmet camera. `push`: phone with the /camera page open. "
+        "Without it, the camera configured on the server.",
+    )
 
 
 class InspectionOut(ApiModel):
