@@ -21,6 +21,7 @@ import 'package:obravision_mobile/core/widgets/audio_play_button.dart';
 import 'package:obravision_mobile/core/widgets/audio_waveform.dart';
 import 'package:obravision_mobile/core/widgets/obra_button.dart';
 import 'package:obravision_mobile/core/widgets/obra_card.dart';
+import 'package:obravision_mobile/core/widgets/obra_dialogs.dart';
 import 'package:obravision_mobile/core/widgets/simulated_badge.dart';
 import 'package:obravision_mobile/core/widgets/status_chip.dart';
 import 'package:obravision_mobile/core/widgets/skeleton.dart';
@@ -295,6 +296,32 @@ class _AssistantBodyState extends ConsumerState<_AssistantBody>
     final previous = ref.watch(observationsProvider(inspection.id));
     final sentIds = {for (final t in _turns) t.observation.id};
 
+    // A voice note that was recorded but not sent is lost when leaving.
+    return PopScope(
+      canPop: _audio == null && !_recording,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final leave = await showObraConfirmDialog(
+          context,
+          title: 'Nota de voz sin enviar',
+          message:
+              'Grabaste una nota de voz que todavía no enviaste. Si sales, '
+              'se pierde.',
+          confirmLabel: 'Salir sin enviar',
+        );
+        if (leave && context.mounted) context.pop();
+      },
+      child: _content(theme, inspection, now, previous, sentIds),
+    );
+  }
+
+  Widget _content(
+    ThemeData theme,
+    Inspection inspection,
+    DateTime now,
+    AsyncValue<List<Observation>> previous,
+    Set<String> sentIds,
+  ) {
     return Column(
       children: [
         Expanded(

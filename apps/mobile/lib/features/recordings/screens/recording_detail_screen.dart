@@ -91,6 +91,17 @@ class _BodyState extends ConsumerState<_Body> {
     super.dispose();
   }
 
+  Future<void> _startEditing() async {
+    try {
+      _controller.text = await freshNoteText(ref, _recording.observation);
+      if (mounted) setState(() => _editing = true);
+    } on AppFailure catch (failure) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failure.message)));
+    }
+  }
+
   Future<void> _retry() async {
     try {
       await ref
@@ -222,10 +233,7 @@ class _BodyState extends ConsumerState<_Body> {
               if (r.transcriptSimulated) const SimulatedBadge(),
               if (!_editing)
                 TextButton.icon(
-                  onPressed: () => setState(() {
-                    _controller.text = r.transcript;
-                    _editing = true;
-                  }),
+                  onPressed: _startEditing,
                   icon: const Icon(LucideIcons.pencil, size: 16),
                   label: const Text('Editar'),
                 ),
@@ -261,6 +269,7 @@ class _BodyState extends ConsumerState<_Body> {
               ],
             ),
           ] else if (r.observation.transcription.inProgress) ...[
+            if (r.transcript.isNotEmpty) ..._written(theme, r.transcript),
             Text(
               'Transcribiendo en el servidor. Empieza cuando no hay una '
               'inspección en curso.',
@@ -268,6 +277,7 @@ class _BodyState extends ConsumerState<_Body> {
             ),
           ] else if (r.observation.transcription ==
               TranscriptionStatus.failed) ...[
+            if (r.transcript.isNotEmpty) ..._written(theme, r.transcript),
             Text(
               r.observation.transcriptionError ??
                   'No se pudo transcribir el audio.',
@@ -307,6 +317,18 @@ class _BodyState extends ConsumerState<_Body> {
       ),
     );
   }
+
+  /// What the supervisor typed, which stays visible while the audio waits for
+  /// its transcription or when that failed.
+  List<Widget> _written(ThemeData theme, String text) => [
+    Text(
+      '“$text”',
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    ),
+    const SizedBox(height: AppSpacing.sm),
+  ];
 
   Widget _actions(ThemeData theme, ObservationInsights data, String? recId) {
     return Column(

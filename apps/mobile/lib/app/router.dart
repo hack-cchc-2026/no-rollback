@@ -159,8 +159,10 @@ GoRouter buildRouter({String initialLocation = AppRoutes.home}) {
       GoRoute(
         path: AppRoutes.incidentDetail,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) =>
-            IncidentDetailScreen(incidentId: state.pathParameters['id']!),
+        builder: (context, state) => IncidentDetailScreen(
+          incidentId: state.pathParameters['id']!,
+          fromReport: state.extra == true,
+        ),
       ),
       GoRoute(
         path: AppRoutes.report,

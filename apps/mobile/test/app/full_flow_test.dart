@@ -109,7 +109,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
-    expect(find.text('Informe de inspección'), findsOneWidget);
+    expect(find.text('Informe de observación preventiva'), findsOneWidget);
     expect(find.text('Borrador'), findsOneWidget);
     expect(find.text('Requiere revisión humana'), findsOneWidget);
 

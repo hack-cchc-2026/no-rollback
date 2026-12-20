@@ -44,7 +44,7 @@ void main() {
       AppRoutes.liveInspection: 'Inspección en vivo',
       AppRoutes.assistant: 'Agente inteligente',
       AppRoutes.incident('INC-0101'): 'Detalle de incidencia',
-      AppRoutes.reportOf('INS-0042'): 'Informe de inspección',
+      AppRoutes.reportOf('INS-0042'): 'Informe de observación preventiva',
       AppRoutes.devices: 'Dispositivos',
       AppRoutes.qrScan: 'Vincular kit',
       AppRoutes.profile: 'Perfil del supervisor',

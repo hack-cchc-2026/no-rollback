@@ -32,7 +32,9 @@ void main() {
 
     source.statusNotifier.value = VideoStatus.stalled;
     await tester.pump();
-    expect(find.text('Sin señal. Reconectando…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.textContaining('Sin señal'), findsNothing);
+    expect(find.text('Video detenido'), findsNothing);
     expect(find.byType(Image), findsNothing);
 
     source.statusNotifier.value = VideoStatus.live;

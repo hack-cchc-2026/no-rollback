@@ -1,9 +1,15 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/widgets/metric_card.dart';
 import 'package:obravision_mobile/data_mock/mock_simulation.dart';
+import 'package:obravision_mobile/features/inspection/models/observation.dart';
+import 'package:obravision_mobile/features/inspection/providers/assistant_providers.dart';
 import 'package:obravision_mobile/features/reports/models/report.dart';
+import 'package:obravision_mobile/features/reports/screens/report_screen.dart';
 
 // ignore: always_use_package_imports
 import '../../helpers/load_fonts.dart';
@@ -21,7 +27,7 @@ Future<Finder> _reveal(
 }) async {
   final all = find.text(text);
   for (var i = 0; i < 30 && all.evaluate().isEmpty; i++) {
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -250));
     await tester.pump();
   }
   final target = last ? all.last : all.first;
@@ -58,6 +64,95 @@ void main() {
       find.widgetWithText(FilledButton, 'Aprobar informe'),
     );
     expect(button.onPressed, isNull);
+  });
+
+  testWidgets('a finding opens the incident detail without review buttons', (
+    tester,
+  ) async {
+    final app = await _open(tester, 'INS-0042');
+    final first = app.db.data.reports
+        .firstWhere((r) => r.id == 'REP-0042')
+        .findings
+        .first;
+    final title = app.db.data.incidents
+        .firstWhere((i) => i.id == first.incidentId)
+        .title;
+
+    await _tap(tester, title);
+
+    expect(find.text('Detalle de incidencia'), findsOneWidget);
+    expect(find.text('Confirmar incidencia'), findsNothing);
+    expect(find.text('Descartar'), findsNothing);
+  });
+
+  testWidgets('the report shows the transcriptions of the walk-through', (
+    tester,
+  ) async {
+    // Same path as a person: Historial, then the report on top of it.
+    final app = await TestApp.pump(tester, initialLocation: AppRoutes.history);
+    await app.db.mutate((data) {
+      data.observations
+        ..removeWhere((o) => o.inspectionId == 'INS-0042')
+        ..addAll([
+          Observation(
+            id: 'OBS-9001',
+            inspectionId: 'INS-0042',
+            text: 'Falta señalética en la escalera norte',
+            createdAt: DateTime(2026, 12, 19, 10, 5),
+            audioPath: 'audio.m4a',
+          ),
+          Observation(
+            id: 'OBS-9002',
+            inspectionId: 'INS-0042',
+            text: 'Info extra',
+            createdAt: DateTime(2026, 12, 19, 10, 9),
+            audioPath: 'audio2.m4a',
+            transcription: TranscriptionStatus.running,
+          ),
+        ]);
+    });
+    // The history already read the old notes.
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .invalidate(observationsProvider('INS-0042'));
+    unawaited(app.router.push(AppRoutes.reportOf('INS-0042')));
+    await tester.pumpAndSettle();
+
+    final report = find.descendant(
+      of: find.byType(ReportScreen),
+      matching: find.byType(Scrollable),
+    );
+    Future<void> seen(String text) async {
+      for (var i = 0; i < 30 && find.text(text).evaluate().isEmpty; i++) {
+        await tester.drag(report.first, const Offset(0, -250));
+        await tester.pump();
+      }
+      expect(find.text(text), findsOneWidget);
+    }
+
+    await seen('Observaciones del recorrido');
+    await seen('Falta señalética en la escalera norte');
+    // What was typed stays visible while the audio is transcribed.
+    await seen('Info extra\n\nTranscribiendo en el servidor…');
+
+    // A note is corrected in a sheet over the report, with no navigation.
+    final note = find.text('Falta señalética en la escalera norte');
+    await tester.ensureVisible(note);
+    await tester.pumpAndSettle();
+    await tester.tap(note);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Corregir la nota'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Falta señalética norte');
+    await tester.tap(find.text('Guardar texto'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Corregir la nota'), findsNothing);
+    expect(
+      app.db.data.observations.firstWhere((o) => o.id == 'OBS-9001').text,
+      'Falta señalética norte',
+    );
+    await seen('Falta señalética norte');
   });
 
   testWidgets('discarded findings stop counting in the figures', (

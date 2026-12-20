@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,13 +24,18 @@ import 'package:obravision_mobile/features/incidents/providers/incident_provider
 import 'package:obravision_mobile/features/incidents/widgets/incident_card.dart';
 import 'package:obravision_mobile/features/inspection/models/evidence.dart';
 import 'package:obravision_mobile/features/inspection/models/inspection.dart';
+import 'package:obravision_mobile/features/inspection/models/observation.dart';
 import 'package:obravision_mobile/features/inspection/models/recorded_video.dart';
+import 'package:obravision_mobile/features/inspection/providers/assistant_providers.dart';
 import 'package:obravision_mobile/features/inspection/providers/inspection_providers.dart';
 import 'package:obravision_mobile/features/inspection/widgets/evidence_strip.dart';
 import 'package:obravision_mobile/features/reports/models/report.dart';
 import 'package:obravision_mobile/features/reports/models/report_staleness.dart';
 import 'package:obravision_mobile/features/reports/providers/report_providers.dart';
+import 'package:obravision_mobile/features/recordings/providers/recording_providers.dart';
+import 'package:obravision_mobile/features/reports/widgets/note_text_sheet.dart';
 import 'package:obravision_mobile/features/reports/widgets/report_text_sheet.dart';
+import 'package:obravision_mobile/features/settings/providers/settings_providers.dart';
 
 /// Report of one inspection: a draft a person edits, reviews finding by
 /// finding and approves; once approved it is read-only.
@@ -91,7 +98,7 @@ class ReportScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Informe de inspección')),
+      appBar: AppBar(title: const Text('Informe de observación preventiva')),
       body: SafeArea(top: false, child: body()),
     );
   }
@@ -368,6 +375,11 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           '${inspection.projectName} — ${inspection.location}',
           style: theme.textTheme.bodyMedium?.copyWith(color: muted),
         ),
+        const SizedBox(height: AppSpacing.md),
+        _TourCard(
+          inspection: inspection,
+          professional: ref.watch(supervisorProvider).asData?.value.name,
+        ),
         const SizedBox(height: AppSpacing.lg),
         Row(
           children: [
@@ -414,6 +426,12 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
         ),
         const SizedBox(height: AppSpacing.lg),
         Text('Riesgos y evidencia', style: theme.textTheme.titleMedium),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Son posibles faltas observadas. La causa y las medidas '
+          'preventivas las determina el profesional.',
+          style: theme.textTheme.bodySmall?.copyWith(color: muted),
+        ),
         const SizedBox(height: AppSpacing.sm),
         if (report.findings.isEmpty)
           Text(
@@ -430,6 +448,8 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
             ),
             const SizedBox(height: AppSpacing.sm),
           ],
+        const SizedBox(height: AppSpacing.md),
+        _Observations(inspectionId: inspection.id, editable: editable),
         if (inspection.videoUrl != null) ...[
           const SizedBox(height: AppSpacing.md),
           Text('Video de la inspección', style: theme.textTheme.titleMedium),
@@ -463,7 +483,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
         if (report.supervisorNotes.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Observaciones del supervisor',
+            'Observaciones del profesional',
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -574,12 +594,15 @@ class _FindingTile extends StatelessWidget {
     final found = incident;
     final discarded = finding.decision == FindingDecision.discarded;
     final (String label, StatusTone tone) = switch (finding.decision) {
-      FindingDecision.pending => ('Por revisar', StatusTone.neutral),
+      FindingDecision.pending => ('Pendiente de revisión', StatusTone.neutral),
       FindingDecision.confirmed => ('Confirmado', StatusTone.info),
       FindingDecision.discarded => ('Descartado', StatusTone.neutral),
     };
     final title = found?.title ?? finding.incidentId;
     return ObraCard(
+      onTap: found == null
+          ? null
+          : () => context.push(AppRoutes.incident(found.id), extra: true),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -607,7 +630,7 @@ class _FindingTile extends StatelessWidget {
                     ),
                     if (found != null)
                       Text(
-                        found.location,
+                        '${found.location} · ${formatTime(found.detectedAt)}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -698,5 +721,196 @@ class _OutdatedBanner extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Who, where and when: the identification of the walk-through.
+class _TourCard extends StatelessWidget {
+  const _TourCard({required this.inspection, required this.professional});
+
+  final Inspection inspection;
+  final String? professional;
+
+  @override
+  Widget build(BuildContext context) {
+    final started = inspection.startedAt;
+    final ended = inspection.endedAt;
+    final rows = [
+      ('Obra', inspection.projectName),
+      ('Sector', inspection.location),
+      if (professional != null) ('Profesional', professional!),
+      ('Fecha', formatDate(started)),
+      (
+        'Horario',
+        ended == null
+            ? 'Desde las ${formatTime(started)}'
+            : '${formatTime(started)} a ${formatTime(ended)}',
+      ),
+    ];
+    final theme = Theme.of(context);
+    return ObraCard(
+      child: Column(
+        children: [
+          for (final (label, value) in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 104,
+                    child: Text(
+                      label,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(value, style: theme.textTheme.bodyMedium),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The voice and text notes of the walk-through, with their transcription.
+/// While the server is still transcribing the list refreshes by itself.
+class _Observations extends ConsumerStatefulWidget {
+  const _Observations({required this.inspectionId, required this.editable});
+
+  final String inspectionId;
+  final bool editable;
+
+  @override
+  ConsumerState<_Observations> createState() => _ObservationsState();
+}
+
+class _ObservationsState extends ConsumerState<_Observations> {
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _followTranscription(List<Observation> notes) {
+    final waiting = notes.any((o) => o.transcription.inProgress);
+    if (waiting && _timer == null) {
+      _timer = Timer.periodic(
+        const Duration(seconds: 5),
+        (_) => ref.invalidate(observationsProvider(widget.inspectionId)),
+      );
+    } else if (!waiting) {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final notes =
+        ref.watch(observationsProvider(widget.inspectionId)).asData?.value ??
+        const <Observation>[];
+    _followTranscription(notes);
+    final sorted = [...notes]
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Observaciones del recorrido', style: theme.textTheme.titleMedium),
+        const SizedBox(height: AppSpacing.xs),
+        if (sorted.isEmpty)
+          Text(
+            'No se registraron notas de voz ni de texto.',
+            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+          )
+        else ...[
+          if (widget.editable)
+            Text(
+              'Toca una nota para corregir su texto antes de aprobar el '
+              'informe.',
+              style: theme.textTheme.bodySmall?.copyWith(color: muted),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+          for (final note in sorted) ...[
+            ObraCard(
+              onTap: widget.editable ? () => _correct(note) : null,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        note.audioPath != null
+                            ? LucideIcons.mic
+                            : LucideIcons.fileText,
+                        size: 16,
+                        color: muted,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        formatTime(note.createdAt),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(_text(note), style: theme.textTheme.bodyMedium),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ],
+      ],
+    );
+  }
+
+  Future<void> _correct(Observation note) async {
+    if (note.transcription.inProgress) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('El servidor aún está transcribiendo esta nota.'),
+        ),
+      );
+      return;
+    }
+    try {
+      final current = await freshNoteText(ref, note);
+      if (!mounted) return;
+      final text = await showNoteTextSheet(context, text: current);
+      if (text == null || text == current || !mounted) return;
+      await saveTranscript(ref, note.id, text);
+    } on AppFailure catch (failure) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failure.message)));
+    }
+  }
+
+  /// The note as written, with the state of its transcription after it.
+  String _text(Observation note) {
+    final status = switch (note.transcription) {
+      TranscriptionStatus.pending ||
+      TranscriptionStatus.running => 'Transcribiendo en el servidor…',
+      TranscriptionStatus.failed =>
+        note.transcriptionError ?? 'No se pudo transcribir el audio.',
+      _ => null,
+    };
+    return [
+      if (note.text.isNotEmpty) note.text,
+      ?status,
+      if (note.text.isEmpty && status == null) 'Sin texto.',
+    ].join('\n\n');
   }
 }

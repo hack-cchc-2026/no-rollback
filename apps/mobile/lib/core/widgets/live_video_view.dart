@@ -94,11 +94,8 @@ class _StatusLayer extends StatelessWidget {
               LucideIcons.loader,
               false,
             ),
-            VideoStatus.stalled => (
-              'Sin señal. Reconectando…',
-              LucideIcons.wifiOff,
-              false,
-            ),
+            // Reconnecting is automatic: only a spinner, no message.
+            VideoStatus.stalled => null,
             VideoStatus.disconnected => (
               'Video detenido',
               LucideIcons.videoOff,
@@ -115,6 +112,16 @@ class _StatusLayer extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         if (live && overlay != null) overlay!,
+        if (!paused && status == VideoStatus.stalled)
+          ColoredBox(
+            color: Colors.black.withValues(alpha: 0.72),
+            child: Center(
+              child: Semantics(
+                label: 'Cargando',
+                child: const CircularProgressIndicator(),
+              ),
+            ),
+          ),
         if (message != null)
           ColoredBox(
             color: Colors.black.withValues(alpha: 0.72),
