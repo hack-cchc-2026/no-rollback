@@ -20,13 +20,13 @@ def jpeg(value=90):
 
 
 def make_client(source_factory):
-    engine = VisionEngine(FakePipeline(), FakeRenderer(), source_factory, lambda *_: [])
+    engine = VisionEngine(lambda _: FakePipeline(), FakeRenderer(), source_factory, lambda *_: [])
     return TestClient(create_app(lambda: engine))
 
 
 @pytest.fixture
 def client():
-    with make_client(lambda: PushSource(max_side=160)) as client:
+    with make_client(lambda _: PushSource(max_side=160)) as client:
         yield client
 
 
@@ -79,7 +79,7 @@ def test_needs_an_active_session(client):
 
 
 def test_other_cameras_ignore_the_phone():
-    with make_client(FakeSource) as client:
+    with make_client(lambda _: FakeSource()) as client:
         client.post("/internal/processing/start", json={"sessionId": "a"})
         assert client.post("/ingest/frame", content=jpeg(), headers=JPEG).status_code == 409
 

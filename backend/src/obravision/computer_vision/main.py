@@ -9,7 +9,7 @@ from fastapi import Body, FastAPI, HTTPException, Path, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from obravision.config.settings import get_settings
+from obravision.config.settings import FrameSourceKind, get_settings
 
 ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
 CAMERA_PAGE = FilePath(__file__).with_name("camera.html")
@@ -19,6 +19,10 @@ SessionId = Annotated[str, Path(pattern=ID_PATTERN)]
 
 class SessionRequest(BaseModel):
     sessionId: str = Field(pattern=ID_PATTERN)
+
+
+class StartRequest(SessionRequest):
+    source: FrameSourceKind | None = None
 
 
 def _default_engine():
@@ -41,13 +45,13 @@ def create_app(engine_factory: Callable[[], Any] = _default_engine) -> FastAPI:
         return {"service": "vision", "status": "ok"}
 
     @app.post("/internal/processing/start")
-    def start(body: SessionRequest, request: Request) -> dict[str, Any]:
+    def start(body: StartRequest, request: Request) -> dict[str, Any]:
         from obravision.computer_vision.adapters.sources.opencv_source import SourceError
         from obravision.computer_vision.engine import SessionConflict
 
         engine = request.app.state.engine
         try:
-            engine.start(body.sessionId)
+            engine.start(body.sessionId, body.source)
         except SessionConflict as exc:
             raise HTTPException(409, str(exc)) from exc
         except SourceError as exc:

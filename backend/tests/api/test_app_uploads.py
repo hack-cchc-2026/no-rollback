@@ -23,7 +23,7 @@ M4A = b"\x00\x00\x00\x18ftypM4A " + b"voice" * 20
 class FakeVision:
     error = None
 
-    def start(self, session_id):
+    def start(self, session_id, source=None):
         pass
 
     def stop(self, session_id):
