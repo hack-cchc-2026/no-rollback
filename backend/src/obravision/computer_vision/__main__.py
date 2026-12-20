@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import socket
 
 import uvicorn
@@ -24,6 +25,8 @@ def main() -> None:
         config = uvicorn.Config(
             "obravision.computer_vision.main:app", log_level="info", timeout_graceful_shutdown=3
         )
+        # The phone sends up to 30 images per second, which would bury every other log line.
+        logging.getLogger("uvicorn.access").addFilter(lambda r: '"POST /ingest/frame' not in r.getMessage())
         print(f"Vision Worker: http://{args.host}:{args.port}", flush=True)
         uvicorn.Server(config).run(sockets=[sock])
 

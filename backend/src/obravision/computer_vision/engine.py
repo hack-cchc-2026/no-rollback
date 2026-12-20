@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from obravision.computer_vision.adapters.sources.push_source import PushSource
 from obravision.computer_vision.adapters.streaming.mjpeg import MjpegStreamingProvider
 from obravision.computer_vision.core.contracts.ports import FrameObserver, FrameRenderer, FrameSource
 from obravision.computer_vision.core.pipeline import Pipeline
@@ -25,6 +26,7 @@ class SessionConflict(RuntimeError):
 class _Session:
     session_id: str
     started_at: float
+    source: FrameSource
     buffer: LatestFrameBuffer
     capture: CaptureWorker
     inference: InferenceWorker
@@ -71,7 +73,7 @@ class VisionEngine:
                 buffer, self._pipeline, FacePixelator(), self._renderer, streaming, observers
             )
             self._session = _Session(
-                session_id, started_at, buffer, capture, inference, streaming, observers
+                session_id, started_at, source, buffer, capture, inference, streaming, observers
             )
             inference.start()
             capture.start()
@@ -88,6 +90,14 @@ class VisionEngine:
                 observer.close(self.status())
             self._session = None
             return True
+
+    def push_frame(self, jpeg: bytes) -> bool:
+        """Return False when no active session takes images from a phone."""
+        session = self._session
+        if session is None or not isinstance(session.source, PushSource):
+            return False
+        session.source.push(jpeg)
+        return True
 
     def streaming(self, session_id: str) -> MjpegStreamingProvider | None:
         session = self._session
