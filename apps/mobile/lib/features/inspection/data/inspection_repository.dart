@@ -3,6 +3,7 @@ import 'package:obravision_mobile/features/inspection/models/corrective_action.d
 import 'package:obravision_mobile/features/inspection/models/evidence.dart';
 import 'package:obravision_mobile/features/inspection/models/inspection.dart';
 import 'package:obravision_mobile/features/inspection/models/observation.dart';
+import 'package:obravision_mobile/core/errors/app_failure.dart';
 import 'package:obravision_mobile/features/incidents/models/incident.dart';
 
 class NewInspection {
@@ -12,12 +13,31 @@ class NewInspection {
     required this.sector,
     required this.source,
     this.level,
+    this.retryOf,
   });
 
   final String name;
   final String projectId;
   final String sector;
   final String? level;
+  final CameraSource source;
+
+  /// Id of an inspection the server already created but could not start. The
+  /// camera is started again on it instead of creating another inspection.
+  final String? retryOf;
+}
+
+/// The server created the inspection but could not start it, for instance
+/// because the helmet camera did not answer. The inspection can be started
+/// again with the same [inspectionId], on this or another camera.
+class StartFailure extends AppFailure {
+  const StartFailure(
+    super.message, {
+    required this.inspectionId,
+    required this.source,
+  }) : super(kind: FailureKind.server);
+
+  final String inspectionId;
   final CameraSource source;
 }
 

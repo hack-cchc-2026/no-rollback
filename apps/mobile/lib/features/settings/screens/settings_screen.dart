@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obravision_mobile/app/repository_providers.dart';
 import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/app/routes.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
@@ -249,6 +250,39 @@ class _SettingsList extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
+        // Only the real backend has a server to point at.
+        if (!ref.watch(appConfigProvider).isMock) ...[
+          ObraCard(
+            onTap: () => _editServerUrl(context, ref),
+            child: Row(
+              children: [
+                const Icon(LucideIcons.server),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Dirección del servidor',
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                      Text(
+                        ref.watch(apiBaseUrlProvider),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(LucideIcons.chevronRight, size: 18, color: muted),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         ObraCard(
           onTap: () => _editStreamUrl(context, ref),
           child: Row(
@@ -304,6 +338,21 @@ class _SettingsList extends ConsumerWidget {
     );
     if (chosen == null || chosen == currentId || !context.mounted) return;
     await _save(context, ref, (p) => p.copyWith(activeProjectId: chosen));
+  }
+
+  Future<void> _editServerUrl(BuildContext context, WidgetRef ref) async {
+    final changed = await showObraBottomSheet<bool>(
+      context,
+      title: 'Dirección del servidor',
+      builder: (sheet) => _ServerUrlForm(
+        initial: preferences.serverUrl,
+        fallback: ref.read(appConfigProvider).apiBaseUrl,
+      ),
+    );
+    if (changed != true || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Dirección del servidor actualizada')),
+    );
   }
 
   Future<void> _editStreamUrl(BuildContext context, WidgetRef ref) async {
@@ -409,6 +458,114 @@ class _StreamUrlFormState extends State<_StreamUrlForm> {
         ),
         const SizedBox(height: AppSpacing.md),
         ObraButton.primary(label: 'Guardar', onPressed: _submit),
+      ],
+    );
+  }
+}
+
+/// Checks the new address before saving it. An address that does not answer
+/// is only kept when the person confirms it with a second press, because the
+/// server is often not reachable yet right after switching networks.
+class _ServerUrlForm extends ConsumerStatefulWidget {
+  const _ServerUrlForm({required this.initial, required this.fallback});
+
+  final String? initial;
+  final String fallback;
+
+  @override
+  ConsumerState<_ServerUrlForm> createState() => _ServerUrlFormState();
+}
+
+class _ServerUrlFormState extends ConsumerState<_ServerUrlForm> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initial,
+  );
+  String? _error;
+  bool _checking = false;
+  bool _keepUnreachable = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final text = _controller.text.trim().replaceAll(RegExp(r'/+$'), '');
+    final uri = Uri.tryParse(text);
+    final valid =
+        text.isEmpty ||
+        (uri != null &&
+            (uri.scheme == 'http' || uri.scheme == 'https') &&
+            uri.host.isNotEmpty);
+    if (!valid) {
+      setState(() => _error = 'Ingresa una dirección http:// o https://');
+      return;
+    }
+    if (text == (widget.initial ?? '')) {
+      Navigator.of(context).pop(false);
+      return;
+    }
+    setState(() {
+      _checking = true;
+      _error = null;
+    });
+    final server = ref.read(serverActionsProvider);
+    if (await server.hasActiveInspection()) {
+      _stop('Finaliza la inspección en curso antes de cambiar de servidor.');
+      return;
+    }
+    if (text.isNotEmpty && !_keepUnreachable && !await server.responds(text)) {
+      _keepUnreachable = true;
+      _stop(
+        'Ese servidor no responde. Revisa la dirección y que el teléfono '
+        'esté en su red. Pulsa Guardar otra vez para usarla igual.',
+      );
+      return;
+    }
+    await server.change(text.isEmpty ? null : text);
+    if (mounted) Navigator.of(context).pop(true);
+  }
+
+  void _stop(String message) {
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _error = message;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Dirección de la API de ObraVision. Cámbiala cuando el servidor '
+          'esté en otra red. Déjala vacía para usar ${widget.fallback}.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          controller: _controller,
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          decoration: InputDecoration(
+            labelText: 'Dirección',
+            hintText: 'http://192.168.1.97:8000',
+            errorText: _error,
+            errorMaxLines: 4,
+          ),
+          onChanged: (_) => _keepUnreachable = false,
+          onSubmitted: (_) => _submit(),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        ObraButton.primary(
+          label: 'Guardar',
+          loading: _checking,
+          onPressed: _checking ? null : _submit,
+        ),
       ],
     );
   }

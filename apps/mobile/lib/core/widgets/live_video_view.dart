@@ -13,6 +13,7 @@ class LiveVideoView extends StatelessWidget {
     this.paused = false,
     this.overlay,
     this.onRetry,
+    this.onExpand,
     super.key,
   });
 
@@ -25,41 +26,57 @@ class LiveVideoView extends StatelessWidget {
   final Widget? overlay;
   final VoidCallback? onRetry;
 
+  /// Opens the video larger, where it can be zoomed.
+  final VoidCallback? onExpand;
+
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        child: ColoredBox(
-          color: Colors.black,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              RepaintBoundary(
-                child: ValueListenableBuilder(
-                  valueListenable: source.frame,
-                  builder: (context, frame, _) => frame == null
-                      ? const SizedBox.shrink()
-                      : Image(
-                          image: frame,
-                          fit: BoxFit.cover,
-                          gaplessPlayback: true,
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        ),
+        child: GestureDetector(
+          onTap: onExpand,
+          child: ColoredBox(
+            color: Colors.black,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                RepaintBoundary(
+                  child: ValueListenableBuilder(
+                    valueListenable: source.frame,
+                    builder: (context, frame, _) => frame == null
+                        ? const SizedBox.shrink()
+                        : Image(
+                            image: frame,
+                            fit: BoxFit.cover,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                  ),
                 ),
-              ),
-              ValueListenableBuilder(
-                valueListenable: source.status,
-                builder: (context, status, _) => _StatusLayer(
-                  status: status,
-                  paused: paused,
-                  simulated: source.isSimulated,
-                  overlay: overlay,
-                  onRetry: onRetry,
+                ValueListenableBuilder(
+                  valueListenable: source.status,
+                  builder: (context, status, _) => _StatusLayer(
+                    status: status,
+                    paused: paused,
+                    simulated: source.isSimulated,
+                    overlay: overlay,
+                    onRetry: onRetry,
+                  ),
                 ),
-              ),
-            ],
+                if (onExpand != null)
+                  Positioned(
+                    top: AppSpacing.xs,
+                    right: AppSpacing.xs,
+                    child: IconButton.filledTonal(
+                      tooltip: 'Ampliar video',
+                      icon: const Icon(LucideIcons.maximize2, size: 18),
+                      onPressed: onExpand,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

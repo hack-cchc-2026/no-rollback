@@ -79,6 +79,8 @@ final liveDetectionsProvider = StreamProvider.autoDispose<LiveDetections>((
   ref,
 ) async* {
   final url = await ref.watch(streamUrlProvider.future);
+  // The inspection may have ended while the address was being read.
+  if (!ref.mounted) return;
   if (url != null || !ref.watch(appConfigProvider).isMock) {
     yield LiveDetections.unavailable;
     return;

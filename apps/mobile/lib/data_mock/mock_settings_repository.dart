@@ -9,7 +9,8 @@ import 'package:obravision_mobile/features/settings/models/supervisor.dart';
 class MockSettingsRepository implements SettingsRepository {
   MockSettingsRepository(this._db, this._simulation);
 
-  static const _preferencesName = 'preferences';
+  /// Name of the stored document, also read in `main()` before the app runs.
+  static const preferencesName = 'preferences';
 
   final MockDatabase _db;
   final MockSimulation _simulation;
@@ -41,7 +42,7 @@ class MockSettingsRepository implements SettingsRepository {
   @override
   Future<AppPreferences> preferences() async {
     await _simulation.gate();
-    final saved = await _db.store.read(_preferencesName);
+    final saved = await _db.store.read(preferencesName);
     return saved == null
         ? const AppPreferences()
         : AppPreferences.fromJson(saved);
@@ -50,7 +51,7 @@ class MockSettingsRepository implements SettingsRepository {
   @override
   Future<AppPreferences> savePreferences(AppPreferences preferences) async {
     await _simulation.gate();
-    await _db.store.write(_preferencesName, preferences.toJson());
+    await _db.store.write(preferencesName, preferences.toJson());
     return preferences;
   }
 }

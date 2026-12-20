@@ -29,6 +29,7 @@ import 'package:obravision_mobile/features/inspection/models/camera_source.dart'
 import 'package:obravision_mobile/features/inspection/models/inspection.dart';
 import 'package:obravision_mobile/features/inspection/providers/inspection_providers.dart';
 import 'package:obravision_mobile/features/inspection/providers/live_providers.dart';
+import 'package:obravision_mobile/features/inspection/screens/live_video_zoom_screen.dart';
 import 'package:obravision_mobile/features/inspection/widgets/evidence_strip.dart';
 import 'package:obravision_mobile/features/inspection/widgets/detection_overlay.dart';
 import 'package:obravision_mobile/features/inspection/widgets/manual_incident_sheet.dart';
@@ -192,6 +193,7 @@ class _LiveBodyState extends ConsumerState<_LiveBody>
                 unawaited(source.stop().then((_) => source.start()));
               },
               overlay: source.isSimulated ? const _SimulatedBoxes() : null,
+              onExpand: () => LiveVideoZoomScreen.open(context, source),
             );
           },
         ),
@@ -452,6 +454,25 @@ class _SourceSelector extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    // The real server does not switch cameras during an inspection.
+    if (!ref.watch(appConfigProvider).isMock) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Fuente de cámara', style: theme.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.sm),
+          Text(inspection.source.label, style: theme.textTheme.bodyLarge),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Para usar otra cámara, finaliza esta inspección y crea una '
+            'nueva.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

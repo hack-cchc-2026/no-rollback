@@ -50,13 +50,13 @@ class RemoteInspectionRepository implements InspectionRepository {
   @override
   Future<List<Inspection>> list() async {
     final json = await _api.get('/api/inspections', query: {'limit': '100'});
-    final items = [
+    final fetched = [
       for (final item in json! as List<dynamic>)
         inspectionFromApi(item as Map<String, dynamic>),
-    ]..sort((a, b) => b.startedAt.compareTo(a.startedAt));
-    for (final inspection in items) {
-      await _mirror(inspection);
-    }
+    ];
+    // Mirrored ones carry the camera chosen when each was created.
+    final items = [for (final i in fetched) await _mirror(i)]
+      ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
     return items;
   }
 
@@ -81,6 +81,28 @@ class RemoteInspectionRepository implements InspectionRepository {
 
   @override
   Future<Inspection> create(NewInspection draft) async {
+    final id = draft.retryOf ?? await _createOnServer(draft);
+    final Object? started;
+    try {
+      started = await _api.post(
+        '/api/inspections/$id/start',
+        body: {'source': draft.source.apiValue},
+      );
+    } on AppFailure catch (failure) {
+      if (failure.kind != FailureKind.server) rethrow;
+      throw StartFailure(
+        'No se pudo abrir la ${draft.source.label.toLowerCase()}',
+        inspectionId: id,
+        source: draft.source,
+      );
+    }
+    return _mirror(
+      inspectionFromApi(started! as Map<String, dynamic>),
+      source: draft.source,
+    );
+  }
+
+  Future<String> _createOnServer(NewInspection draft) async {
     final who = await _context(draft.projectId);
     final created = await _api.post(
       '/api/inspections',
@@ -91,9 +113,7 @@ class RemoteInspectionRepository implements InspectionRepository {
         'supervisor': who.supervisor,
       },
     );
-    final id = (created! as Map<String, dynamic>)['id'] as String;
-    final started = await _api.post('/api/inspections/$id/start');
-    return _mirror(inspectionFromApi(started! as Map<String, dynamic>));
+    return (created! as Map<String, dynamic>)['id'] as String;
   }
 
   @override
@@ -135,22 +155,28 @@ class RemoteInspectionRepository implements InspectionRepository {
   Future<Inspection> resume(String id) => pause(id);
 
   @override
-  Future<Inspection> changeSource(String id, CameraSource source) async {
-    final current = await get(id);
-    if (current == null) throw const AppFailure('Inspección no encontrada');
-    return current.withSource(source);
-  }
+  Future<Inspection> changeSource(String id, CameraSource source) async =>
+      throw const AppFailure(
+        'El servidor no cambia de cámara con la inspección en curso: '
+        'finalízala y crea otra',
+      );
 
-  Future<Inspection> _mirror(Inspection inspection) async {
+  /// The API does not say which camera an inspection uses, so the one chosen
+  /// when it was created is kept across every later read.
+  Future<Inspection> _mirror(Inspection fetched, {CameraSource? source}) async {
+    var kept = source == null ? fetched : fetched.withSource(source);
     await _db.mutate((data) {
-      final index = data.inspections.indexWhere((i) => i.id == inspection.id);
+      final index = data.inspections.indexWhere((i) => i.id == fetched.id);
       if (index == -1) {
-        data.inspections.add(inspection);
+        data.inspections.add(kept);
       } else {
-        data.inspections[index] = inspection;
+        if (source == null) {
+          kept = fetched.withSource(data.inspections[index].source);
+        }
+        data.inspections[index] = kept;
       }
     });
-    return inspection;
+    return kept;
   }
 
   /// Local records of an inspection created on this phone use `INS-` ids;

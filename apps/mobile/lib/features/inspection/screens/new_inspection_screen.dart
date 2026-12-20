@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:obravision_mobile/app/repository_providers.dart';
 import 'package:obravision_mobile/app/routes.dart';
+import 'package:obravision_mobile/core/config/app_config.dart';
 import 'package:obravision_mobile/core/errors/app_failure.dart';
 import 'package:obravision_mobile/core/theme/app_dimens.dart';
 import 'package:obravision_mobile/core/widgets/async_value_view.dart';
@@ -148,6 +152,12 @@ class _InspectionFormState extends ConsumerState<_InspectionForm> {
   bool _creating = false;
   String? _error;
 
+  /// The server created the inspection but could not start it. The next
+  /// attempt starts that same one, on whichever camera is chosen then.
+  StartFailure? _startFailure;
+  String? _failedProjectId;
+  String? _failedSector;
+
   @override
   void dispose() {
     _name.dispose();
@@ -164,31 +174,56 @@ class _InspectionFormState extends ConsumerState<_InspectionForm> {
     });
   }
 
-  Future<void> _submit() async {
+  /// The inspection to start again, unless the form no longer describes it.
+  String? _retryOf(String sector) {
+    final failure = _startFailure;
+    final same = _failedProjectId == _project.id && _failedSector == sector;
+    return failure != null && same ? failure.inspectionId : null;
+  }
+
+  Future<void> _submit({CameraSource? source}) async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
+      if (source != null) _source = source;
       _creating = true;
       _error = null;
     });
+    var created = false;
     try {
       final level = _level.text.trim();
+      final sector = _sector.text.trim();
       await ref
           .read(inspectionActionsProvider)
           .create(
             NewInspection(
               name: _name.text.trim(),
               projectId: _project.id,
-              sector: _sector.text.trim(),
+              sector: sector,
               level: level.isEmpty ? null : level,
               source: _source,
+              retryOf: _retryOf(sector),
             ),
           );
-      if (mounted) await context.push(AppRoutes.liveInspection);
+      _startFailure = null;
+      created = true;
+    } on StartFailure catch (failure) {
+      _failedProjectId = _project.id;
+      _failedSector = _sector.text.trim();
+      if (mounted) {
+        setState(() {
+          _startFailure = failure;
+          _error = failure.message;
+        });
+      }
     } on AppFailure catch (failure) {
       if (mounted) setState(() => _error = failure.message);
     } finally {
       if (mounted) setState(() => _creating = false);
     }
+    // Not awaited: the live view is replaced by the report when the
+    // inspection ends, so that call would never return and the button would
+    // stay blocked.
+    if (created && mounted) unawaited(context.push(AppRoutes.liveInspection));
   }
 
   String? _required(String? value) =>
@@ -197,6 +232,8 @@ class _InspectionFormState extends ConsumerState<_InspectionForm> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isMock = ref.watch(appConfigProvider).isMock;
+    final serverHost = Uri.tryParse(ref.watch(apiBaseUrlProvider))?.host ?? '';
     return Form(
       key: _formKey,
       child: ListView(
@@ -267,6 +304,16 @@ class _InspectionFormState extends ConsumerState<_InspectionForm> {
             onSelectionChanged: (value) =>
                 setState(() => _source = value.first),
           ),
+          if (_source == CameraSource.phone && !isMock) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Abre http://$serverHost:8001/camera en Chrome del otro '
+              'teléfono y toca "Iniciar cámara".',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: AppSpacing.md),
             Text(
@@ -274,6 +321,16 @@ class _InspectionFormState extends ConsumerState<_InspectionForm> {
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.error,
               ),
+            ),
+          ],
+          if (_startFailure?.source == CameraSource.helmet) ...[
+            const SizedBox(height: AppSpacing.sm),
+            ObraButton.secondary(
+              label: 'Usar cámara del celular',
+              icon: LucideIcons.smartphone,
+              onPressed: _creating
+                  ? null
+                  : () => unawaited(_submit(source: CameraSource.phone)),
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
