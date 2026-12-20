@@ -536,3 +536,38 @@ Registro de decisiones técnicas y de producto de `apps/mobile`.
   corrige desde el detalle de la grabación (`PATCH /api/observations/{id}`), antes de generar el informe.
 - **Consecuencias:** los informes guardados antes de este cambio pueden traer observaciones en las notas; se arreglan
   generándolos de nuevo. `trackId` no se usa ni se muestra.
+
+## D-047 — La app no cuenta personas, solo posibles faltas
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (sigue el contrato de `backend/API.md`)
+- **Decisión:** el panel de detección de la inspección en vivo ya no muestra "Personas" ni "Sin hallazgo": solo
+  "Posibles faltas". `trackId` no se lee. Una incidencia de visión sin fotos avisa que no las tiene y deja decidir con el
+  video. `photoUrls` se muestra en el orden del servidor: primero el recorte de la persona y luego la escena completa.
+- **Consecuencias:** el video en vivo ya usaba el `streamUrl` de `/start` (D-045). Una falta repetida en menos de 30 s
+  llega como una sola incidencia; la app no la agrupa por su cuenta.
+
+## D-048 — El informe sigue el modelo de observación preventiva
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (a partir de lo conversado con una prevencionista de riesgos)
+- **Decisión:** el documento se llama "Informe de observación preventiva". Muestra los datos del recorrido (obra, sector,
+  profesional, fecha y horario), las observaciones del recorrido con su transcripción a la vista (se actualiza sola
+  mientras el servidor transcribe y cada nota se puede corregir antes de aprobar), y cada hallazgo con su hora y su
+  estado ("Pendiente de revisión", confirmado o descartado). Las notas escritas por la persona se llaman "Observaciones
+  del profesional".
+- **Criterio de lenguaje:** los hallazgos son "posibles faltas" observadas; la app no atribuye causas ni
+  responsabilidades. El informe aclara que la causa y las medidas preventivas las determina el profesional.
+- **Pendiente (no hecho todavía):** causa por hallazgo (no quiere, no puede, no sabe), responsable y plazo de cada
+  medida, estado de seguimiento y sugerencias de charlas de cinco minutos. Necesitan campos nuevos en la API del informe;
+  la decisión de cómo guardarlos es del backend.
+
+## D-049 — Una incidencia por persona y texto escrito más transcripción
+
+- **Fecha:** 2026-12-19 · **Estado:** ACEPTADA (sigue el contrato de `backend/API.md`)
+- **Decisión:** `POSSIBLE_MISSING_HELMET_AND_VEST` es un tipo nuevo ("Posible falta de casco y chaleco", crítica). El
+  título sale de `typeName` del servidor, así que un tipo futuro se muestra bien. El tipo se actualiza al volver a
+  consultar mientras la incidencia no esté revisada. Con audio, el servidor deja el texto escrito y agrega la
+  transcripción al final; la app muestra el texto escrito también mientras transcribe o si falló.
+- **Seguridad de la edición:** antes de corregir una nota se vuelve a leer del servidor, porque guardar reemplaza todo
+  el texto y podría borrar la transcripción que llegó después.
+- **Otros:** el tiempo de espera de la API sube de 10 a 25 segundos (iniciar y detener pueden tardar). Al salir del
+  asistente con una nota de voz grabada y sin enviar, la app avisa antes de perderla. No avisa si se cambia de pestaña.

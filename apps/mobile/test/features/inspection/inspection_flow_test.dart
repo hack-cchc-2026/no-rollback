@@ -221,7 +221,7 @@ void main() {
     expect(app.db.data.inspections.last.isFinished, isTrue);
     expect(app.db.data.reports.last.inspectionId, 'INS-0044');
     expect(app.db.data.reports.last.status, ReportStatus.draft);
-    expect(find.text('Informe de inspección'), findsOneWidget);
+    expect(find.text('Informe de observación preventiva'), findsOneWidget);
     expect(find.text('Borrador'), findsOneWidget);
     expect(source.disposed, isTrue);
   });

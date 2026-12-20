@@ -9,6 +9,7 @@ enum IncidentSource { vision, manual }
 enum IncidentType {
   missingHelmet('Posible falta de casco', 'EPP obligatorio'),
   missingVest('Posible falta de chaleco', 'EPP obligatorio'),
+  missingHelmetAndVest('Posible falta de casco y chaleco', 'EPP obligatorio'),
   missingGuardrail('Andamio sin baranda', 'Protección colectiva'),
   openElectricalPanel('Tablero provisorio abierto', 'Riesgo eléctrico'),
   other('Otro hallazgo', 'Otros');

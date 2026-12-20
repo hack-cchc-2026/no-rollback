@@ -22,7 +22,25 @@ typedef InspectionContext =
 /// endpoint yet, so they stay on the phone: every inspection read from the
 /// API is mirrored into the local database so those records can attach to it.
 class RemoteInspectionRepository implements InspectionRepository {
-  RemoteInspectionRepository(this._api, this._db, this._local, this._context);
+  RemoteInspectionRepository(
+    this._api,
+    this._db,
+    this._local,
+    this._context, {
+    Future<void> Function(Duration) wait = _delay,
+    // A named parameter cannot be private.
+    // ignore: prefer_initializing_formals
+  }) : _wait = wait;
+
+  /// Closing an inspection makes the server finish the video, recover the
+  /// incidents and queue the transcriptions before it answers.
+  static const finishTimeout = Duration(seconds: 90);
+  static const closePollEvery = Duration(seconds: 2);
+  static const closePolls = 30;
+
+  static Future<void> _delay(Duration d) => Future<void>.delayed(d);
+
+  final Future<void> Function(Duration) _wait;
 
   final ApiClient _api;
   final MockDatabase _db;
@@ -80,8 +98,32 @@ class RemoteInspectionRepository implements InspectionRepository {
 
   @override
   Future<Inspection> finish(String id) async {
-    final json = await _api.post('/api/inspections/$id/stop');
-    return _mirror(inspectionFromApi(json! as Map<String, dynamic>));
+    try {
+      final json = await _api.post(
+        '/api/inspections/$id/stop',
+        wait: finishTimeout,
+      );
+      return await _mirror(inspectionFromApi(json! as Map<String, dynamic>));
+    } on AppFailure catch (failure) {
+      if (failure.kind != FailureKind.offline) rethrow;
+      // The answer may have been lost after the server closed it.
+      final closed = await _awaitClosed(id);
+      if (closed != null) return closed;
+      rethrow;
+    }
+  }
+
+  Future<Inspection?> _awaitClosed(String id) async {
+    for (var i = 0; i < closePolls; i++) {
+      try {
+        final current = await get(id);
+        if (current != null && current.isFinished) return current;
+      } on AppFailure {
+        // Still unreachable: keep trying until the limit.
+      }
+      await _wait(closePollEvery);
+    }
+    return null;
   }
 
   @override

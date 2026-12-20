@@ -145,6 +145,18 @@ void main() {
     expect(incident.severity, IncidentSeverity.warning);
   });
 
+  test('a missing helmet and vest keeps the title of the server', () {
+    final inspection = inspectionFromApi(_inspection());
+    final incident = incidentFromApi({
+      ..._incident(type: 'POSSIBLE_MISSING_HELMET_AND_VEST'),
+      'typeName': 'Posible falta de casco y chaleco',
+    }, inspection);
+
+    expect(incident.type, IncidentType.missingHelmetAndVest);
+    expect(incident.title, 'Posible falta de casco y chaleco');
+    expect(incident.severity, IncidentSeverity.critical);
+  });
+
   test('the global list reads the recent inspections', () async {
     final s = await _setup();
     expect(await s.repo.list(), hasLength(1));

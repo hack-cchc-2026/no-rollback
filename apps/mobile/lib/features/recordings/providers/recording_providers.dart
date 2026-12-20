@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:obravision_mobile/data_mock/mock_observation_insights_service.dart';
+import 'package:obravision_mobile/features/inspection/models/observation.dart';
 import 'package:obravision_mobile/features/inspection/providers/assistant_providers.dart';
 import 'package:obravision_mobile/features/inspection/providers/inspection_providers.dart';
 import 'package:obravision_mobile/app/repository_providers.dart';
@@ -65,6 +66,14 @@ final recommendationForRecordingProvider =
           )
           .firstOrNull;
     });
+
+/// Reads a note again before it is edited: the server may have added the
+/// transcription since it was loaded, and saving replaces the whole text.
+Future<String> freshNoteText(WidgetRef ref, Observation note) async {
+  ref.invalidate(observationsProvider(note.inspectionId));
+  final all = await ref.read(observationsProvider(note.inspectionId).future);
+  return all.where((o) => o.id == note.id).firstOrNull?.text ?? note.text;
+}
 
 /// Saves a corrected transcript and refreshes every list that shows it.
 Future<void> saveTranscript(WidgetRef ref, String id, String text) async {

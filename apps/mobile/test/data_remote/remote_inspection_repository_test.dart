@@ -57,6 +57,7 @@ _setup(http.Response Function(http.Request) reply) async {
     local,
     (_) async =>
         (kitId: 'OV-KIT-001', supervisor: 'Carla', projectName: 'Edificio A'),
+    wait: (_) async {},
   );
   return (repo: repo, calls: calls, db: db);
 }
@@ -93,6 +94,33 @@ void main() {
     expect(created.id, _id);
     expect(created.status, InspectionStatus.active);
     expect(created.name, 'Edificio A · Piso 2');
+  });
+
+  test('a lost answer to stop is confirmed against the server', () async {
+    var reads = 0;
+    final s = await _setup((request) {
+      if (request.url.path.endsWith('/stop')) {
+        throw http.ClientException('connection closed');
+      }
+      reads++;
+      return _json(_out(reads < 3 ? 'FINALIZING' : 'FINISHED'));
+    });
+
+    final finished = await s.repo.finish(_id);
+
+    expect(finished.status, InspectionStatus.finished);
+    expect(reads, 3);
+  });
+
+  test('finish gives up when the server never closes it', () async {
+    final s = await _setup((request) {
+      if (request.url.path.endsWith('/stop')) {
+        throw http.ClientException('connection closed');
+      }
+      return _json(_out('FINALIZING'));
+    });
+
+    await expectLater(s.repo.finish(_id), throwsA(isA<AppFailure>()));
   });
 
   test('a failed start is reported and not hidden', () async {
